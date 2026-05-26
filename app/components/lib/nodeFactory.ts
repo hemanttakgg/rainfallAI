@@ -1,0 +1,46 @@
+import type { Node, Edge } from "@xyflow/react"
+import type { FlowData, WorkflowNode, WorkflowEdge, NodeType } from "@/app/components/workflow/types/workflow"
+import { DEFAULT_NODE_TYPE } from "@/app/components/lib/nodeConfig"
+
+export interface WorkflowNodeData extends Record<string, unknown> {
+  title: string
+  description?: string
+  type: NodeType
+  phase?: string
+}
+
+/**
+ * Converts raw FlowData into React Flow nodes and edges.
+ * Layout positions are set to 0,0 here — the layout engine
+ * (useWorkflowLayout) applies actual positions afterward.
+ */
+export function buildFlowElements(data: FlowData): {
+  nodes: Node<WorkflowNodeData>[]
+  edges: Edge[]
+} {
+  const nodes: Node<WorkflowNodeData>[] = data.nodes
+    .filter((n) => n && n.id)
+    .map((n: WorkflowNode) => ({
+      id: n.id,
+      type: "workflowNode",
+      position: { x: 0, y: 0 },
+      data: {
+        title: n.title,
+        description: n.description,
+        type: (n.type ?? DEFAULT_NODE_TYPE) as NodeType,
+        phase: n.phase,
+      },
+    }))
+
+  const edges: Edge[] = data.edges.map((e: WorkflowEdge, i) => ({
+    id: `e-${e.from}-${e.to}-${i}`,
+    source: e.from,
+    target: e.to,
+    label: e.label,
+    type: "workflowEdge",
+    animated: false,
+    data: { dashed: e.dashed ?? false },
+  }))
+
+  return { nodes, edges }
+}

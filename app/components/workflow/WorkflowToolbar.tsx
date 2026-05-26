@@ -1,0 +1,186 @@
+"use client"
+
+import { useState, type CSSProperties } from "react"
+import { useReactFlow } from "@xyflow/react"
+import { Map as MapIcon, Maximize2, Minimize2, RotateCcw, Search, ZoomIn, ZoomOut } from "lucide-react"
+import type { WorkflowNode } from "@/app/components/workflow/types/workflow"
+
+interface Props {
+  title: string
+  nodeCount: number
+  edgeCount: number
+  rawNodes: WorkflowNode[]
+  showMinimap: boolean
+  onToggleMinimap: () => void
+  fullscreen?: boolean
+  onOpenFullscreen?: () => void
+  onCloseFullscreen?: () => void
+}
+
+export function WorkflowToolbar({
+  title,
+  nodeCount,
+  edgeCount,
+  rawNodes,
+  showMinimap,
+  onToggleMinimap,
+  fullscreen = false,
+  onOpenFullscreen,
+  onCloseFullscreen,
+}: Props) {
+  const { zoomIn, zoomOut, fitView, setCenter } = useReactFlow()
+  const [searchQuery, setSearchQuery] = useState("")
+
+  const searchResults = searchQuery.trim()
+    ? rawNodes.filter(
+        (n) =>
+          n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          n.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          n.phase?.toLowerCase().includes(searchQuery.toLowerCase())
+      ).slice(0, 8)
+    : []
+
+  function focusNode(nodeId: string) {
+    setCenter(0, 0, { zoom: 1.2 })
+    fitView({ nodes: [{ id: nodeId }], duration: 500, padding: 0.3 })
+    setSearchQuery("")
+  }
+
+  const btnStyle: CSSProperties = {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    border: "1px solid rgba(165,180,252,0.12)",
+    background: "rgba(255,255,255,0.045)",
+    color: "rgba(226,232,255,0.52)",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  }
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 46,
+        display: "flex",
+        alignItems: "center",
+        gap: 12,
+        padding: "0 12px 0 14px",
+        background: "rgba(7,10,18,0.88)",
+        borderBottom: "1px solid rgba(165,180,252,0.12)",
+        backdropFilter: "blur(16px)",
+        zIndex: 10,
+        fontFamily: "'Geist', system-ui, sans-serif",
+      }}
+    >
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: "#eef2ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {title}
+        </div>
+        <div style={{ fontSize: 10, color: "rgba(226,232,255,0.32)", marginTop: 1 }}>
+          {nodeCount} nodes / {edgeCount} edges
+        </div>
+      </div>
+
+      <div style={{ position: "relative", width: 210, flexShrink: 0 }}>
+        <Search size={12} style={{ position: "absolute", left: 10, top: 8, color: "rgba(226,232,255,0.32)", pointerEvents: "none" }} />
+        <input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search nodes..."
+          style={{
+            width: "100%",
+            height: 28,
+            padding: "0 11px 0 28px",
+            borderRadius: 7,
+            background: "rgba(255,255,255,0.045)",
+            border: "1px solid rgba(165,180,252,0.12)",
+            color: "#eef2ff",
+            fontSize: 11,
+            outline: "none",
+          }}
+        />
+
+        {searchQuery.trim() && searchResults.length > 0 && (
+          <div
+            style={{
+              position: "absolute",
+              top: 34,
+              left: 0,
+              right: 0,
+              maxHeight: 190,
+              overflowY: "auto",
+              borderRadius: 8,
+              background: "rgba(8,11,20,0.98)",
+              border: "1px solid rgba(165,180,252,0.14)",
+              backdropFilter: "blur(16px)",
+              zIndex: 100,
+              boxShadow: "0 18px 42px rgba(0,0,0,0.5)",
+            }}
+          >
+            {searchResults.map((node) => (
+              <button
+                key={node.id}
+                onClick={() => focusNode(node.id)}
+                style={{
+                  width: "100%",
+                  padding: "9px 11px",
+                  border: "none",
+                  borderBottom: "1px solid rgba(255,255,255,0.05)",
+                  background: "transparent",
+                  color: "#eef2ff",
+                  textAlign: "left",
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700 }}>{node.title}</div>
+                {node.phase && (
+                  <div style={{ fontSize: 9, marginTop: 2, color: "rgba(226,232,255,0.36)" }}>{node.phase}</div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+        {[
+          { icon: ZoomOut, action: () => zoomOut({ duration: 200 }), title: "Zoom out" },
+          { icon: ZoomIn, action: () => zoomIn({ duration: 200 }), title: "Zoom in" },
+          { icon: RotateCcw, action: () => fitView({ duration: 400, padding: 0.12 }), title: "Fit view" },
+          { icon: MapIcon, action: onToggleMinimap, title: "Toggle minimap", active: showMinimap },
+          fullscreen
+            ? { icon: Minimize2, action: onCloseFullscreen, title: "Close fullscreen" }
+            : { icon: Maximize2, action: onOpenFullscreen, title: "Open fullscreen" },
+        ].filter((item) => Boolean(item.action)).map(({ icon: Icon, action, title: t, active }) => (
+          <button
+            key={t}
+            onClick={action}
+            title={t}
+            style={{
+              ...btnStyle,
+              background: active ? "rgba(56,189,248,0.14)" : btnStyle.background,
+              borderColor: active ? "rgba(56,189,248,0.32)" : "rgba(165,180,252,0.12)",
+              color: active ? "#7dd3fc" : btnStyle.color,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = active ? "rgba(56,189,248,0.2)" : "rgba(255,255,255,0.09)"
+              e.currentTarget.style.color = active ? "#bae6fd" : "#fff"
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = active ? "rgba(56,189,248,0.14)" : "rgba(255,255,255,0.045)"
+              e.currentTarget.style.color = active ? "#7dd3fc" : "rgba(226,232,255,0.52)"
+            }}
+          >
+            <Icon size={12} />
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

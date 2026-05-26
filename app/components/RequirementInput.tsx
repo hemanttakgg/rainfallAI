@@ -1,0 +1,421 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { ArrowUp, Bot, Plus, User, Workflow, X } from "lucide-react"
+import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
+import { MessageContent } from "@/app/components/MessageContent"
+import { MentorMenu } from "@/app/components/workflow/MentorMenu"
+import { isDocsTool, isVisualTool } from "@/app/components/lib/tools"
+import { parseFlowJSON } from "@/app/components/lib/flowParser"
+import {
+  classifyDocumentIntentLocally,
+  shouldUseLocalDecision,
+  type DocumentIntentDecision,
+} from "@/app/components/lib/documentIntent"
+
+
+const SUGGESTED_PROMPTS = [
+  "Visualize a JWT auth flow",
+  "Explain middleware chains",
+  "Auth flow for OAuth2",
+  "Microservices architecture",
+]
+
+type RequirementInputProps = {
+  onOpenDocs: (source: string) => void
+}
+
+export default function RequirementInput({ onOpenDocs }: RequirementInputProps) {
+  const {
+    messages, input, setInput, loading,
+    activeTool, setActiveTool,
+    textareaRef, send, handleToolSelect,
+  } = useWorkflowState()
+
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [classifyingIntent, setClassifyingIntent] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const plusRef = useRef<HTMLButtonElement>(null)
+
+  const isVisual = activeTool ? isVisualTool(activeTool.id) : false
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+
+    const latestMessage = messages[messages.length - 1]
+    const latestIsGraph = latestMessage?.role === "assistant" && Boolean(parseFlowJSON(latestMessage.content))
+
+    if (latestIsGraph) {
+      scroller.querySelector("[data-flow-message='true']")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      })
+      return
+    }
+
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" })
+  }, [messages])
+
+  function handleCopyCode(text: string) {
+    navigator.clipboard.writeText(text).catch(() => {})
+    setCopiedCode(text)
+    setTimeout(() => setCopiedCode(null), 2000)
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault()
+      handleSend()
+    }
+  }
+
+  async function handleSend() {
+    const text = input.trim()
+    if (!text || loading || classifyingIntent) return
+
+    if (activeTool && isDocsTool(activeTool.id)) {
+      const intent = await resolveDocumentIntent(text)
+
+      if (intent.route !== "documentation" || intent.confidence < 0.72) {
+        setActiveTool(null)
+        send(text, { ignoreTool: true })
+        return
+      }
+
+      setInput("")
+      setActiveTool(null)
+      onOpenDocs(text)
+      return
+    }
+
+    send()
+  }
+
+  async function resolveDocumentIntent(text: string): Promise<DocumentIntentDecision> {
+    const localDecision = classifyDocumentIntentLocally(text)
+    if (shouldUseLocalDecision(localDecision)) return localDecision
+
+    setClassifyingIntent(true)
+
+    try {
+      const response = await fetch("/api/intent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: text }),
+      })
+
+      if (!response.ok) throw new Error("Intent classifier failed")
+
+      return (await response.json()) as DocumentIntentDecision
+    } catch {
+      return {
+        route: "chat",
+        confidence: 0,
+        docType: "unknown",
+        reason: "Intent classification failed, so the request was handled as chat.",
+        source: "fallback",
+      }
+    } finally {
+      setClassifyingIntent(false)
+    }
+  }
+
+  return (
+    <div style={{
+      display: "flex", flexDirection: "column", height: "100%", maxHeight: "100%",
+      background: "linear-gradient(180deg, #0a0d13 0%, #080910 52%, #090b10 100%)",
+      fontFamily: "var(--font-poppins), 'SF Pro Text', -apple-system, system-ui, sans-serif",
+      color: "#e8e8ed",
+      position: "relative", overflow: "hidden",
+    }}>
+
+      {/* ── Header ── */}
+      {/* <header style={{
+        display: "flex", alignItems: "center", gap: 10,
+        padding: "14px 20px 12px",
+        borderBottom: "1px solid rgba(255,255,255,0.07)",
+        backdropFilter: "blur(12px)",
+        background: "rgba(10,13,19,0.88)",
+        flexShrink: 0, zIndex: 10,
+      }}>
+        <div style={{
+          width: 32, height: 32, borderRadius: 9,
+          background: "linear-gradient(135deg, rgba(34,211,238,0.18) 0%, rgba(245,158,11,0.12) 100%)",
+          border: "1px solid rgba(34,211,238,0.28)",
+          display: "flex", alignItems: "center", justifyContent: "center",
+          color: "#67e8f9", flexShrink: 0,
+          boxShadow: "0 0 16px rgba(34,211,238,0.12)",
+        }}>
+          <Sparkles size={15} strokeWidth={1.8} />
+        </div>
+        <div>
+          <div style={{ fontSize: 13.5, fontWeight: 700, color: "#f6f8fb", letterSpacing: "0" }}>
+            Engineering Mentor
+          </div>
+          <div style={{ fontSize: 10.5, color: "rgba(255,255,255,0.34)", letterSpacing: "0" }}>
+            Graph-powered - AI-assisted
+          </div>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
+          <div style={{
+            display: "flex", alignItems: "center", gap: 5,
+            fontSize: 11, color: "rgba(103,232,249,0.72)",
+            background: "rgba(34,211,238,0.08)",
+            border: "1px solid rgba(34,211,238,0.16)",
+            borderRadius: 8, padding: "5px 10px",
+          }}>
+            <div style={{ width: 5, height: 5, borderRadius: "50%", background: "#4ade80", boxShadow: "0 0 6px #4ade80" }} />
+            ChatGPT 5.5
+          </div>
+        </div>
+      </header> */}
+
+      {/* ── Messages ── */}
+      <div ref={scrollRef} style={{
+        flex: 1, overflowY: "auto", padding: "24px 24px 10px",
+        scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.08) transparent",
+      }}>
+        {/* Empty state */}
+        {messages.length === 0 && (
+          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, textAlign: "center", padding: "40px 20px" }}>
+            <div style={{
+              width: 56, height: 56, borderRadius: 14,
+              background: "linear-gradient(135deg, rgba(34,211,238,0.18), rgba(245,158,11,0.12))",
+              border: "1px solid rgba(34,211,238,0.24)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: "#67e8f9", boxShadow: "0 0 34px rgba(34,211,238,0.1)",
+            }}>
+              <Workflow size={22} strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, color: "#f6f8fb", letterSpacing: "0" }}>
+                What are we designing?
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, color: "rgba(255,255,255,0.42)", lineHeight: 1.65, maxWidth: 420 }}>
+                Ask a question or use the <strong style={{ color: "rgba(255,255,255,0.55)" }}>+</strong> tools to visualize graphs or generate developer documentation.
+              </p>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", maxWidth: 480, marginTop: 4 }}>
+              {SUGGESTED_PROMPTS.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => { setInput(q); textareaRef.current?.focus() }}
+                  style={{
+                    padding: "6px 13px", borderRadius: 20, fontSize: 12.5,
+                    background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
+                    color: "rgba(255,255,255,0.58)", cursor: "pointer",
+                    transition: "background 0.15s, border-color 0.15s, color 0.15s",
+                  }}
+                  onMouseEnter={(e) => { const el = e.currentTarget; el.style.background = "rgba(34,211,238,0.1)"; el.style.borderColor = "rgba(34,211,238,0.3)"; el.style.color = "#67e8f9" }}
+                  onMouseLeave={(e) => { const el = e.currentTarget; el.style.background = "rgba(255,255,255,0.05)"; el.style.borderColor = "rgba(255,255,255,0.1)"; el.style.color = "rgba(255,255,255,0.58)" }}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Message list */}
+        {messages.map((msg, i) => (
+          <div key={i} style={{
+            display: "flex", gap: 10, marginBottom: 20,
+            flexDirection: msg.role === "user" ? "row-reverse" : "row",
+            alignItems: "flex-start",
+          }}>
+            {/* Avatar */}
+            <div style={{
+              width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              background: msg.role === "user" ? "rgba(255,255,255,0.08)" : "rgba(34,211,238,0.11)",
+              border: msg.role === "user" ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(34,211,238,0.24)",
+              color: msg.role === "user" ? "rgba(255,255,255,0.5)" : "#67e8f9",
+            }}>
+              {msg.role === "user" ? <User size={14} strokeWidth={1.8} /> : <Bot size={14} strokeWidth={1.8} />}
+            </div>
+
+            {/* Bubble */}
+            <div style={{
+              width: msg.role === "user" ? "fit-content" : "88%",
+              maxWidth: msg.role === "user" ? "72%" : "88%",
+              background: msg.role === "user" ? "rgba(255,255,255,0.06)" : "transparent",
+              border: msg.role === "user" ? "1px solid rgba(255,255,255,0.1)" : "none",
+              borderRadius: msg.role === "user" ? 14 : 0,
+              padding: msg.role === "user" ? "10px 14px" : 0,
+            }}
+            data-flow-message={msg.role === "assistant" && Boolean(parseFlowJSON(msg.content)) ? "true" : undefined}
+            >
+              {msg.isStreaming && !msg.content ? (
+                <div style={{ display: "flex", gap: 4, padding: "4px 0" }}>
+                  {[0, 1, 2].map((j) => (
+                    <div key={j} style={{
+                      width: 6, height: 6, borderRadius: "50%",
+                      background: "rgba(255,255,255,0.3)",
+                      animation: `bounce 1.2s ease-in-out ${j * 0.15}s infinite`,
+                    }} />
+                  ))}
+                  <style>{`@keyframes bounce{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}`}</style>
+                </div>
+              ) : (
+                <MessageContent
+                  content={msg.content}
+                  isStreaming={msg.isStreaming ?? false}
+                  copiedCode={copiedCode}
+                  onCopyCode={handleCopyCode}
+                />
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Input area ── */}
+      <div style={{
+        padding: "12px 24px 18px",
+        borderTop: "1px solid rgba(255,255,255,0.07)",
+        background: "rgba(10,13,19,0.95)",
+        backdropFilter: "blur(12px)",
+        flexShrink: 0,
+      }}>
+        {/* Active tool pill */}
+        {activeTool && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+            <div style={{
+              display: "inline-flex", alignItems: "center", gap: 6,
+              background: isVisual ? "rgba(52,211,153,0.1)" : "rgba(34,211,238,0.1)",
+              border: `1px solid ${isVisual ? "rgba(52,211,153,0.3)" : "rgba(34,211,238,0.3)"}`,
+              borderRadius: 8, padding: "5px 9px",
+              color: isVisual ? "#34d399" : "#67e8f9",
+              fontSize: 12, fontWeight: 500,
+            }}>
+              <activeTool.icon size={12} />
+              {activeTool.label}
+              <button
+                onClick={() => setActiveTool(null)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "inherit", opacity: 0.5, padding: 0, display: "flex", marginLeft: 2 }}
+              >
+                <X size={11} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+          {/* Plus / tool picker button */}
+          <div style={{ position: "relative", flexShrink: 0 }}>
+            <button
+              ref={plusRef}
+              onClick={() => setMenuOpen((o) => !o)}
+              style={{
+                width: 36, height: 36, borderRadius: "50%",
+                background: menuOpen ? "rgba(34,211,238,0.15)" : "rgba(255,255,255,0.07)",
+                border: `1px solid ${menuOpen ? "rgba(34,211,238,0.4)" : "rgba(255,255,255,0.12)"}`,
+                display: "flex", alignItems: "center", justifyContent: "center",
+                cursor: "pointer",
+                color: menuOpen ? "#67e8f9" : "rgba(255,255,255,0.52)",
+                transition: "all 0.15s", flexShrink: 0,
+              }}
+            >
+              {menuOpen ? <X size={15} /> : <Plus size={15} />}
+            </button>
+            <MentorMenu
+              open={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              onSelect={(tool) => { handleToolSelect(tool); setMenuOpen(false) }}
+              anchorRef={plusRef as React.RefObject<HTMLButtonElement>}
+            />
+          </div>
+
+          {/* Textarea + send */}
+          <div style={{
+            flex: 1, display: "flex", alignItems: "flex-end", gap: 8,
+            background: "rgba(255,255,255,0.05)",
+            border: `1px solid ${activeTool ? (isVisual ? "rgba(52,211,153,0.35)" : "rgba(34,211,238,0.35)") : "rgba(255,255,255,0.1)"}`,
+            borderRadius: 12, padding: "10px 10px 10px 16px",
+            transition: "border-color 0.2s, box-shadow 0.2s",
+            boxShadow: activeTool ? "0 0 0 3px rgba(34,211,238,0.05)" : "none",
+          }}>
+            <textarea
+              ref={textareaRef}
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value)
+                e.target.style.height = "auto"
+                e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"
+              }}
+              onKeyDown={handleKeyDown}
+              placeholder={activeTool ? `Paste code or describe what to ${activeTool.label.toLowerCase()}...` : "Ask anything or paste code..."}
+              disabled={loading}
+              rows={1}
+              style={{
+                flex: 1, background: "transparent", border: "none", outline: "none",
+                resize: "none", fontSize: 14, lineHeight: 1.6,
+                color: "#e8e8ed", fontFamily: "inherit",
+                maxHeight: 160, overflow: "auto", scrollbarWidth: "none",
+              }}
+            />
+            <button
+              onClick={handleSend}
+              disabled={!input.trim() || loading || classifyingIntent}
+              style={{
+                width: 32, height: 32, borderRadius: "50%",
+                background: loading || classifyingIntent ? "rgba(255,255,255,0.1)" : (isVisual ? "#34d399" : "#67e8f9"),
+                border: "none", cursor: "pointer", flexShrink: 0,
+                color: "#061014",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                transition: "opacity 0.15s, transform 0.1s, background 0.2s",
+                opacity: (!input.trim() || loading || classifyingIntent) ? 0.25 : 1,
+              }}
+            >
+              <ArrowUp size={15} strokeWidth={2.5} />
+            </button>
+          </div>
+        </div>
+
+        <p style={{ fontSize: 11, color: "rgba(255,255,255,0.18)", textAlign: "center", margin: "8px 0 0" }}>
+          Shift+Enter for a new line - choose Visualize for graphs or Generate Docs for documentation
+        </p>
+      </div>
+
+      {/* ── Global styles ── */}
+      <style>{`
+        * { box-sizing: border-box; }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.7; color: rgba(255,255,255,0.75); overflow-wrap: anywhere; }
+        .rfi-prose p { margin: 0 0 10px; }
+        .rfi-prose p:last-child { margin-bottom: 0; }
+        .rfi-prose h1,.rfi-prose h2,.rfi-prose h3 { color: #f0f0f8; font-weight: 600; margin: 14px 0 6px; letter-spacing: -0.02em; }
+        .rfi-prose h1 { font-size: 17px; }
+        .rfi-prose h2 { font-size: 15px; }
+        .rfi-prose h3 { font-size: 13.5px; }
+        .rfi-prose ul,.rfi-prose ol { padding-left: 20px; margin: 6px 0 10px; }
+        .rfi-prose li { margin: 3px 0; }
+        .rfi-prose strong { color: #f0f0f8; font-weight: 600; }
+        .rfi-prose a { color: #67e8f9; }
+        .rfi-prose blockquote { border-left: 2px solid rgba(34,211,238,0.3); padding-left: 12px; color: rgba(255,255,255,0.5); margin: 8px 0; font-style: italic; }
+
+        .rfi-icode { background: rgba(34,211,238,0.1); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code',monospace; font-size: 0.88em; }
+        .rfi-prose table { display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 10px 0; }
+        .rfi-prose th,.rfi-prose td { border: 1px solid rgba(255,255,255,0.08); padding: 7px 9px; vertical-align: top; white-space: normal; }
+        .rfi-codeblock { display: block; width: 100%; max-width: 100%; min-width: 0; margin: 10px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.4); overflow: hidden; }
+        .rfi-codehdr { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .rfi-codelang { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; color: rgba(255,255,255,0.25); font-family: monospace; text-transform: uppercase; }
+        .rfi-copybtn { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: rgba(255,255,255,0.3); background: none; border: none; cursor: pointer; padding: 0; transition: color 0.15s; font-family: inherit; }
+        .rfi-copybtn:hover { color: rgba(255,255,255,0.75); }
+        .rfi-codepre { display: block; max-width: 100%; margin: 0; padding: 14px; overflow-x: auto; white-space: pre; }
+        .rfi-codetext { display: block; min-width: max-content; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 12.5px; line-height: 1.7; color: #c8c8d4; }
+
+        /* React Flow overrides */
+        .react-flow__node { cursor: grab; }
+        .react-flow__node:active { cursor: grabbing; }
+        .react-flow__handle { opacity: 0; transition: opacity 0.2s; }
+        .react-flow__node:hover .react-flow__handle { opacity: 1; }
+      `}</style>
+    </div>
+  )
+}

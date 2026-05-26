@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+:root {
+  --background: #05070b;
+  --foreground: #ededed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-poppins);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+button,
+textarea,
+input {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: rgba(103, 232, 249, 0.28);
+  color: #ffffff;
+}
+
+.ProseMirror {
+  caret-color: #67e8f9;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: rgba(255, 255, 255, 0.28);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.ProseMirror h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1;
+  letter-spacing: 0;
+  color: #ffffff;
+}
+
+.ProseMirror h2 {
+  margin: 2.25rem 0 0.75rem;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: #f8fafc;
+}
+
+.ProseMirror h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1rem;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: #dff9ff;
+}
+
+.ProseMirror p,
+.ProseMirror li {
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.8;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+  margin: 0.75rem 0 1.25rem 1.25rem;
+}
+
+.ProseMirror blockquote {
+  margin: 1.5rem 0;
+  border-left: 2px solid rgba(103, 232, 249, 0.55);
+  background: rgba(255, 255, 255, 0.04);
+  padding: 0.8rem 1rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.ProseMirror code {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.35rem;
+  background: rgba(255, 255, 255, 0.07);
+  padding: 0.12rem 0.32rem;
+  color: #b8f4ff;
+  font-size: 0.9em;
+}
+
+.ProseMirror pre {
+  max-width: 100%;
+  margin: 1.2rem 0;
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  background: #070a10;
+  padding: 1rem;
+}
+
+.ProseMirror pre code {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.ProseMirror table {
+  display: block;
+  max-width: 100%;
+  margin: 1.25rem 0;
+  width: 100%;
+  border-collapse: collapse;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+}
+
+.ProseMirror th,
+.ProseMirror td {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.7rem 0.8rem;
+  color: rgba(255, 255, 255, 0.72);
+  vertical-align: top;
+}
+
+.ProseMirror th {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.ProseMirror ul[data-type="taskList"] li {
+  display: flex;
+  gap: 0.65rem;
+}
+
+.ProseMirror ul[data-type="taskList"] label {
+  padding-top: 0.2rem;
+}

@@ -1,0 +1,200 @@
+"use client"
+
+import type { CSSProperties, ReactNode } from "react"
+import { ArrowDownLeft, ArrowUpRight, X } from "lucide-react"
+import type { Edge, Node } from "@xyflow/react"
+import { NODE_META } from "@/app/components/lib/nodeConfig"
+import type { WorkflowNodeData } from "@/app/components/lib/nodeFactory"
+import type { NodeType } from "@/app/components/workflow/types/workflow"
+
+interface Props {
+  selectedNode: Node<WorkflowNodeData> | null
+  allNodes: Node<WorkflowNodeData>[]
+  edges: Edge[]
+  onClose: () => void
+  onSelectNode: (id: string) => void
+}
+
+export function WorkflowSidebar({
+  selectedNode,
+  allNodes,
+  edges,
+  onClose,
+  onSelectNode,
+}: Props) {
+  if (!selectedNode) return null
+
+  const data = selectedNode.data
+  const meta = NODE_META[(data.type as NodeType) ?? "step"]
+  const IconComp = meta.icon
+
+  const outEdges = edges.filter((e) => e.source === selectedNode.id)
+  const inEdges = edges.filter((e) => e.target === selectedNode.id)
+  const nodeById = (id: string) => allNodes.find((n) => n.id === id)
+  const inNodes = inEdges.map((e) => nodeById(e.source)).filter(Boolean) as Node<WorkflowNodeData>[]
+  const outNodes = outEdges.map((e) => nodeById(e.target)).filter(Boolean) as Node<WorkflowNodeData>[]
+
+  return (
+    <aside
+      style={{
+        position: "absolute",
+        top: 58,
+        right: 14,
+        width: 286,
+        maxHeight: "calc(100% - 86px)",
+        overflowY: "auto",
+        background: "rgba(8,11,20,0.94)",
+        border: "1px solid rgba(165,180,252,0.16)",
+        borderTop: `2px solid ${meta.color}`,
+        borderRadius: 8,
+        padding: 14,
+        backdropFilter: "blur(18px)",
+        boxShadow: "0 22px 60px rgba(0,0,0,0.48)",
+        zIndex: 24,
+        fontFamily: "'Geist', system-ui, sans-serif",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <div
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 8,
+            background: `${meta.color}18`,
+            border: `1px solid ${meta.color}42`,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: meta.color,
+            flexShrink: 0,
+          }}
+        >
+          <IconComp size={15} strokeWidth={1.9} />
+        </div>
+
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: 12, color: meta.color, fontWeight: 700, textTransform: "uppercase" }}>
+            {meta.label}
+          </div>
+          <h3 style={{ margin: "3px 0 0", fontSize: 15, lineHeight: 1.25, color: "#f5f7ff", fontWeight: 700 }}>
+            {data.title}
+          </h3>
+        </div>
+
+        <button
+          onClick={onClose}
+          title="Close inspector"
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: 6,
+            border: "1px solid rgba(255,255,255,0.08)",
+            background: "rgba(255,255,255,0.04)",
+            color: "rgba(255,255,255,0.45)",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <X size={13} />
+        </button>
+      </div>
+
+      {data.description && (
+        <p style={{ margin: "13px 0 0", fontSize: 12, color: "rgba(238,242,255,0.62)", lineHeight: 1.55 }}>
+          {data.description}
+        </p>
+      )}
+
+      <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
+        {data.phase && (
+          <span style={pillStyle}>
+            {data.phase}
+          </span>
+        )}
+        <span style={pillStyle}>
+          {inNodes.length} in
+        </span>
+        <span style={pillStyle}>
+          {outNodes.length} out
+        </span>
+      </div>
+
+      <ConnectionGroup
+        title="Inputs"
+        icon={<ArrowDownLeft size={13} />}
+        nodes={inNodes}
+        onSelectNode={onSelectNode}
+      />
+      <ConnectionGroup
+        title="Outputs"
+        icon={<ArrowUpRight size={13} />}
+        nodes={outNodes}
+        onSelectNode={onSelectNode}
+      />
+    </aside>
+  )
+}
+
+const pillStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  height: 24,
+  padding: "0 9px",
+  borderRadius: 6,
+  border: "1px solid rgba(165,180,252,0.13)",
+  background: "rgba(165,180,252,0.07)",
+  color: "rgba(226,232,255,0.66)",
+  fontSize: 10,
+  fontWeight: 700,
+  textTransform: "uppercase",
+}
+
+function ConnectionGroup({
+  title,
+  icon,
+  nodes,
+  onSelectNode,
+}: {
+  title: string
+  icon: ReactNode
+  nodes: Node<WorkflowNodeData>[]
+  onSelectNode: (id: string) => void
+}) {
+  return (
+    <section style={{ marginTop: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, color: "rgba(226,232,255,0.38)", fontSize: 10, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 7 }}>
+        {icon}
+        {title}
+      </div>
+
+      {nodes.length === 0 ? (
+        <div style={{ fontSize: 11, color: "rgba(226,232,255,0.26)", padding: "8px 0" }}>No connected nodes</div>
+      ) : (
+        <div style={{ display: "grid", gap: 6 }}>
+          {nodes.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => onSelectNode(n.id)}
+              style={{
+                width: "100%",
+                textAlign: "left",
+                border: "1px solid rgba(255,255,255,0.07)",
+                background: "rgba(255,255,255,0.035)",
+                color: "rgba(245,247,255,0.78)",
+                borderRadius: 7,
+                padding: "8px 9px",
+                cursor: "pointer",
+                fontSize: 12,
+                lineHeight: 1.3,
+              }}
+            >
+              {n.data.title}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

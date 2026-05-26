@@ -1,0 +1,56 @@
+"use client"
+
+import React from "react"
+import Link from "next/link"
+import { LayoutDashboard, LogIn } from "lucide-react"
+
+import {
+  UserButton,
+  useUser,
+} from "@clerk/nextjs"
+
+const Navbar = () => {
+  const { isSignedIn } = useUser()
+
+  return (
+    <header className="h-16 border-b border-white/10 bg-[#080A10]/85 backdrop-blur-xl px-4 sm:px-8 flex items-center justify-between sticky top-0 z-50">
+
+      {/* Logo */}
+      <Link href="/" className="flex items-center gap-3">
+        <span className="grid h-9 w-9 place-items-center rounded-lg border border-cyan-300/25 bg-cyan-300/10 text-sm font-bold text-cyan-200 shadow-[0_0_28px_rgba(34,211,238,0.12)]">
+          R
+        </span>
+        <span>
+          <span className="block text-base font-semibold tracking-tight text-white">
+            Rainfall
+          </span>
+          <span className="hidden text-[11px] font-medium text-white/38 sm:block">
+            Engineering mentor
+          </span>
+        </span>
+      </Link>
+
+      {/* Right Side */}
+      <div className="flex items-center gap-4">
+
+        {!isSignedIn ? (
+          <Link href="/login" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-zinc-200">
+              <LogIn size={18} />
+              Login
+          </Link>
+        ) : (
+          <>
+            <Link href="/dashboard" className="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white/72 transition hover:bg-white/10 hover:text-white sm:flex">
+              <LayoutDashboard size={16} />
+              Dashboard
+            </Link>
+            <UserButton />
+          </>
+        )}
+
+      </div>
+    </header>
+  )
+}
+
+export default Navbar

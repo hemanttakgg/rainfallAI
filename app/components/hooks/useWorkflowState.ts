@@ -1,0 +1,111 @@
+import { useState, useRef, useCallback } from "react"
+import type { ChatMessage, Tool } from "@/app/components/workflow/types/workflow"
+import { isVisualTool } from "@/app/components/lib/tools"
+
+type SendOptions = {
+  ignoreTool?: boolean
+}
+
+/**
+ * Manages chat messages, streaming API calls, and tool selection.
+ * Extracted from the main component for clean separation of concerns.
+ */
+export function useWorkflowState() {
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [input, setInput] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [activeTool, setActiveTool] = useState<Tool | null>(null)
+
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const fullTextRef = useRef("")
+
+  const send = useCallback(async (overrideText?: string, options?: SendOptions) => {
+    const text = (overrideText ?? input).trim()
+    if (!text || loading) return
+
+    const tool = options?.ignoreTool ? null : activeTool
+    const userContent = tool ? tool.prompt(text) : text
+    const displayContent = text
+
+    const historyMessages = messages
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .slice(-12)
+      .map((m) => ({ role: m.role, content: m.content }))
+
+    const visualMode = tool ? isVisualTool(tool.id) : false
+
+    setInput("")
+    // setActiveTool(null)
+    setMessages((m) => [...m, { role: "user", content: displayContent }])
+    setLoading(true)
+    fullTextRef.current = ""
+    setMessages((m) => [...m, { role: "assistant", content: "", isStreaming: true }])
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          visualMode,
+          messages: [...historyMessages, { role: "user", content: userContent }],
+        }),
+      })
+
+      if (!res.ok) throw new Error(`Request failed: ${res.status}`)
+
+      const reader = res.body?.getReader()
+      if (!reader) throw new Error("No response stream")
+
+      const decoder = new TextDecoder()
+      let fullText = ""
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+
+        fullText += decoder.decode(value, { stream: true })
+        fullTextRef.current = fullText
+        setMessages((m) =>
+          m.map((msg, i) =>
+            i === m.length - 1 ? { ...msg, content: fullText, isStreaming: true } : msg
+          )
+        )
+      }
+
+      const finalText = fullTextRef.current
+      setMessages((m) =>
+        m.map((msg, i) =>
+          i === m.length - 1
+            ? { ...msg, content: finalText || "No response.", isStreaming: false }
+            : msg
+        )
+      )
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Unknown error"
+      setMessages((m) =>
+        m.map((msg, i) =>
+          i === m.length - 1 ? { ...msg, content: `Error: ${message}`, isStreaming: false } : msg
+        )
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [input, loading, activeTool, messages])
+
+  const handleToolSelect = useCallback((tool: Tool) => {
+    setActiveTool(tool)
+    textareaRef.current?.focus()
+  }, [])
+
+  return {
+    messages,
+    input,
+    setInput,
+    loading,
+    activeTool,
+    setActiveTool,
+    textareaRef,
+    send,
+    handleToolSelect,
+  }
+}

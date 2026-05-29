@@ -2,7 +2,7 @@
 
 import React from "react"
 import Link from "next/link"
-import { LayoutDashboard, LogIn } from "lucide-react"
+import { LayoutDashboard, LogIn, Sparkles } from "lucide-react"
 
 import {
   UserButton,
@@ -32,6 +32,16 @@ const Navbar = () => {
 
       {/* Right Side */}
       <div className="flex items-center gap-4">
+        {!isSignedIn && (
+          <nav className="hidden items-center gap-1 md:flex">
+            <Link href="/#features" className="rounded-md px-3 py-2 text-sm font-medium text-white/58 transition hover:bg-white/7 hover:text-white">
+              Features
+            </Link>
+            <Link href="/membership" className="rounded-md px-3 py-2 text-sm font-medium text-white/58 transition hover:bg-white/7 hover:text-white">
+              Membership
+            </Link>
+          </nav>
+        )}
 
         {!isSignedIn ? (
           <Link href="/login" className="flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-semibold text-black transition hover:bg-zinc-200">
@@ -40,6 +50,10 @@ const Navbar = () => {
           </Link>
         ) : (
           <>
+            <Link href="/membership" className="hidden items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/8 px-3 py-2 text-sm font-medium text-cyan-100 transition hover:bg-cyan-300/12 lg:flex">
+              <Sparkles size={16} />
+              Upgrade membership
+            </Link>
             <Link href="/dashboard" className="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white/72 transition hover:bg-white/10 hover:text-white sm:flex">
               <LayoutDashboard size={16} />
               Dashboard

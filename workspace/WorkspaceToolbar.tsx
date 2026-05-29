@@ -14,6 +14,7 @@ type WorkspaceToolbarProps = {
   onStop: () => void
   onExport: () => void
   onBack?: () => void
+  canGenerate?: boolean
 }
 
 export function WorkspaceToolbar({
@@ -25,6 +26,7 @@ export function WorkspaceToolbar({
   onStop,
   onExport,
   onBack,
+  canGenerate = true,
 }: WorkspaceToolbarProps) {
   return (
     <header className="sticky top-0 z-20 flex h-20 items-center justify-between gap-4 border-b border-white/10 bg-[#090d14]/82 px-4 backdrop-blur-xl">
@@ -60,7 +62,7 @@ export function WorkspaceToolbar({
             Stop
           </Button>
         ) : (
-          <Button type="button" size="sm" onClick={onGenerate}>
+          <Button type="button" size="sm" onClick={onGenerate} disabled={!canGenerate}>
             <Play className="size-3" />
             Generate
           </Button>

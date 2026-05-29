@@ -107,10 +107,31 @@ export function WorkflowSidebar({
         </p>
       )}
 
+      {data.detail && (
+        <div style={{ marginTop: 12, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.035)", borderRadius: 8, padding: 10 }}>
+          <div style={{ fontSize: 9.5, color: "rgba(226,232,255,0.34)", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 5 }}>
+            Details
+          </div>
+          <p style={{ margin: 0, fontSize: 11.5, color: "rgba(238,242,255,0.62)", lineHeight: 1.55 }}>
+            {data.detail}
+          </p>
+        </div>
+      )}
+
       <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
         {data.phase && (
           <span style={pillStyle}>
             {data.phase}
+          </span>
+        )}
+        {data.risk && (
+          <span style={pillStyle}>
+            {data.risk} risk
+          </span>
+        )}
+        {data.confidence && (
+          <span style={pillStyle}>
+            {data.confidence} confidence
           </span>
         )}
         <span style={pillStyle}>
@@ -121,19 +142,41 @@ export function WorkflowSidebar({
         </span>
       </div>
 
+      <ValueList title="Inputs" values={data.inputs as string[] | undefined} />
+      <ValueList title="Outputs" values={data.outputs as string[] | undefined} />
+
       <ConnectionGroup
-        title="Inputs"
+        title="Upstream"
         icon={<ArrowDownLeft size={13} />}
         nodes={inNodes}
         onSelectNode={onSelectNode}
       />
       <ConnectionGroup
-        title="Outputs"
+        title="Downstream"
         icon={<ArrowUpRight size={13} />}
         nodes={outNodes}
         onSelectNode={onSelectNode}
       />
     </aside>
+  )
+}
+
+function ValueList({ title, values }: { title: string; values?: string[] }) {
+  if (!values || values.length === 0) return null
+
+  return (
+    <section style={{ marginTop: 16 }}>
+      <div style={{ color: "rgba(226,232,255,0.38)", fontSize: 10, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 7 }}>
+        {title}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {values.slice(0, 6).map((value) => (
+          <span key={value} style={{ ...pillStyle, textTransform: "none", fontWeight: 650 }}>
+            {value}
+          </span>
+        ))}
+      </div>
+    </section>
   )
 }
 

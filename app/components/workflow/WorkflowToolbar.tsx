@@ -7,6 +7,9 @@ import type { WorkflowNode } from "@/app/components/workflow/types/workflow"
 
 interface Props {
   title: string
+  summary?: string
+  graphType?: string
+  insights?: string[]
   nodeCount: number
   edgeCount: number
   rawNodes: WorkflowNode[]
@@ -19,6 +22,9 @@ interface Props {
 
 export function WorkflowToolbar({
   title,
+  summary,
+  graphType,
+  insights,
   nodeCount,
   edgeCount,
   rawNodes,
@@ -66,11 +72,11 @@ export function WorkflowToolbar({
         top: 0,
         left: 0,
         right: 0,
-        height: 46,
+        minHeight: 58,
         display: "flex",
         alignItems: "center",
         gap: 12,
-        padding: "0 12px 0 14px",
+        padding: "8px 12px 8px 14px",
         background: "rgba(7,10,18,0.88)",
         borderBottom: "1px solid rgba(165,180,252,0.12)",
         backdropFilter: "blur(16px)",
@@ -79,12 +85,24 @@ export function WorkflowToolbar({
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 700, color: "#eef2ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {title}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#eef2ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {title}
+          </div>
+          {graphType && (
+            <span style={{ flexShrink: 0, border: "1px solid rgba(34,211,238,0.22)", background: "rgba(34,211,238,0.08)", color: "#a5f3fc", borderRadius: 999, padding: "2px 7px", fontSize: 9, fontWeight: 800, textTransform: "uppercase" }}>
+              {graphType}
+            </span>
+          )}
         </div>
-        <div style={{ fontSize: 10, color: "rgba(226,232,255,0.32)", marginTop: 1 }}>
-          {nodeCount} nodes / {edgeCount} edges
+        <div style={{ fontSize: 10.5, color: "rgba(226,232,255,0.38)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {summary || `${nodeCount} nodes / ${edgeCount} edges`}
         </div>
+        {insights && insights.length > 0 && (
+          <div style={{ marginTop: 3, fontSize: 9.5, color: "rgba(251,191,36,0.62)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {insights[0]}
+          </div>
+        )}
       </div>
 
       <div style={{ position: "relative", width: 210, flexShrink: 0 }}>

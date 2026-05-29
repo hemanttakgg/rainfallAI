@@ -1,12 +1,18 @@
+
 import { cleanMarkdown } from "@/lib/clean-markdown"
 
 export function markdownToHtml(markdown: string) {
   const escaped = escapeHtml(cleanMarkdown(markdown))
   const lines = escaped.split("\n")
+
   const html: string[] = []
+
   let listOpen = false
   let orderedOpen = false
   let codeOpen = false
+
+  let currentLanguage = "plaintext"
+
   let tableBuffer: string[] = []
 
   const flushLists = () => {
@@ -14,6 +20,7 @@ export function markdownToHtml(markdown: string) {
       html.push("</ul>")
       listOpen = false
     }
+
     if (orderedOpen) {
       html.push("</ol>")
       orderedOpen = false
@@ -24,32 +31,53 @@ export function markdownToHtml(markdown: string) {
     if (tableBuffer.length === 0) return
 
     const rows = tableBuffer
-      .filter((line) => !/^\|\s*-/.test(line))
+      .filter((line) => !isTableDivider(line))
       .map((line, rowIndex) => {
-        const cells = line
-          .split("|")
-          .slice(1, -1)
-          .map((cell) => cell.trim())
+        const cells = getTableCells(line)
 
         const tag = rowIndex === 0 ? "th" : "td"
-        return `<tr>${cells.map((cell) => `<${tag}>${formatInline(cell)}</${tag}>`).join("")}</tr>`
+
+        return `
+          <tr>
+            ${cells.map((cell) => `<${tag}>${formatInline(cell)}</${tag}>`).join("")}
+          </tr>
+        `
       })
 
-    html.push(`<table><tbody>${rows.join("")}</tbody></table>`)
+    html.push(`
+      <table>
+        <tbody>
+          ${rows.join("")}
+        </tbody>
+      </table>
+    `)
+
     tableBuffer = []
   }
 
   for (const line of lines) {
+    /* ---------------- CODE BLOCKS ---------------- */
+
     if (line.startsWith("```")) {
       flushLists()
       flushTable()
+
       if (codeOpen) {
         html.push("</code></pre>")
         codeOpen = false
       } else {
-        html.push('<pre><code class="language-ts">')
+        const language = line.replace("```", "").trim()
+
+        currentLanguage = language || "plaintext"
+
+        html.push(`
+          <pre>
+            <code class="language-${currentLanguage}">
+        `)
+
         codeOpen = true
       }
+
       continue
     }
 
@@ -58,7 +86,9 @@ export function markdownToHtml(markdown: string) {
       continue
     }
 
-    if (/^\|.*\|$/.test(line.trim())) {
+    /* ---------------- TABLES ---------------- */
+
+    if (isTableRow(line.trim())) {
       flushLists()
       tableBuffer.push(line.trim())
       continue
@@ -66,11 +96,37 @@ export function markdownToHtml(markdown: string) {
 
     flushTable()
 
+    /* ---------------- EMPTY ---------------- */
+
     if (!line.trim()) {
       flushLists()
       html.push("<p></p>")
       continue
     }
+
+    /* ---------------- HORIZONTAL RULE ---------------- */
+
+    if (isHorizontalRule(line.trim())) {
+      flushLists()
+      html.push("<hr>")
+      continue
+    }
+
+    /* ---------------- BLOCKQUOTE ---------------- */
+
+    if (line.startsWith("> ")) {
+      flushLists()
+
+      html.push(`
+        <blockquote>
+          ${formatInline(line.slice(2))}
+        </blockquote>
+      `)
+
+      continue
+    }
+
+    /* ---------------- HEADINGS ---------------- */
 
     if (line.startsWith("# ")) {
       flushLists()
@@ -90,84 +146,184 @@ export function markdownToHtml(markdown: string) {
       continue
     }
 
+    /* ---------------- UNORDERED LIST ---------------- */
+
     if (/^- /.test(line)) {
       if (!listOpen) {
         flushLists()
+
         html.push("<ul>")
+
         listOpen = true
       }
-      html.push(`<li>${formatInline(line.slice(2))}</li>`)
+
+      html.push(`
+        <li>
+          ${formatInline(line.slice(2))}
+        </li>
+      `)
+
       continue
     }
+
+    /* ---------------- ORDERED LIST ---------------- */
 
     if (/^\d+\. /.test(line)) {
       if (!orderedOpen) {
         flushLists()
+
         html.push("<ol>")
+
         orderedOpen = true
       }
-      html.push(`<li>${formatInline(line.replace(/^\d+\. /, ""))}</li>`)
+
+      html.push(`
+        <li>
+          ${formatInline(line.replace(/^\d+\. /, ""))}
+        </li>
+      `)
+
       continue
     }
 
+    /* ---------------- PARAGRAPH ---------------- */
+
     flushLists()
-    html.push(`<p>${formatInline(line)}</p>`)
+
+    html.push(`
+      <p>
+        ${formatInline(line)}
+      </p>
+    `)
   }
 
   flushLists()
   flushTable()
 
-  if (codeOpen) html.push("</code></pre>")
+  if (codeOpen) {
+    html.push("</code></pre>")
+  }
 
   return html.join("")
 }
+
+/* ---------------- HELPERS ---------------- */
+
+function isTableRow(line: string) {
+  return line.startsWith("|") &&
+    (line.match(/\|/g) ?? []).length >= 2
+}
+
+function isTableDivider(line: string) {
+  return /^\|\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line)
+}
+
+function isHorizontalRule(line: string) {
+  return /^(?:-{3,}|\*{3,}|_{3,})$/.test(line)
+}
+
+function getTableCells(line: string) {
+  const normalized = line.endsWith("|")
+    ? line
+    : `${line}|`
+
+  return normalized
+    .split("|")
+    .slice(1, -1)
+    .map((cell) => cell.trim())
+}
+
+/* ---------------- HTML TO MARKDOWN ---------------- */
 
 export function htmlToMarkdown(html: string) {
   if (typeof window === "undefined") return ""
 
   const container = document.createElement("div")
+
   container.innerHTML = html
 
   const walk = (node: ChildNode): string => {
-    if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? ""
-    if (!(node instanceof HTMLElement)) return ""
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent ?? ""
+    }
 
-    const content = Array.from(node.childNodes).map(walk).join("")
+    if (!(node instanceof HTMLElement)) {
+      return ""
+    }
+
+    const content = Array.from(node.childNodes)
+      .map(walk)
+      .join("")
 
     switch (node.tagName.toLowerCase()) {
       case "h1":
         return `# ${content}\n\n`
+
       case "h2":
         return `## ${content}\n\n`
+
       case "h3":
         return `### ${content}\n\n`
+
+      case "blockquote":
+        return `> ${content}\n\n`
+
       case "li":
         return `- ${content}\n`
+
       case "ul":
       case "ol":
         return `${content}\n`
-      case "pre":
-        return `\`\`\`\n${node.textContent ?? ""}\n\`\`\`\n\n`
+
+      case "pre": {
+        const code = node.querySelector("code")
+
+        const language =
+          code?.className.replace("language-", "") || ""
+
+        return `\`\`\`${language}\n${node.textContent ?? ""}\n\`\`\`\n\n`
+      }
+
       case "table":
-        return `${Array.from(node.querySelectorAll("tr"))
-          .map((row) => `| ${Array.from(row.children).map((cell) => cell.textContent?.trim() ?? "").join(" | ")} |`)
-          .join("\n")}\n\n`
+        return `
+${Array.from(node.querySelectorAll("tr"))
+  .map(
+    (row) =>
+      `| ${Array.from(row.children)
+        .map((cell) => cell.textContent?.trim() ?? "")
+        .join(" | ")} |`
+  )
+  .join("\n")}
+
+`
+      case "hr":
+        return `---\n\n`
+
       case "p":
         return `${content}\n\n`
+
       default:
         return content
     }
   }
 
-  return Array.from(container.childNodes).map(walk).join("").trim()
+  return Array.from(container.childNodes)
+    .map(walk)
+    .join("")
+    .trim()
 }
+
+/* ---------------- INLINE FORMAT ---------------- */
 
 function formatInline(value: string) {
   return value
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\*(.*?)\*/g, "<em>$1</em>")
+    .replace(/~~(.*?)~~/g, "<del>$1</del>")
     .replace(/`(.*?)`/g, "<code>$1</code>")
 }
+
+/* ---------------- ESCAPE ---------------- */
 
 function escapeHtml(value: string) {
   return value
@@ -175,3 +331,4 @@ function escapeHtml(value: string) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
 }
+

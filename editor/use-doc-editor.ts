@@ -23,7 +23,7 @@ export function useDocEditor({ markdown, editable = true, onUpdate }: UseDocEdit
     editorProps: {
       attributes: {
         class:
-          "prose prose-invert max-w-none min-h-[calc(100vh-13rem)] px-8 py-7 outline-none focus:outline-none",
+          "prose prose-invert max-w-none min-h-[calc(100vh-13rem)] px-8 pt-7 pb-28 outline-none focus:outline-none",
       },
     },
     onUpdate: ({ editor }) => onUpdate?.(editor.getHTML()),

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, Bot, Plus, User, Workflow, X } from "lucide-react"
+import { ArrowUp, Bot, Plus, Square, User, Workflow, X } from "lucide-react"
 import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
 import { MessageContent } from "@/app/components/MessageContent"
 import { MentorMenu } from "@/app/components/workflow/MentorMenu"
@@ -29,7 +29,7 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
   const {
     messages, input, setInput, loading,
     activeTool, setActiveTool,
-    textareaRef, send, handleToolSelect,
+    textareaRef, send, stop, handleToolSelect,
   } = useWorkflowState()
 
   const [menuOpen, setMenuOpen] = useState(false)
@@ -357,25 +357,26 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
               }}
             />
             <button
-              onClick={handleSend}
-              disabled={!input.trim() || loading || classifyingIntent}
+              onClick={loading ? stop : handleSend}
+              disabled={(!input.trim() && !loading) || classifyingIntent}
+              title={loading ? "Stop response" : "Send message"}
               style={{
                 width: 32, height: 32, borderRadius: "50%",
-                background: loading || classifyingIntent ? "rgba(255,255,255,0.1)" : (isVisual ? "#34d399" : "#67e8f9"),
+                background: loading ? "#f43f5e" : classifyingIntent ? "rgba(255,255,255,0.1)" : (isVisual ? "#34d399" : "#67e8f9"),
                 border: "none", cursor: "pointer", flexShrink: 0,
-                color: "#061014",
+                color: loading ? "#fff" : "#061014",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 transition: "opacity 0.15s, transform 0.1s, background 0.2s",
-                opacity: (!input.trim() || loading || classifyingIntent) ? 0.25 : 1,
+                opacity: ((!input.trim() && !loading) || classifyingIntent) ? 0.25 : 1,
               }}
             >
-              <ArrowUp size={15} strokeWidth={2.5} />
+              {loading ? <Square size={12} fill="currentColor" strokeWidth={2.5} /> : <ArrowUp size={15} strokeWidth={2.5} />}
             </button>
           </div>
         </div>
 
         <p style={{ fontSize: 11, color: "rgba(255,255,255,0.18)", textAlign: "center", margin: "8px 0 0" }}>
-          Shift+Enter for a new line - choose Visualize for graphs or Generate Docs for documentation
+          Shift+Enter for a new line - choose Map System for graphs or Generate Docs for documentation
         </p>
       </div>
 

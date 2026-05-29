@@ -15,6 +15,7 @@ interface WorkflowEdgeData extends Record<string, unknown> {
   active?: boolean
   dashed?: boolean
   sourceType?: NodeType
+  kind?: "primary" | "conditional" | "async" | "error" | "fallback"
 }
 
 type WorkflowEdge = Edge<WorkflowEdgeData, "workflowEdge">
@@ -45,9 +46,16 @@ function WorkflowEdgeComponent({
   const sourceType = data?.sourceType ?? "step"
   const meta = NODE_META[sourceType as NodeType] ?? NODE_META.step
   const active = Boolean(selected || data?.active)
+  const kind = data?.kind ?? "primary"
+  const kindColor =
+    kind === "error" ? "#f87171" :
+    kind === "async" ? "#22d3ee" :
+    kind === "conditional" ? "#fbbf24" :
+    kind === "fallback" ? "#c084fc" :
+    meta.color
 
-  const strokeColor = active ? meta.color : "rgba(255,255,255,0.18)"
-  const strokeWidth = active ? 2.4 : 1.1
+  const strokeColor = active ? kindColor : "rgba(255,255,255,0.2)"
+  const strokeWidth = active ? 2.6 : 1.2
 
   return (
     <>
@@ -57,7 +65,7 @@ function WorkflowEdgeComponent({
           id={`${id}-glow`}
           path={edgePath}
           style={{
-            stroke: meta.color,
+            stroke: kindColor,
             strokeWidth: 9,
             opacity: 0.3,
             filter: "blur(7px)",
@@ -82,8 +90,8 @@ function WorkflowEdgeComponent({
         style={{
           stroke: strokeColor,
           strokeWidth,
-          strokeDasharray: data?.dashed ? "5 4" : undefined,
-          opacity: active ? 0.9 : 0.6,
+          strokeDasharray: data?.dashed || kind !== "primary" ? "6 5" : undefined,
+          opacity: active ? 0.95 : 0.68,
           transition: "stroke 0.2s, stroke-width 0.2s, opacity 0.2s",
         }}
       />
@@ -97,18 +105,18 @@ function WorkflowEdgeComponent({
               position: "absolute",
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
               background: "#090913",
-              border: `0.6px solid ${active ? meta.color : "rgba(255,255,255,0.1)"}`,
+              border: `0.6px solid ${active ? kindColor : "rgba(255,255,255,0.1)"}`,
               borderRadius: 8,
               padding: "2px 8px",
               fontSize: 9,
               fontWeight: 500,
-              color: active ? meta.color : "rgba(255,255,255,0.35)",
+              color: active ? kindColor : "rgba(255,255,255,0.38)",
               whiteSpace: "nowrap",
               pointerEvents: "none",
               transition: "border-color 0.2s, color 0.2s",
             }}
           >
-            {String(label).length > 11 ? String(label).slice(0, 10) + "…" : label}
+            {String(label).length > 18 ? String(label).slice(0, 17) + "..." : label}
           </div>
         </EdgeLabelRenderer>
       )}

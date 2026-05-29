@@ -1,6 +1,6 @@
 import {
   Circle, GitMerge, Database, Zap, Lock,
-  XCircle, CheckCircle2, Server,
+  XCircle, CheckCircle2, Server, Send, Globe2, UserRound, Cpu,
 } from "lucide-react"
 import type { NodeType } from "@/app/components/workflow/types/workflow"
 
@@ -22,6 +22,10 @@ export const NODE_META: Record<NodeType, NodeMeta> = {
   error:      { icon: XCircle,      color: "#f87171", bg: "#1f0a0a", border: "rgba(248,113,113,0.35)", glow: "rgba(248,113,113,0.18)", label: "Error"      },
   success:    { icon: CheckCircle2, color: "#4ade80", bg: "#0a1f0d", border: "rgba(74,222,128,0.35)",  glow: "rgba(74,222,128,0.18)",  label: "Success"    },
   middleware: { icon: Server,       color: "#fb923c", bg: "#1f100a", border: "rgba(251,146,60,0.35)",  glow: "rgba(251,146,60,0.18)",  label: "Middleware" },
+  queue:      { icon: Send,         color: "#22d3ee", bg: "#08202a", border: "rgba(34,211,238,0.35)",  glow: "rgba(34,211,238,0.18)",  label: "Queue"      },
+  external:   { icon: Globe2,       color: "#60a5fa", bg: "#0a1628", border: "rgba(96,165,250,0.35)",  glow: "rgba(96,165,250,0.18)",  label: "External"   },
+  user:       { icon: UserRound,    color: "#f0abfc", bg: "#210d25", border: "rgba(240,171,252,0.35)", glow: "rgba(240,171,252,0.18)", label: "User"       },
+  compute:    { icon: Cpu,          color: "#2dd4bf", bg: "#07221f", border: "rgba(45,212,191,0.35)",  glow: "rgba(45,212,191,0.18)",  label: "Compute"    },
 }
 
 export const PHASE_COLORS = [

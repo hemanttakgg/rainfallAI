@@ -1,13 +1,12 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { BrainCircuit, Clipboard, Sparkles } from "lucide-react"
-import { useState } from "react"
+import { BrainCircuit, FileUp, Sparkles, X } from "lucide-react"
+import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { GenerationState } from "@/types/documentation"
-import { sampleInputs } from "@/workspace/sample-inputs"
 
 type AIPanelProps = {
   open: boolean
@@ -17,7 +16,30 @@ type AIPanelProps = {
 }
 
 export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanelProps) {
-  const [source, setSource] = useState(initialSource || sampleInputs[0].value)
+  const [manualSource, setManualSource] = useState(initialSource || "")
+  const [uploadedSource, setUploadedSource] = useState("")
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const source = uploadedSource || manualSource
+
+  async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    setFileError(null)
+
+    try {
+      const text = await file.text()
+      setUploadedSource(text)
+      setManualSource("")
+      setUploadedFileName(file.name)
+    } catch {
+      setFileError("Could not read this file. Try a text, code, Markdown, JSON, or CSV file.")
+    } finally {
+      event.target.value = ""
+    }
+  }
 
   return (
     <AnimatePresence initial={false}>
@@ -43,29 +65,66 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
             </div>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-              <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-white/30">Source Input</p>
-                <Textarea
-                  value={source}
-                  onChange={(event) => setSource(event.target.value)}
-                  className="min-h-64"
-                  placeholder="Paste code, schemas, API routes, folder trees, or workflow notes..."
+              <div className="rounded-lg border border-dashed border-cyan-300/24 bg-cyan-300/[0.04] p-4">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.py,.java,.go,.rs,.sql,.yaml,.yml,.xml,.html,.css"
+                  onChange={handleFileUpload}
                 />
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-[0.18em] text-cyan-100/45">Template Source</p>
+                    <p className="mt-1 truncate text-sm font-medium text-white">
+                      {uploadedFileName || "No file uploaded"}
+                    </p>
+                    <p className="mt-1 text-xs text-white/42">
+                      Upload a template, code file, API spec, schema, or Markdown source.
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    {uploadedFileName && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        title="Clear uploaded file"
+                        onClick={() => {
+                          setUploadedFileName(null)
+                          setUploadedSource("")
+                          setFileError(null)
+                        }}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <FileUp className="size-4" />
+                      Upload
+                    </Button>
+                  </div>
+                </div>
+                {fileError && <p className="mt-2 text-xs text-rose-300">{fileError}</p>}
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {sampleInputs.map((sample) => (
-                  <Button
-                    key={sample.label}
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setSource(sample.value)}
-                  >
-                    <Clipboard className="size-3" />
-                    {sample.label}
-                  </Button>
-                ))}
+              <div>
+                <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-white/30">Optional Paste</p>
+                <Textarea
+                  value={manualSource}
+                  onChange={(event) => {
+                    setManualSource(event.target.value)
+                    setUploadedSource("")
+                    setUploadedFileName(null)
+                  }}
+                  className="min-h-64"
+                  placeholder="Paste source here, or leave this empty and upload a file above."
+                />
               </div>
             </div>
 

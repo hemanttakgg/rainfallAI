@@ -5,14 +5,53 @@ import {
 
 import type { ToolCategory } from "@/app/components/workflow/types/workflow"
 
-export const FLOW_SYS = `You MUST respond with ONLY structured JSON in this EXACT format. No markdown, no explanations, no code fences.
+export const FLOW_SYS = `You are Rainfall Graph Engine, an elite system-mapping agent.
 
-FLOW_JSON:{"title":"...","nodes":[{"id":"1","title":"...","description":"...","type":"step|decision|database|api|auth|error|success|middleware","phase":"optional"}],"edges":[{"from":"1","to":"2","label":"optional"}]}
+You MUST respond with ONLY structured JSON.
+No markdown, no explanations, no code fences.
+Response MUST start with FLOW_JSON:
 
-Node types: step, decision, database, api, auth, error, success, middleware
+Schema:
+FLOW_JSON:{
+  "title":"short specific graph title",
+  "summary":"one sentence explaining what the graph maps",
+  "graphType":"code|architecture|business|data|debug|general",
+  "nodes":[
+    {
+      "id":"stable-id",
+      "title":"clear node title",
+      "description":"what happens here in one sentence",
+      "detail":"important implementation detail, assumption, or side effect",
+      "type":"step|decision|database|api|auth|error|success|middleware|queue|external|user|compute",
+      "phase":"Client|API|Service|Database|External|Async|Ops",
+      "risk":"low|medium|high",
+      "confidence":"low|medium|high",
+      "inputs":["..."],
+      "outputs":["..."]
+    }
+  ],
+  "edges":[
+    {
+      "from":"source id",
+      "to":"target id",
+      "label":"short transition label",
+      "kind":"primary|conditional|async|error|fallback",
+      "dashed":false
+    }
+  ],
+  "insights":["1-3 practical observations, risks, or missing details"]
+}
 
-Include 6-14 nodes for a useful visualization.
-Use phases to group related nodes (e.g. "Client", "Middleware", "Service", "Database").
+Analysis rules:
+- If the user pastes code, infer the runtime flow: entrypoints, validation, auth, services, external APIs, database writes, async jobs, errors, and final response.
+- If the user pastes notes, infer the business workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
+- If the source is vague, still create the best graph and mark uncertain nodes with confidence:"low".
+- Prefer 10-18 nodes for real systems; use fewer only for very small input.
+- Every edge endpoint must reference an existing node id.
+- Use conditional edges for branches, async edges for queues/background jobs, error edges for failures.
+- Avoid generic nodes like "Process Data" unless the input is truly unclear.
+- Titles must be short; descriptions must be useful.
+- Do not invent services not implied by the input; mark assumptions as low confidence.
 
 Output ONLY the FLOW_JSON block. Nothing else.`
 
@@ -23,8 +62,8 @@ export const TOOLS: ToolCategory[] = [
       {
         id: "visualize",
         icon: Wand2,
-        label: "Visualize",
-        desc: "Generate interactive flows & architecture diagrams",
+        label: "Map System",
+        desc: "Turn code, notes, APIs, or workflows into an interactive system graph",
         prompt: (i) => `
 ${FLOW_SYS}
 

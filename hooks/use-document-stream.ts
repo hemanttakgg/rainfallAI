@@ -6,16 +6,6 @@ import { inferSourceKind } from "@/ai/documentation-generator"
 import { cleanMarkdown } from "@/lib/clean-markdown"
 import type { GenerationState, WorkspaceDocument } from "@/types/documentation"
 
-const initialMarkdown = `# Untitled Technical Documentation
-
-## Start Here
-Paste implementation details, routes, schemas, components, folder trees, or architecture notes into the AI panel. The workspace will generate a structured reference and stream it directly into this editor.
-
-## Draft Notes
-- Use \`/\` inside the editor for block commands.
-- Export or copy the resulting Markdown when the document is ready.
-`
-
 export function useDocumentStream() {
   const abortRef = useRef<AbortController | null>(null)
   const streamedRef = useRef("")
@@ -24,7 +14,7 @@ export function useDocumentStream() {
     title: "Untitled Technical Documentation",
     source: "",
     kind: "general",
-    markdown: initialMarkdown,
+    markdown: "",
     sections: [],
   })
   const [generation, setGeneration] = useState<GenerationState>({

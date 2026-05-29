@@ -7,6 +7,11 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   description?: string
   type: NodeType
   phase?: string
+  detail?: string
+  risk?: "low" | "medium" | "high"
+  confidence?: "low" | "medium" | "high"
+  inputs?: string[]
+  outputs?: string[]
 }
 
 /**
@@ -29,6 +34,11 @@ export function buildFlowElements(data: FlowData): {
         description: n.description,
         type: (n.type ?? DEFAULT_NODE_TYPE) as NodeType,
         phase: n.phase,
+        detail: n.detail,
+        risk: n.risk,
+        confidence: n.confidence,
+        inputs: n.inputs,
+        outputs: n.outputs,
       },
     }))
 
@@ -38,8 +48,8 @@ export function buildFlowElements(data: FlowData): {
     target: e.to,
     label: e.label,
     type: "workflowEdge",
-    animated: false,
-    data: { dashed: e.dashed ?? false },
+    animated: e.kind === "async",
+    data: { dashed: e.dashed ?? (e.kind === "error" || e.kind === "fallback"), kind: e.kind ?? "primary" },
   }))
 
   return { nodes, edges }

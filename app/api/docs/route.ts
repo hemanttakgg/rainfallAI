@@ -28,7 +28,11 @@ Guidelines:
 - Prefer clarity and usefulness over verbosity.
 - Keep documentation concise but intelligent.
 - Organize information in the most natural structure for the provided input.
-- Use headings, bullet lists, tables, and code blocks only when they genuinely improve readability.
+- Use headings, bullet lists, and code blocks when they improve readability.
+- Avoid Markdown tables in generated handover documents unless the source already contains a valid Markdown table with a header row and divider row.
+- For pipe-separated source lines like "Name | Type | Purpose", convert them to bullets such as "- **Name** (Type): Purpose" instead of recreating a Markdown table.
+- For CRM handovers, module inventories, custom fields, workflows, automations, and custom functions, prefer subsections and bullet lists instead of tables.
+- Never put the pipe character "|" inside a table cell. If text would need pipes, rewrite it with commas, slashes, or parentheses.
 - Avoid repeating obvious explanations.
 - Preserve technical accuracy from the source.
 - Do not invent endpoints, props, fields, workflows, files, or business logic that are not implied by the input.
@@ -38,6 +42,7 @@ Guidelines:
 Formatting Rules:
 - Markdown only.
 - Never output HTML tags.
+- Do not use horizontal rule separators like "---"; rely on headings and spacing.
 - Keep sections compact.
 - Avoid generic filler sections.
 - Avoid repetitive phrasing across sections.
@@ -101,6 +106,12 @@ export async function POST(req: Request) {
           role: "user",
           content: `Documentation type detected by the app: ${kind || "general"}
 
+Output quality requirements:
+- If the source has pipe-separated rows, treat them as records and render them as bullets, not Markdown tables.
+- Do not output separator rows like "---" as content.
+- Do not use horizontal rules; use section headings instead.
+- Every list item should be readable as normal prose, with spaces between names, types, and descriptions.
+
 Source input:
 ${source}`,
         },
@@ -113,7 +124,9 @@ ${source}`,
       async start(controller) {
         try {
           for await (const chunk of completion) {
+            
             const text = chunk.choices?.[0]?.delta?.content || ""
+            console.log("Received chunk:", text) // Debug log for received chunks
             if (text) controller.enqueue(encoder.encode(text))
           }
 

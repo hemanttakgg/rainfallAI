@@ -8,9 +8,7 @@ import { htmlToMarkdown } from "@/lib/markdown"
 import { AIPanel } from "@/workspace/AIPanel"
 import { DocumentOutline } from "@/workspace/DocumentOutline"
 import { FloatingActions } from "@/workspace/FloatingActions"
-import { WorkspaceSidebar } from "@/workspace/WorkspaceSidebar"
 import { WorkspaceToolbar } from "@/workspace/WorkspaceToolbar"
-import { sampleInputs } from "@/workspace/sample-inputs"
 
 type DocumentationWorkspaceProps = {
   initialSource?: string
@@ -18,7 +16,6 @@ type DocumentationWorkspaceProps = {
 }
 
 export function DocumentationWorkspace({ initialSource, onBack }: DocumentationWorkspaceProps) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [aiPanelOpen, setAiPanelOpen] = useState(!initialSource)
   const { document, generation, generate, stop, updateMarkdown } = useDocumentStream()
   const hasGeneratedInitialSource = useRef(false)
@@ -43,7 +40,6 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
   return (
     <main className="relative flex h-[calc(100vh-4rem)] overflow-hidden bg-[#05070b] text-white">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_0%,rgba(34,211,238,0.14),transparent_32%),linear-gradient(135deg,rgba(255,255,255,0.04),transparent_42%)]" />
-      <WorkspaceSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed((current) => !current)} />
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         <WorkspaceToolbar
@@ -51,10 +47,11 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
           generation={generation}
           aiPanelOpen={aiPanelOpen}
           onToggleAiPanel={() => setAiPanelOpen((current) => !current)}
-          onGenerate={() => generate(document.source || sampleInputs[0].value)}
+          onGenerate={() => generate(document.source)}
           onStop={stop}
           onExport={exportMarkdown}
           onBack={onBack}
+          canGenerate={Boolean(document.source.trim())}
         />
 
         <div className="flex min-h-0 flex-1">

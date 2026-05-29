@@ -1,11 +1,12 @@
 "use client"
 
 import React, { useState } from "react"
+import Link from "next/link"
 
 import {
   LayoutDashboard,
-  FolderKanban,
   FileText,
+  FilePlus2,
   Settings,
   Sparkles,
   PanelLeft,
@@ -14,22 +15,21 @@ import RequirementInput from "./RequirementInput"
 import { DocumentationWorkspace } from "@/workspace/DocumentationWorkspace"
 
 const navItems = [
-  { label: "Dashboard", icon: LayoutDashboard, active: true },
-  { label: "Projects", icon: FolderKanban },
-  { label: "Reports", icon: FileText },
-  { label: "Settings", icon: Settings },
-]
+  { id: "chat", label: "Dashboard", icon: LayoutDashboard },
+  { id: "docs", label: "Generate Docs", icon: FilePlus2 },
+  // { id: "templates", label: "Templates", icon: FileText },
+  { id: "settings", label: "Settings", icon: Settings },
+] as const
+
+type ActiveView = (typeof navItems)[number]["id"]
 
 const Sidebar = () => {
   const [documentationSource, setDocumentationSource] = useState<string | null>(null)
+  const [activeView, setActiveView] = useState<ActiveView>("chat")
 
-  if (documentationSource) {
-    return (
-      <DocumentationWorkspace
-        initialSource={documentationSource}
-        onBack={() => setDocumentationSource(null)}
-      />
-    )
+  function openDocs(source?: string) {
+    setDocumentationSource(source || null)
+    setActiveView("docs")
   }
 
   return (
@@ -60,7 +60,11 @@ const Sidebar = () => {
 
           {/* Start Discovery */}
           <div className="mt-6">
-            <button className="w-full rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-[0_14px_38px_rgba(34,211,238,0.08)] transition hover:border-cyan-200/40 hover:bg-cyan-300/15">
+            <button
+              type="button"
+              onClick={() => setActiveView("chat")}
+              className="w-full rounded-lg border border-cyan-300/25 bg-cyan-300/10 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-[0_14px_38px_rgba(34,211,238,0.08)] transition hover:border-cyan-200/40 hover:bg-cyan-300/15"
+            >
               <span className="flex items-center justify-center gap-2">
                 <Sparkles size={18} className="text-cyan-200" />
 
@@ -73,11 +77,13 @@ const Sidebar = () => {
 
           {/* Navigation */}
           <nav className="mt-8 flex flex-col gap-2">
-            {navItems.map(({ label, icon: Icon, active }) => (
+            {navItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={label}
+                type="button"
+                onClick={() => setActiveView(id)}
                 className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
-                  active
+                  activeView === id
                     ? "border border-white/10 bg-white/10 text-white shadow-[inset_3px_0_0_rgba(34,211,238,0.65)]"
                     : "text-zinc-400 hover:bg-white/5 hover:text-white"
                 }`}
@@ -89,11 +95,22 @@ const Sidebar = () => {
           </nav>
         </div>
 
-        <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
-          <p className="text-xs font-semibold text-white/75">Today</p>
-          <p className="mt-1 text-xs leading-5 text-zinc-500">
-            Generate architecture maps, explain systems, and keep the conversation grounded in code.
-          </p>
+        <div className="space-y-3">
+          <Link
+            href="/membership"
+            className="block rounded-xl border border-cyan-300/20 bg-cyan-300/8 p-3 transition hover:border-cyan-200/35 hover:bg-cyan-300/12"
+          >
+            <p className="text-xs font-semibold text-cyan-100">Upgrade membership</p>
+            <p className="mt-1 text-xs leading-5 text-cyan-50/55">
+              Unlock uploads, longer generations, and team-ready documentation.
+            </p>
+          </Link>
+          {/* <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
+            <p className="text-xs font-semibold text-white/75">Today</p>
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              One shared workspace for diagrams, documentation, templates, and source-aware answers.
+            </p>
+          </div> */}
         </div>
       </aside>
 
@@ -104,7 +121,34 @@ const Sidebar = () => {
           <span className="text-sm font-semibold">Rainfall Workspace</span>
         </div>
         <div className="min-h-0 flex-1">
-          <RequirementInput onOpenDocs={setDocumentationSource} />
+          {activeView === "chat" && <RequirementInput onOpenDocs={openDocs} />}
+          {activeView === "docs" && (
+            <DocumentationWorkspace
+              initialSource={documentationSource || undefined}
+              onBack={() => setActiveView("chat")}
+            />
+          )}
+          {/* {activeView === "templates" && (
+            <DocumentationWorkspace
+              initialSource={documentationSource || undefined}
+              onBack={() => setActiveView("chat")}
+            />
+          )} */}
+          {activeView === "settings" && (
+            <div className="flex h-full items-center justify-center bg-[#080a10] p-6">
+              <div className="w-full max-w-lg rounded-lg border border-white/10 bg-white/[0.03] p-6">
+                <div className="flex items-center gap-3">
+                  <Settings className="size-5 text-cyan-200" />
+                  <div>
+                    <h2 className="text-base font-semibold text-white">Workspace Settings</h2>
+                    <p className="mt-1 text-sm text-white/45">
+                      Preferences for the shared Rainfall workspace will live here.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </main>
 

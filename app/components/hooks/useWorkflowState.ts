@@ -18,10 +18,15 @@ export function useWorkflowState() {
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fullTextRef = useRef("")
+  const abortRef = useRef<AbortController | null>(null)
 
   const send = useCallback(async (overrideText?: string, options?: SendOptions) => {
     const text = (overrideText ?? input).trim()
     if (!text || loading) return
+
+    abortRef.current?.abort()
+    const abortController = new AbortController()
+    abortRef.current = abortController
 
     const tool = options?.ignoreTool ? null : activeTool
     const userContent = tool ? tool.prompt(text) : text
@@ -49,6 +54,7 @@ export function useWorkflowState() {
           visualMode,
           messages: [...historyMessages, { role: "user", content: userContent }],
         }),
+        signal: abortController.signal,
       })
 
       if (!res.ok) throw new Error(`Request failed: ${res.status}`)
@@ -81,6 +87,18 @@ export function useWorkflowState() {
         )
       )
     } catch (err: unknown) {
+      if (abortController.signal.aborted) {
+        const finalText = fullTextRef.current
+        setMessages((m) =>
+          m.map((msg, i) =>
+            i === m.length - 1
+              ? { ...msg, content: finalText || "Stopped.", isStreaming: false }
+              : msg
+          )
+        )
+        return
+      }
+
       const message = err instanceof Error ? err.message : "Unknown error"
       setMessages((m) =>
         m.map((msg, i) =>
@@ -88,9 +106,16 @@ export function useWorkflowState() {
         )
       )
     } finally {
+      if (abortRef.current === abortController) {
+        abortRef.current = null
+      }
       setLoading(false)
     }
   }, [input, loading, activeTool, messages])
+
+  const stop = useCallback(() => {
+    abortRef.current?.abort()
+  }, [])
 
   const handleToolSelect = useCallback((tool: Tool) => {
     setActiveTool(tool)
@@ -106,6 +131,7 @@ export function useWorkflowState() {
     setActiveTool,
     textareaRef,
     send,
+    stop,
     handleToolSelect,
   }
 }

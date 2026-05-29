@@ -127,13 +127,13 @@ export function WorkflowCanvas({
         edgesFocusable
         edgesReconnectable={false}
         fitView
-        fitViewOptions={{ padding: fullscreen ? 0.08 : 0.16 }}
+        fitViewOptions={{ padding: fullscreen ? 0.11 : 0.2 }}
         minZoom={0.1}
         maxZoom={2.8}
         style={{
           width: "100%",
           height: "100%",
-          background: "radial-gradient(ellipse at 50% 40%, rgba(56,189,248,0.06) 0%, transparent 58%), #07070d",
+          background: "radial-gradient(ellipse at 28% 18%, rgba(56,189,248,0.1) 0%, transparent 42%), radial-gradient(ellipse at 80% 70%, rgba(168,85,247,0.08) 0%, transparent 46%), #06080d",
         }}
         proOptions={{ hideAttribution: true }}
       >
@@ -191,6 +191,9 @@ export function WorkflowCanvas({
 
         <WorkflowToolbar
           title={title}
+          summary={data.summary}
+          graphType={data.graphType}
+          insights={data.insights}
           nodeCount={data.nodes.length}
           edgeCount={data.edges.length}
           rawNodes={data.nodes}

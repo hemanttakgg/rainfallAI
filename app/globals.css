@@ -23,7 +23,7 @@ body {
   color: var(--foreground);
   font-family: var(--font-poppins), Arial, Helvetica, sans-serif;
   min-height: 100vh;
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 button,
@@ -94,6 +94,12 @@ button {
   background: rgba(255, 255, 255, 0.04);
   padding: 0.8rem 1rem;
   color: rgba(255, 255, 255, 0.72);
+}
+
+.ProseMirror hr {
+  margin: 2rem 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ProseMirror code {

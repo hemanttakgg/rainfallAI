@@ -9,6 +9,10 @@ export type NodeType =
   | "error"
   | "success"
   | "middleware"
+  | "queue"
+  | "external"
+  | "user"
+  | "compute"
 
 export interface WorkflowNode {
   id: string
@@ -16,6 +20,11 @@ export interface WorkflowNode {
   description?: string
   type?: NodeType
   phase?: string
+  detail?: string
+  risk?: "low" | "medium" | "high"
+  confidence?: "low" | "medium" | "high"
+  inputs?: string[]
+  outputs?: string[]
 }
 
 export interface WorkflowEdge {
@@ -23,12 +32,16 @@ export interface WorkflowEdge {
   to: string
   label?: string
   dashed?: boolean
+  kind?: "primary" | "conditional" | "async" | "error" | "fallback"
 }
 
 export interface FlowData {
   title: string
+  summary?: string
+  graphType?: "code" | "architecture" | "business" | "data" | "debug" | "general"
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
+  insights?: string[]
 }
 
 // ─── Chat types ───────────────────────────────────────────────────────────────

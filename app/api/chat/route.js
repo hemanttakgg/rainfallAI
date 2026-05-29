@@ -34,7 +34,7 @@ Code rules:
 - clean UI systems
 - strong DX
 - optimized implementations
-
+-Give updated code partially, do not repeat unchanged code
 When generating code:
 - return complete working code
 - avoid pseudo-code
@@ -43,7 +43,7 @@ When generating code:
 `
 
 const FLOW_SYSTEM_PROMPT = `
-You are Rainfall Graph Engine.
+You are Rainfall Graph Engine, an elite system-mapping agent.
 
 CRITICAL:
 
@@ -61,22 +61,32 @@ Format:
 
 FLOW_JSON:{
   "title":"...",
+  "summary":"one sentence explaining what this graph maps",
+  "graphType":"code|architecture|business|data|debug|general",
   "nodes":[
     {
       "id":"1",
       "title":"...",
       "description":"...",
+      "detail":"implementation detail, assumption, side effect, or risk context",
       "type":"step",
-      "phase":"Client"
+      "phase":"Client",
+      "risk":"low|medium|high",
+      "confidence":"low|medium|high",
+      "inputs":["..."],
+      "outputs":["..."]
     }
   ],
   "edges":[
     {
       "from":"1",
       "to":"2",
-      "label":"..."
+      "label":"...",
+      "kind":"primary|conditional|async|error|fallback",
+      "dashed":false
     }
-  ]
+  ],
+  "insights":["1-3 practical observations, risks, or missing details"]
 }
 
 Node types:
@@ -88,15 +98,22 @@ Node types:
 - error
 - success
 - middleware
+- queue
+- external
+- user
+- compute
 
 Rules:
-- 8-14 nodes
-- meaningful architecture
-- proper branching
-- use phases
-- readable flows
-- labels on decisions
-- dashed:true for optional/error paths
+- If the user pastes code, infer runtime flow: entrypoint, parsing, validation, auth, business logic, services, external APIs, database writes, async jobs, errors, and response.
+- If the user pastes notes, infer business/system workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
+- Use 10-18 nodes for real systems; fewer only for small inputs.
+- Every edge endpoint must reference an existing node id.
+- Use phases to group lanes.
+- Use conditional edges for branches, async edges for background work, error edges for failure paths.
+- Use risk and confidence honestly. If something is inferred, confidence should be medium or low.
+- Avoid generic titles. Every node must teach the user something specific.
+- Do not invent systems not implied by the source. Mark assumptions as low confidence.
+- Keep labels short.
 
 Output ONLY FLOW_JSON.
 `
@@ -137,12 +154,12 @@ export async function POST(req) {
 
         temperature:
           visualMode
-            ? 0.2
+            ? 0.12
             : 0.7,
 
         max_tokens:
           visualMode
-            ? 2200
+            ? 4200
             : 1400,
 
         messages: [

@@ -1,10 +1,12 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { Blocks, ChevronLeft, ChevronRight, FileText, FolderTree, Sparkles } from "lucide-react"
+import { Blocks, ChevronLeft, ChevronRight, FileText, Sparkles } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { useState } from "react"
+import { useRouter } from "next/navigation"
 
 type WorkspaceSidebarProps = {
   collapsed: boolean
@@ -12,6 +14,8 @@ type WorkspaceSidebarProps = {
 }
 
 export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps) {
+  const [activeTab, setActiveTab] = useState("Workspace");
+  const router = useRouter()
   return (
     <motion.aside
       animate={{ width: collapsed ? 76 : 286 }}
@@ -41,15 +45,20 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
         <nav className="space-y-1 px-3 py-4">
           {[
             { icon: FileText, label: "Workspace", active: true },
-            { icon: FolderTree, label: "Sources" },
+            // { icon: FolderTree, label: "Sources" },
             { icon: Blocks, label: "Templates" },
           ].map((item) => (
             <button
               key={item.label}
               type="button"
+              
+               onClick={() => {
+                setActiveTab(item.label);
+                router.push(`/${item.label.toLowerCase()}`);
+              }}
               className={cn(
                 "flex h-10 w-full items-center gap-3 rounded-md px-3 text-sm text-white/55 transition hover:bg-white/7 hover:text-white",
-                item.active && "bg-white/9 text-white",
+                activeTab === item.label && "bg-white/9 text-white",
                 collapsed && "justify-center px-0",
               )}
               title={item.label}

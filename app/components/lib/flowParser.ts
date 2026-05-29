@@ -1,4 +1,19 @@
-import type { FlowData } from "@/app/components/workflow/types/workflow"
+import type { FlowData, NodeType, WorkflowEdge, WorkflowNode } from "@/app/components/workflow/types/workflow"
+
+const NODE_TYPES = new Set<NodeType>([
+  "step",
+  "decision",
+  "database",
+  "api",
+  "auth",
+  "error",
+  "success",
+  "middleware",
+  "queue",
+  "external",
+  "user",
+  "compute",
+])
 
 /**
  * Extracts and parses a FLOW_JSON block from a streaming/complete AI response.
@@ -29,7 +44,7 @@ export function parseFlowJSON(content: string): FlowData | null {
     const parsed = JSON.parse(raw.slice(0, end + 1))
     if (!parsed.nodes || !Array.isArray(parsed.nodes)) return null
 
-    return parsed as FlowData
+    return normalizeFlowData(parsed as FlowData)
   } catch {
     return null
   }
@@ -40,4 +55,70 @@ export function extractPrefixText(content: string): string {
   const idx = content.indexOf("FLOW_JSON:")
   if (idx <= 0) return ""
   return content.slice(0, idx).trim()
+}
+
+function normalizeFlowData(data: FlowData): FlowData | null {
+  const nodes: WorkflowNode[] = (data.nodes ?? [])
+    .filter((node) => node && node.id && node.title)
+    .map((node, index) => ({
+      ...node,
+      id: String(node.id),
+      title: String(node.title).slice(0, 80),
+      description: node.description ? String(node.description).slice(0, 220) : undefined,
+      detail: node.detail ? String(node.detail).slice(0, 360) : undefined,
+      type: NODE_TYPES.has(node.type as NodeType) ? node.type : "step",
+      phase: node.phase ? String(node.phase).slice(0, 36) : inferPhase(node.type, index),
+      risk: normalizeRisk(node.risk),
+      confidence: normalizeConfidence(node.confidence),
+      inputs: Array.isArray(node.inputs) ? node.inputs.map(String).slice(0, 5) : undefined,
+      outputs: Array.isArray(node.outputs) ? node.outputs.map(String).slice(0, 5) : undefined,
+    }))
+
+  const nodeIds = new Set(nodes.map((node) => node.id))
+  const edges: WorkflowEdge[] = (data.edges ?? [])
+    .filter((edge) => edge && nodeIds.has(String(edge.from)) && nodeIds.has(String(edge.to)) && String(edge.from) !== String(edge.to))
+    .map((edge) => ({
+      ...edge,
+      from: String(edge.from),
+      to: String(edge.to),
+      label: edge.label ? String(edge.label).slice(0, 42) : undefined,
+      kind: normalizeEdgeKind(edge.kind),
+      dashed: Boolean(edge.dashed),
+    }))
+
+  if (nodes.length === 0) return null
+
+  return {
+    title: data.title ? String(data.title).slice(0, 90) : "System Flow",
+    summary: data.summary ? String(data.summary).slice(0, 180) : undefined,
+    graphType: normalizeGraphType(data.graphType),
+    nodes,
+    edges,
+    insights: Array.isArray(data.insights) ? data.insights.map(String).slice(0, 3) : undefined,
+  }
+}
+
+function normalizeRisk(value: unknown): WorkflowNode["risk"] {
+  return value === "high" || value === "medium" || value === "low" ? value : undefined
+}
+
+function normalizeConfidence(value: unknown): WorkflowNode["confidence"] {
+  return value === "high" || value === "medium" || value === "low" ? value : undefined
+}
+
+function normalizeEdgeKind(value: unknown): WorkflowEdge["kind"] {
+  return value === "conditional" || value === "async" || value === "error" || value === "fallback" ? value : "primary"
+}
+
+function normalizeGraphType(value: unknown): FlowData["graphType"] {
+  return value === "code" || value === "architecture" || value === "business" || value === "data" || value === "debug" ? value : "general"
+}
+
+function inferPhase(type: unknown, index: number) {
+  if (type === "database") return "Data"
+  if (type === "api" || type === "external") return "Integrations"
+  if (type === "auth" || type === "middleware") return "Gateway"
+  if (type === "queue") return "Async"
+  if (type === "user") return "Actor"
+  return index === 0 ? "Entry" : "Process"
 }

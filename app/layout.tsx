@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Poppins } from "next/font/google"
+import Script from "next/script";
 
 import "./globals.css"
 import Navbar from "./components/Navbar"
@@ -46,6 +47,10 @@ export default function RootLayout({
       className={`${poppins.variable} h-full antialiased`}
     >
       <body className={`${poppins.className} min-h-full`}>
+        <Script
+    src="https://checkout.razorpay.com/v1/checkout.js"
+    strategy="lazyOnload"
+  />
         <Navbar />
         {children}
       </body>

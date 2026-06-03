@@ -57,7 +57,10 @@ export function useWorkflowState() {
         signal: abortController.signal,
       })
 
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`)
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({ error: `Request failed: ${res.status}` }))
+        throw new Error(error.error || `Request failed: ${res.status}`)
+      }
 
       const reader = res.body?.getReader()
       if (!reader) throw new Error("No response stream")

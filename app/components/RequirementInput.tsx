@@ -237,36 +237,68 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
             </div>
 
             {/* Bubble */}
-            <div style={{
-              width: msg.role === "user" ? "fit-content" : "88%",
-              maxWidth: msg.role === "user" ? "72%" : "88%",
-              background: msg.role === "user" ? "rgba(255,255,255,0.06)" : "transparent",
-              border: msg.role === "user" ? "1px solid rgba(255,255,255,0.1)" : "none",
-              borderRadius: msg.role === "user" ? 14 : 0,
-              padding: msg.role === "user" ? "10px 14px" : 0,
-            }}
-            data-flow-message={msg.role === "assistant" && Boolean(parseFlowJSON(msg.content)) ? "true" : undefined}
-            >
-              {msg.isStreaming && !msg.content ? (
-                <div style={{ display: "flex", gap: 4, padding: "4px 0" }}>
-                  {[0, 1, 2].map((j) => (
-                    <div key={j} style={{
-                      width: 6, height: 6, borderRadius: "50%",
-                      background: "rgba(255,255,255,0.3)",
-                      animation: `bounce 1.2s ease-in-out ${j * 0.15}s infinite`,
-                    }} />
-                  ))}
-                  <style>{`@keyframes bounce{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}`}</style>
-                </div>
-              ) : (
-                <MessageContent
-                  content={msg.content}
-                  isStreaming={msg.isStreaming ?? false}
-                  copiedCode={copiedCode}
-                  onCopyCode={handleCopyCode}
-                />
-              )}
-            </div>
+          <div
+  style={{
+    width: msg.role === "user" ? "fit-content" : "88%",
+    maxWidth: msg.role === "user" ? "72%" : "88%",
+    background: msg.role === "user" ? "rgba(255,255,255,0.06)" : "transparent",
+    border: msg.role === "user" ? "1px solid rgba(255,255,255,0.1)" : "none",
+    borderRadius: msg.role === "user" ? 14 : 0,
+    padding: msg.role === "user" ? "10px 14px" : 0,
+  }}
+  data-flow-message={
+    msg.role === "assistant" && Boolean(parseFlowJSON(msg.content))
+      ? "true"
+      : undefined
+  }
+>
+  {msg.isStreaming && !msg.content ? (
+    <div style={{ display: "flex", gap: 4, padding: "4px 0" }}>
+      {[0, 1, 2].map((j) => (
+        <div
+          key={j}
+          style={{
+            width: 6,
+            height: 6,
+            borderRadius: "50%",
+            background: "rgba(255,255,255,0.3)",
+            animation: `bounce 1.2s ease-in-out ${j * 0.15}s infinite`,
+          }}
+        />
+      ))}
+      <style>{`
+        @keyframes bounce {
+          0%,80%,100% {
+            opacity:.3;
+            transform:translateY(0);
+          }
+          40% {
+            opacity:1;
+            transform:translateY(-4px);
+          }
+        }
+      `}</style>
+    </div>
+  ) : msg.role === "user" ? (
+    <div
+      style={{
+        whiteSpace: "pre-wrap",
+        wordBreak: "break-word",
+        overflowWrap: "anywhere",
+        lineHeight: 1.6,
+      }}
+    >
+      {msg.content}
+    </div>
+  ) : (
+    <MessageContent
+      content={msg.content}
+      isStreaming={msg.isStreaming ?? false}
+      copiedCode={copiedCode}
+      onCopyCode={handleCopyCode}
+    />
+  )}
+</div>
           </div>
         ))}
       </div>

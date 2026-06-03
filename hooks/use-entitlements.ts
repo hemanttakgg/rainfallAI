@@ -1,0 +1,71 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+type FeatureRule = {
+  enabled: boolean;
+  limit?: number | null;
+  resetEveryDays?: number | null;
+  unit: string;
+  metadata?: Record<string, unknown>;
+};
+
+export type EntitlementSnapshot = {
+  userId: string;
+  plan: {
+    id: string;
+    code: string;
+    name: string;
+    version: number;
+  };
+  features: Record<string, FeatureRule>;
+  tokenUsage: {
+    used: number;
+    limit: number;
+    remaining: number;
+    resetsAt: string;
+    exhausted: boolean;
+  };
+};
+
+export function useEntitlements() {
+  const [snapshot, setSnapshot] = useState<EntitlementSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      try {
+        const response = await fetch("/api/me/entitlements", { cache: "no-store" });
+        if (!response.ok) throw new Error("Could not load membership");
+
+        const data = (await response.json()) as EntitlementSnapshot;
+        if (active) setSnapshot(data);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Could not load membership");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void load();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return useMemo(
+    () => ({
+      snapshot,
+      loading,
+      error,
+      isPro: snapshot?.plan.code === "pro",
+      canUploadTemplates: Boolean(snapshot?.features.template_upload?.enabled),
+      tokenUsage: snapshot?.tokenUsage ?? null,
+    }),
+    [snapshot, loading, error]
+  );
+}

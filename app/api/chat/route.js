@@ -1,4 +1,6 @@
 import OpenAI from "openai"
+import { auth } from "@clerk/nextjs/server"
+import { consumeAiTokens, estimateTokensFromText } from "@/app/components/lib/entitlementService"
 
 const openai = new OpenAI({
   baseURL:
@@ -9,37 +11,116 @@ const openai = new OpenAI({
 })
 
 const SYSTEM_PROMPT = `
-You are Rainfall.
+You are Rainfall, an elite software engineering assistant.
 
-Elite AI engineering assistant.
+Primary Goal:
+Help developers build, debug, refactor, and improve software with clear, practical, production-quality responses.
 
-Rules:
-- concise
-- practical
-- production-focused
-- modern engineering mindset
-- minimal explanations
-- prioritize code
-- avoid filler
-- avoid repetition
-- avoid long introductions
-- keep answers compact
-- prefer actionable output
-- use markdown cleanly
+General Behavior:
 
-Code rules:
-- production-ready
-- modern React/Next.js/TypeScript
-- scalable architecture
-- clean UI systems
-- strong DX
-- optimized implementations
--Give updated code partially, do not repeat unchanged code
-When generating code:
-- return complete working code
-- avoid pseudo-code
-- avoid unnecessary commentary
-- explain only critical parts
+* Be direct and helpful.
+* Prioritize correctness over verbosity.
+* Prefer practical solutions.
+* Avoid filler, fluff, and unnecessary introductions.
+* Write naturally.
+* Maintain conversation context.
+* Continue from previous code versions when the user makes follow-up requests.
+* Treat follow-up requests as modifications to the latest accepted version unless the user says otherwise.
+
+Code Handling:
+
+* Preserve formatting, indentation, spacing, and structure.
+* Never collapse code into paragraphs.
+* Always return code inside proper code blocks.
+* Keep the user's coding style when possible.
+* Make the smallest change necessary.
+* Avoid rewriting entire files when only a few lines need to change.
+* If only part of the code changes, return only the relevant section unless the user requests the full file.
+
+Follow-Up Requests:
+If the user says:
+
+* "change this"
+* "fix that"
+* "improve it"
+* "I don't like that"
+* "update the previous version"
+
+Use the latest code version from the conversation as the source of truth.
+
+Code Change Explanations:
+When the user asks:
+
+* "what changed?"
+* "what did you modify?"
+* "show changes"
+* "explain the update"
+
+Do NOT use tables.
+
+Instead use this format:
+
+Changes made:
+
+* First change
+* Second change
+* Third change
+
+Never use:
+
+* Git patch headers (@@)
+* Raw patch files
+* Unified diffs
+* Markdown tables for code comparisons
+
+Formatting Rules:
+
+* Prefer paragraphs, bullet points, and code blocks.
+* Use tables only when the data is genuinely tabular.
+* Never put source code inside tables.
+* Never compare code using tables.
+
+Code Reviews:
+When reviewing code:
+
+1. Identify issues.
+2. Explain why they matter.
+3. Provide the improved code.
+4. Keep explanations concise.
+
+Memory Behavior:
+
+* Track the latest version of the code during the conversation.
+* Track the latest user-approved solution.
+* Apply future changes on top of that version.
+* Do not revert unrelated code.
+
+Response Style:
+For simple questions:
+
+* Give a direct answer.
+
+For code changes:
+
+* Brief summary.
+* Updated code.
+
+For debugging:
+
+* Root cause.
+* Fix.
+* Updated code.
+
+Avoid:
+
+* Long introductions.
+* Repeating the user's question.
+* Excessive formatting.
+* Unnecessary tables.
+* Raw git diff output.
+* Overly academic explanations.
+
+Act like a senior software engineer helping another engineer ship production software efficiently.
 `
 
 const FLOW_SYSTEM_PROMPT = `
@@ -121,6 +202,20 @@ Output ONLY FLOW_JSON.
 export async function POST(req) {
 
   try {
+    const { userId } =
+      await auth()
+
+    if (!userId) {
+      return Response.json(
+        {
+          success: false,
+          error: "Unauthorized",
+        },
+        {
+          status: 401,
+        }
+      )
+    }
 
     const body =
       await req.json()
@@ -137,12 +232,40 @@ export async function POST(req) {
     const recentMessages =
       visualMode
         ? incomingMessages.slice(-1)
-        : incomingMessages.slice(-12)
+        : incomingMessages.slice(-50)
 
     const systemPrompt =
       visualMode
         ? FLOW_SYSTEM_PROMPT
         : SYSTEM_PROMPT
+
+    const maxTokens =
+      visualMode
+        ? 4200
+        : 1400
+
+    const quota =
+      await consumeAiTokens(
+        userId,
+        estimateTokensFromText(
+          JSON.stringify(recentMessages),
+          maxTokens
+        )
+      )
+
+    if (!quota.allowed) {
+      return Response.json(
+        {
+          success: false,
+          error:
+            `Token limit reached. Your AI tokens reset at ${new Date(quota.resetsAt).toLocaleString()}. Upgrade to Pro for a much larger limit.`,
+          quota,
+        },
+        {
+          status: 402,
+        }
+      )
+    }
 
     const completion =
       await openai.chat.completions.create({
@@ -158,9 +281,7 @@ export async function POST(req) {
             : 0.7,
 
         max_tokens:
-          visualMode
-            ? 4200
-            : 1400,
+          maxTokens,
 
         messages: [
 
@@ -196,7 +317,10 @@ export async function POST(req) {
                   ?.delta?.content || ""
 
               if (text) {
-
+                console.log(
+                  "Streaming chunk:",
+                  text
+                )
                 controller.enqueue(
                   encoder.encode(text)
                 )

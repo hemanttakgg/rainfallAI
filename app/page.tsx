@@ -5,10 +5,8 @@ import {
   Check,
   CheckCircle2,
   FileText,
-  Gauge,
   Network,
   ShieldCheck,
-  Sparkles,
   Users,
 } from "lucide-react"
 import { Footer } from "./components/Footer"
@@ -160,7 +158,7 @@ export default function MembershipPage() {
       {/* ② WHAT'S INSIDE — two modes */}
       <section className="border-b border-white/[0.06] px-5 py-20 sm:px-10">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-3 text-xs font-medium uppercase tracking-widest text-white/22">What's inside</div>
+          <div className="mb-3 text-xs font-medium uppercase tracking-widest text-white/22">What&apos;s inside</div>
           <h2 className="mb-10 max-w-xl text-3xl font-semibold tracking-tight text-white">Two modes, one workspace.</h2>
           <div className="grid gap-5 md:grid-cols-2">
             {modes.map(({ icon: Icon, label, color, bg, pill, headline, body, features }) => (

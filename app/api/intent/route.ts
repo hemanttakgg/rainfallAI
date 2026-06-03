@@ -1,5 +1,9 @@
 import OpenAI from "openai"
 
+import { auth } from "@clerk/nextjs/server"
+
+import { consumeAiTokens, estimateTokensFromText } from "@/app/components/lib/entitlementService"
+
 const INTENT_SYSTEM_PROMPT = `You are an intent classifier for routing user input into either a documentation workspace or normal chat.
 
 Return ONLY valid JSON in this exact shape:
@@ -87,6 +91,12 @@ type IntentResponse = {
 
 export async function POST(req: Request) {
   try {
+    const { userId } = await auth()
+
+    if (!userId) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { input } = await req.json()
 
     if (!input || typeof input !== "string") {
@@ -103,10 +113,23 @@ export async function POST(req: Request) {
       process.env.OPENAI_MODEL ||
       (process.env.OPENAI_API_KEY ? "gpt-4.1-mini" : "openai/gpt-oss-120b:free")
 
+    const maxTokens = 180
+    const quota = await consumeAiTokens(userId, estimateTokensFromText(input, maxTokens))
+
+    if (!quota.allowed) {
+      return Response.json(
+        {
+          error: `Token limit reached. Your AI tokens reset at ${quota.resetsAt.toLocaleString()}. Upgrade to Pro for a much larger limit.`,
+          quota,
+        },
+        { status: 402 }
+      )
+    }
+
     const completion = await client.chat.completions.create({
       model,
       temperature: 0,
-      max_tokens: 180,
+      max_tokens: maxTokens,
       messages: [
         { role: "system", content: INTENT_SYSTEM_PROMPT },
         { role: "user", content: input.slice(0, 6000) },

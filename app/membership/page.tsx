@@ -1,6 +1,6 @@
 import Link from "next/link"
-import { ArrowRight, Check, Crown, FileText, Gauge, GitBranch, Network, ShieldCheck, Sparkles, Users } from "lucide-react"
-
+import { ArrowRight, Check, FileText, Gauge, Network, ShieldCheck, Sparkles, Users } from "lucide-react"
+import UpgradeButton from "../components/UpgradeButton"
 import { Footer } from "../components/Footer"
 
 const modes = [
@@ -62,20 +62,23 @@ const plans = [
     ],
   },
   {
-    name: "Scale",
-    price: "$99",
-    period: "/mo",
-    note: "For teams building documentation and visualization infrastructure.",
-    cta: "Start Scale",
-    href: "/signup",
-    highlighted: false,
-    features: [
-      "Shared doc & diagram templates",
-      "Team workspace history",
-      "Source-aware documentation",
-      "Admin and membership controls",
-    ],
-  },
+  name: "Pro Yearly",
+  price: "$290",
+  period: "/yr",
+  note: "Everything in Pro with 2 months free when billed annually.",
+  cta: "Go Yearly",
+  href: "/signup",
+  highlighted: false,
+  badge: "Best value",
+  features: [
+    "Everything in Pro",
+    "File uploads for docs & code",
+    "Longer generations",
+    "Complex diagram rendering",
+    "Priority AI capacity",
+    "Save 17% vs monthly billing",
+  ],
+}
 ]
 
 const faqs = [
@@ -170,7 +173,7 @@ export default function MembershipPage() {
       <section className="border-y border-white/[0.06] px-5 py-16 sm:px-10">
         <div className="mx-auto max-w-7xl">
           <p className="mb-8 text-xs font-medium uppercase tracking-widest text-white/25">
-            What's inside
+            What&apos;s inside
           </p>
           <div className="grid gap-5 md:grid-cols-2">
             {modes.map(({ icon: Icon, label, color, bg, pill, headline, body, features }) => (
@@ -269,17 +272,21 @@ export default function MembershipPage() {
                   )}
                 </div>
 
-                <Link
-                  href={plan.href}
-                  className={`mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-95 ${
-                    plan.highlighted
-                      ? "bg-white text-[#040609] hover:bg-white/90"
-                      : "border border-white/10 bg-white/[0.05] text-white hover:bg-white/[0.09]"
-                  }`}
-                >
-                  {plan.cta}
-                  <ArrowRight className="size-4" />
-                </Link>
+                {plan.name === "Pro" ? (
+  <UpgradeButton />
+) : (
+  <Link
+    href={plan.href}
+    className={`mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-95 ${
+      plan.highlighted
+        ? "bg-white text-[#040609] hover:bg-white/90"
+        : "border border-white/10 bg-white/[0.05] text-white hover:bg-white/[0.09]"
+    }`}
+  >
+    {plan.cta}
+    <ArrowRight className="size-4" />
+  </Link>
+)}
 
                 <ul className="mt-7 space-y-3.5">
                   {plan.features.map((f) => (

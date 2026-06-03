@@ -1,4 +1,7 @@
 import OpenAI from "openai"
+import { auth } from "@clerk/nextjs/server"
+
+import { consumeAiTokens, estimateTokensFromText } from "@/app/components/lib/entitlementService"
 
 const DOCS_SYSTEM_PROMPT = `You are Rainfall Docs, an expert technical documentation generator for engineers and product teams.
 
@@ -79,10 +82,29 @@ The output should feel written by an experienced engineer, not generated from a 
 
 export async function POST(req: Request) {
   try {
+    const { userId } = await auth()
+
+    if (!userId) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 })
+    }
+
     const { source, kind } = await req.json()
 
     if (!source || typeof source !== "string") {
       return Response.json({ error: "Missing source" }, { status: 400 })
+    }
+
+    const maxTokens = 2600
+    const quota = await consumeAiTokens(userId, estimateTokensFromText(source, maxTokens))
+
+    if (!quota.allowed) {
+      return Response.json(
+        {
+          error: `Token limit reached. Your AI tokens reset at ${quota.resetsAt.toLocaleString()}. Upgrade to Pro for a much larger limit.`,
+          quota,
+        },
+        { status: 402 }
+      )
     }
 
     const client = new OpenAI({
@@ -96,7 +118,7 @@ export async function POST(req: Request) {
       model,
       stream: true,
       temperature: 0.35,
-      max_tokens: 2600,
+      max_tokens: maxTokens,
       messages: [
         {
           role: "system",

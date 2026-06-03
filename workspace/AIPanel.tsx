@@ -1,11 +1,13 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { BrainCircuit, FileUp, Sparkles, X } from "lucide-react"
+import Link from "next/link"
+import { BrainCircuit, FileUp, Lock, Sparkles, X } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { useEntitlements } from "@/hooks/use-entitlements"
 import type { GenerationState } from "@/types/documentation"
 
 type AIPanelProps = {
@@ -16,6 +18,7 @@ type AIPanelProps = {
 }
 
 export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanelProps) {
+  const { canUploadTemplates, tokenUsage } = useEntitlements()
   const [manualSource, setManualSource] = useState(initialSource || "")
   const [uploadedSource, setUploadedSource] = useState("")
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null)
@@ -26,6 +29,12 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
   async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
+
+    if (!canUploadTemplates) {
+      setFileError("Upgrade to Pro to upload template folders or source files.")
+      event.target.value = ""
+      return
+    }
 
     setFileError(null)
 
@@ -80,7 +89,9 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
                       {uploadedFileName || "No file uploaded"}
                     </p>
                     <p className="mt-1 text-xs text-white/42">
-                      Upload a template, code file, API spec, schema, or Markdown source.
+                      {canUploadTemplates
+                        ? "Upload a template, code file, API spec, schema, or Markdown source."
+                        : "Upgrade to access template and source-file uploads."}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-2">
@@ -103,15 +114,39 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
                       type="button"
                       variant="secondary"
                       size="sm"
-                      onClick={() => fileInputRef.current?.click()}
+                      onClick={() => {
+                        if (!canUploadTemplates) {
+                          setFileError("Upgrade to Pro to access uploads.")
+                          return
+                        }
+
+                        fileInputRef.current?.click()
+                      }}
                     >
-                      <FileUp className="size-4" />
-                      Upload
+                      {canUploadTemplates ? <FileUp className="size-4" /> : <Lock className="size-4" />}
+                      {canUploadTemplates ? "Upload" : "Locked"}
                     </Button>
                   </div>
                 </div>
                 {fileError && <p className="mt-2 text-xs text-rose-300">{fileError}</p>}
+                {!canUploadTemplates && (
+                  <Link href="/membership" className="mt-3 inline-flex text-xs font-medium text-cyan-200 hover:text-cyan-100">
+                    Upgrade to Pro
+                  </Link>
+                )}
               </div>
+
+              {tokenUsage && (
+                <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/30">AI Tokens</p>
+                  <p className="mt-1 text-sm text-white/62">
+                    {tokenUsage.remaining.toLocaleString()} / {tokenUsage.limit.toLocaleString()} remaining
+                  </p>
+                  <p className="mt-1 text-xs text-white/36">
+                    Resets {new Date(tokenUsage.resetsAt).toLocaleString()}
+                  </p>
+                </div>
+              )}
 
               <div>
                 <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-white/30">Optional Paste</p>

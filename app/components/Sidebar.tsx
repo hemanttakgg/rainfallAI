@@ -13,11 +13,12 @@ import {
 } from "lucide-react"
 import RequirementInput from "./RequirementInput"
 import { DocumentationWorkspace } from "@/workspace/DocumentationWorkspace"
+import { TemplatesPanel } from "@/workspace/TemplatesPanel"
 
 const navItems = [
   { id: "chat", label: "Dashboard", icon: LayoutDashboard },
   { id: "docs", label: "Generate Docs", icon: FilePlus2 },
-  // { id: "templates", label: "Templates", icon: FileText },
+  { id: "templates", label: "Templates", icon: FileText },
   { id: "settings", label: "Settings", icon: Settings },
 ] as const
 
@@ -128,12 +129,7 @@ const Sidebar = () => {
               onBack={() => setActiveView("chat")}
             />
           )}
-          {/* {activeView === "templates" && (
-            <DocumentationWorkspace
-              initialSource={documentationSource || undefined}
-              onBack={() => setActiveView("chat")}
-            />
-          )} */}
+          {activeView === "templates" && <TemplatesPanel />}
           {activeView === "settings" && (
             <div className="flex h-full items-center justify-center bg-[#080a10] p-6">
               <div className="w-full max-w-lg rounded-lg border border-white/10 bg-white/[0.03] p-6">

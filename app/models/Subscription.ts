@@ -97,7 +97,6 @@ const SubscriptionSchema = new Schema<ISubscriptionDocument, ISubscriptionModel>
       type: String,
       default: null,
       trim: true,
-      index: { sparse: true },
     },
     currentPeriodStart: { type: Date, required: true },
     currentPeriodEnd: { type: Date, required: true },

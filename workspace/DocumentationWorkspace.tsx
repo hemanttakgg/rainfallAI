@@ -8,6 +8,7 @@ import { htmlToMarkdown } from "@/lib/markdown"
 import { AIPanel } from "@/workspace/AIPanel"
 import { DocumentOutline } from "@/workspace/DocumentOutline"
 import { FloatingActions } from "@/workspace/FloatingActions"
+import { QuotaNotificationCard } from "@/workspace/QuotaNotificationCard"
 import { WorkspaceToolbar } from "@/workspace/WorkspaceToolbar"
 
 type DocumentationWorkspaceProps = {
@@ -17,7 +18,7 @@ type DocumentationWorkspaceProps = {
 
 export function DocumentationWorkspace({ initialSource, onBack }: DocumentationWorkspaceProps) {
   const [aiPanelOpen, setAiPanelOpen] = useState(!initialSource)
-  const { document, generation, generate, stop, updateMarkdown } = useDocumentStream()
+  const { document, generation, quotaNotice, dismissQuotaNotice, generate, stop, updateMarkdown } = useDocumentStream()
   const hasGeneratedInitialSource = useRef(false)
 
   const exportMarkdown = useCallback(() => {
@@ -70,6 +71,11 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
         initialSource={initialSource}
         generation={generation}
         onGenerate={generate}
+      />
+      <QuotaNotificationCard
+        open={quotaNotice.open}
+        resetsAt={quotaNotice.resetsAt}
+        onDismiss={dismissQuotaNotice}
       />
       <FloatingActions markdown={document.markdown} onExport={exportMarkdown} />
     </main>

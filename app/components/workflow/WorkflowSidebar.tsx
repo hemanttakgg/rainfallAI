@@ -144,6 +144,7 @@ export function WorkflowSidebar({
 
       <ValueList title="Inputs" values={data.inputs as string[] | undefined} />
       <ValueList title="Outputs" values={data.outputs as string[] | undefined} />
+      <CodeReferenceList references={data.codeReferences} />
 
       <ConnectionGroup
         title="Upstream"
@@ -158,6 +159,79 @@ export function WorkflowSidebar({
         onSelectNode={onSelectNode}
       />
     </aside>
+  )
+}
+
+function CodeReferenceList({ references }: { references?: WorkflowNodeData["codeReferences"] }) {
+  if (!references || references.length === 0) return null
+
+  return (
+    <section style={{ marginTop: 16 }}>
+      <div style={{ color: "rgba(226,232,255,0.38)", fontSize: 10, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 7 }}>
+        Source evidence
+      </div>
+      <div style={{ display: "grid", gap: 7 }}>
+        {references.map((reference, index) => (
+          <div
+            key={`${reference.file ?? "reference"}-${index}`}
+            style={{
+              border: "1px solid rgba(125,211,252,0.16)",
+              background: "linear-gradient(180deg, rgba(14,165,233,0.075), rgba(14,165,233,0.035))",
+              borderRadius: 9,
+              padding: 10,
+            }}
+          >
+            <ReferenceRow label="File" value={reference.file || "Provided source"} strong />
+            <ReferenceRow label="Location" value={reference.lines ? `Lines ${reference.lines}` : "Provided snippet"} />
+            <ReferenceRow label="Referenced symbol" value={reference.snippet} mono />
+            {reference.label && (
+              <div style={{ marginTop: 8, borderTop: "1px solid rgba(125,211,252,0.11)", paddingTop: 8 }}>
+                <div style={{ marginBottom: 3, fontSize: 9, color: "rgba(186,230,253,0.46)", fontWeight: 850, letterSpacing: "0.07em", textTransform: "uppercase" }}>
+                  Why this matters
+                </div>
+                <div style={{ fontSize: 11.5, color: "rgba(238,242,255,0.68)", lineHeight: 1.5 }}>
+                  {reference.label}
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function ReferenceRow({
+  label,
+  value,
+  strong = false,
+  mono = false,
+}: {
+  label: string
+  value?: string
+  strong?: boolean
+  mono?: boolean
+}) {
+  if (!value) return null
+
+  return (
+    <div style={{ display: "grid", gap: 2, marginTop: 6 }}>
+      <div style={{ fontSize: 9, color: "rgba(186,230,253,0.42)", fontWeight: 850, letterSpacing: "0.07em", textTransform: "uppercase" }}>
+        {label}
+      </div>
+      <div
+        style={{
+          fontSize: strong ? 11.5 : 11,
+          color: strong ? "#bae6fd" : "rgba(238,242,255,0.64)",
+          fontWeight: strong ? 760 : 650,
+          lineHeight: 1.35,
+          fontFamily: mono ? "'Fira Code','Cascadia Code',monospace" : undefined,
+          overflowWrap: "anywhere",
+        }}
+      >
+        {value}
+      </div>
+    </div>
   )
 }
 

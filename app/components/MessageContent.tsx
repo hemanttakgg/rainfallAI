@@ -1,9 +1,7 @@
 "use client"
 
-import type { ComponentProps } from "react"
-import ReactMarkdown from "react-markdown"
-import remarkGfm from "remark-gfm"
-import { Check, Copy } from "lucide-react"
+import { memo, useMemo } from "react"
+import { MarkdownRenderer } from "@/app/components/markdown/MarkdownRenderer"
 import { FlowRenderer } from "@/app/components/workflow/FlowRenderer"
 import { useWorkflowParser } from "@/app/components/hooks/useWorkflowParser"
 import { cleanMarkdown } from "@/lib/clean-markdown"
@@ -11,16 +9,10 @@ import { cleanMarkdown } from "@/lib/clean-markdown"
 interface Props {
   content: string
   isStreaming: boolean
-  copiedCode: string | null
-  onCopyCode: (text: string) => void
 }
 
-type CodeProps = ComponentProps<"code"> & {
-  inline?: boolean
-}
-
-export function MessageContent({ content, isStreaming, copiedCode, onCopyCode }: Props) {
-  const displayContent = cleanMarkdown(content)
+function MessageContentComponent({ content, isStreaming }: Props) {
+  const displayContent = useMemo(() => cleanMarkdown(content), [content])
   const { flowData, prefixText, hasFlowMarker } = useWorkflowParser(displayContent)
 
   // Show skeleton while streaming a graph
@@ -33,9 +25,7 @@ export function MessageContent({ content, isStreaming, copiedCode, onCopyCode }:
     return (
       <div>
         {prefixText && (
-          <div className="rfi-prose" style={{ marginBottom: 12 }}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{prefixText}</ReactMarkdown>
-          </div>
+          <MarkdownRenderer content={prefixText} className="rfi-flow-prefix" />
         )}
         <FlowRenderer data={flowData} />
       </div>
@@ -43,35 +33,7 @@ export function MessageContent({ content, isStreaming, copiedCode, onCopyCode }:
   }
 
   // Regular markdown message
-  return (
-    <div className="rfi-prose">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          code({ inline, className, children, ...props }: CodeProps) {
-            const text = String(children).replace(/\n$/, "")
-            const lang = className?.replace("language-", "").toUpperCase() || "CODE"
-            if (inline) return <code className="rfi-icode">{children}</code>
-            return (
-              <div className="rfi-codeblock">
-                <div className="rfi-codehdr">
-                  <span className="rfi-codelang">{lang}</span>
-                  <button className="rfi-copybtn" onClick={() => onCopyCode(text)}>
-                    {copiedCode === text ? <><Check size={11} /> Copied</> : <><Copy size={11} /> Copy</>}
-                  </button>
-                </div>
-                <pre className="rfi-codepre">
-                  <code className="rfi-codetext" {...props}>{text}</code>
-                </pre>
-              </div>
-            )
-          },
-        }}
-      >
-        {displayContent}
-      </ReactMarkdown>
-    </div>
-  )
+  return <MarkdownRenderer content={displayContent} />
 }
 
 function DiagramSkeleton() {
@@ -115,3 +77,5 @@ function DiagramSkeleton() {
     </div>
   )
 }
+
+export const MessageContent = memo(MessageContentComponent)

@@ -8,9 +8,12 @@ import {
   UserButton,
   useUser,
 } from "@clerk/nextjs"
+import { useEntitlements } from "@/hooks/use-entitlements"
 
 const Navbar = () => {
-  const { isSignedIn } = useUser()
+  const { isLoaded, isSignedIn } = useUser()
+  const { snapshot, isPro, loading, error } = useEntitlements({ enabled: Boolean(isLoaded && isSignedIn) })
+  const showUpgrade = Boolean(isSignedIn && snapshot && !loading && !error && !isPro)
 
   return (
     <header className="h-16 border-b border-white/10 bg-[#080A10]/85 backdrop-blur-xl px-4 sm:px-8 flex items-center justify-between sticky top-0 z-50">
@@ -50,10 +53,12 @@ const Navbar = () => {
           </Link>
         ) : (
           <>
-            <Link href="/membership" className="hidden items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/8 px-3 py-2 text-sm font-medium text-cyan-100 transition hover:bg-cyan-300/12 lg:flex">
-              <Sparkles size={16} />
-              Upgrade membership
-            </Link>
+            {showUpgrade && (
+              <Link href="/membership" className="hidden items-center gap-2 rounded-lg border border-cyan-300/20 bg-cyan-300/8 px-3 py-2 text-sm font-medium text-cyan-100 transition hover:bg-cyan-300/12 lg:flex">
+                <Sparkles size={16} />
+                Upgrade membership
+              </Link>
+            )}
             {/* <Link href="/dashboard" className="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm font-medium text-white/72 transition hover:bg-white/10 hover:text-white sm:flex">
               <LayoutDashboard size={16} />
               Dashboard

@@ -116,6 +116,13 @@ export async function POST(req: Request) {
     const maxTokens = 180
     const quota = await consumeAiTokens(userId, estimateTokensFromText(input, maxTokens))
 
+    console.log("Intent classification token usage:", {
+      userId,
+      inputLength: input.length,
+      estimatedTokens: estimateTokensFromText(input, maxTokens),
+      quota,
+    })
+
     if (!quota.allowed) {
       return Response.json(
         {

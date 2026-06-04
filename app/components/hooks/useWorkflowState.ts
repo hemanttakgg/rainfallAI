@@ -6,6 +6,11 @@ type SendOptions = {
   ignoreTool?: boolean
 }
 
+type QuotaNoticeState = {
+  open: boolean
+  resetsAt?: string | null
+}
+
 /**
  * Manages chat messages, streaming API calls, and tool selection.
  * Extracted from the main component for clean separation of concerns.
@@ -15,6 +20,7 @@ export function useWorkflowState() {
   const [input, setInput] = useState("")
   const [loading, setLoading] = useState(false)
   const [activeTool, setActiveTool] = useState<Tool | null>(null)
+  const [quotaNotice, setQuotaNotice] = useState<QuotaNoticeState>({ open: false })
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fullTextRef = useRef("")
@@ -59,11 +65,20 @@ export function useWorkflowState() {
 
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: `Request failed: ${res.status}` }))
+
+        if (error.code === "TOKEN_LIMIT_REACHED") {
+          setQuotaNotice({ open: true, resetsAt: error.quota?.resetsAt ?? null })
+          setMessages((m) => m.filter((_, i) => i !== m.length - 1))
+          return
+        }
+
         throw new Error(error.error || `Request failed: ${res.status}`)
       }
 
       const reader = res.body?.getReader()
       if (!reader) throw new Error("No response stream")
+
+      setQuotaNotice({ open: false })
 
       const decoder = new TextDecoder()
       let fullText = ""
@@ -125,6 +140,10 @@ export function useWorkflowState() {
     textareaRef.current?.focus()
   }, [])
 
+  const dismissQuotaNotice = useCallback(() => {
+    setQuotaNotice((current) => ({ ...current, open: false }))
+  }, [])
+
   return {
     messages,
     input,
@@ -132,6 +151,8 @@ export function useWorkflowState() {
     loading,
     activeTool,
     setActiveTool,
+    quotaNotice,
+    dismissQuotaNotice,
     textareaRef,
     send,
     stop,

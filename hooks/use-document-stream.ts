@@ -4,7 +4,12 @@ import { useCallback, useRef, useState } from "react"
 
 import { inferSourceKind } from "@/ai/documentation-generator"
 import { cleanMarkdown } from "@/lib/clean-markdown"
-import type { GenerationState, WorkspaceDocument } from "@/types/documentation"
+import type { DocumentationGenerateInput, GenerationState, WorkspaceDocument } from "@/types/documentation"
+
+type QuotaNoticeState = {
+  open: boolean
+  resetsAt?: string | null
+}
 
 export function useDocumentStream() {
   const abortRef = useRef<AbortController | null>(null)
@@ -22,36 +27,57 @@ export function useDocumentStream() {
     progress: 0,
     activeSection: "Idle",
   })
+  const [quotaNotice, setQuotaNotice] = useState<QuotaNoticeState>({ open: false })
 
-  const generate = useCallback(async (source: string) => {
+  const generate = useCallback(async (input: string | DocumentationGenerateInput) => {
     abortRef.current?.abort()
     const abortController = new AbortController()
     abortRef.current = abortController
     streamedRef.current = ""
 
-    const kind = inferSourceKind(source)
-    const title = buildTitle(kind, source)
+    const payload =
+      typeof input === "string"
+        ? { source: input, files: [], templateId: null }
+        : { source: input.source, files: input.files ?? [], templateId: input.templateId ?? null }
+    const sourceForAnalysis = buildSourceForAnalysis(payload.source, payload.files)
+    const kind = inferSourceKind(sourceForAnalysis)
+    const title = buildTitle(kind, sourceForAnalysis)
 
-    setDocument((current) => ({
-      ...current,
-      title,
-      source,
-      kind,
-      markdown: "",
-      sections: [],
-    }))
+    setDocument((current) => ({ ...current, title, source: sourceForAnalysis, kind }))
     setGeneration({ isStreaming: true, progress: 8, activeSection: "Generating with OpenAI" })
 
     try {
       const response = await fetch("/api/docs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source, kind }),
+        body: JSON.stringify({ ...payload, kind }),
         signal: abortController.signal,
       })
 
       if (!response.ok) {
-        const error = await response.json().catch(() => ({ error: "Documentation generation failed" }))
+        const error = await response.json().catch(() => ({
+          error: "Documentation generation failed",
+        }))
+
+        if (error.code === "TOKEN_LIMIT_REACHED") {
+          setQuotaNotice({ open: true, resetsAt: error.quota?.resetsAt ?? null })
+          setGeneration({
+            isStreaming: false,
+            progress: 0,
+            activeSection: "Generation credits unavailable",
+          })
+          return
+        }
+
+        if (error.code === "TOO_MANY_FILES") {
+          setGeneration({
+            isStreaming: false,
+            progress: 0,
+            activeSection: error.error || "Too many attached files",
+          })
+          return
+        }
+
         throw new Error(error.error || "Documentation generation failed")
       }
 
@@ -60,6 +86,13 @@ export function useDocumentStream() {
 
       const decoder = new TextDecoder()
       let chunkCount = 0
+
+      setQuotaNotice({ open: false })
+      setDocument((current) => ({
+        ...current,
+        markdown: "",
+        sections: [],
+      }))
 
       while (true) {
         const { done, value } = await reader.read()
@@ -104,11 +137,8 @@ export function useDocumentStream() {
       if (abortController.signal.aborted) return
 
       const message = error instanceof Error ? error.message : "Documentation generation failed"
-      setDocument((current) => ({
-        ...current,
-        markdown: `# Documentation generation failed\n\n${message}`,
-      }))
-      setGeneration({ isStreaming: false, progress: 0, activeSection: "Failed" })
+      console.error(message)
+      setGeneration({ isStreaming: false, progress: 0, activeSection: "Generation failed" })
     }
   }, [])
 
@@ -129,13 +159,24 @@ export function useDocumentStream() {
     setDocument((current) => ({ ...current, markdown }))
   }, [])
 
+  const dismissQuotaNotice = useCallback(() => {
+    setQuotaNotice((current) => ({ ...current, open: false }))
+  }, [])
+
   return {
     document,
     generation,
+    quotaNotice,
+    dismissQuotaNotice,
     generate,
     stop,
     updateMarkdown,
   }
+}
+
+function buildSourceForAnalysis(source: string, files: DocumentationGenerateInput["files"]) {
+  const fileText = files?.map((file) => `${file.name}\n${file.content}`).join("\n\n") ?? ""
+  return [source, fileText].filter((part) => part.trim()).join("\n\n")
 }
 
 function inferActiveSection(progress: number) {

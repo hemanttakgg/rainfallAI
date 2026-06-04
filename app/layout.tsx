@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import { Poppins } from "next/font/google"
 import Script from "next/script";
+import { Toaster } from "sonner"
+
 
 import "./globals.css"
 import Navbar from "./components/Navbar"
@@ -53,6 +55,7 @@ export default function RootLayout({
   />
         <Navbar />
         {children}
+        <Toaster richColors position="top-right" />
       </body>
     </html>
     </ClerkProvider>

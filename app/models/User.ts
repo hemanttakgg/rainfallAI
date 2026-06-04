@@ -81,7 +81,6 @@ const UserSchema = new Schema<IUserDocument, IUserModel>(
   }
 );
 
-UserSchema.index({ email: 1 });
 UserSchema.index({ status: 1, createdAt: -1 });
 
 UserSchema.statics.findByClerkId = function (clerkId: string) {

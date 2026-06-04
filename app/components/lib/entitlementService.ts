@@ -6,6 +6,7 @@ import Plan, { type IFeatureRule, type IPlanDocument } from "@/app/models/Plan";
 import Subscription from "@/app/models/Subscription";
 import TokenUsage, { type ITokenUsageDocument } from "@/app/models/TokenUsage";
 import User, { type IUserDocument } from "@/app/models/User";
+import { estimateTokensFromText as estimateTokensFromTextValue } from "@/lib/tokenUsage";
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
 
@@ -43,7 +44,7 @@ const DEFAULT_PLANS = [
       advanced_export: { enabled: false, limit: 0, resetEveryDays: null, unit: "export", metadata: {} },
       custom_branding: { enabled: false, limit: 0, resetEveryDays: null, unit: "branding", metadata: {} },
       unlimited_projects: { enabled: false, limit: 3, resetEveryDays: null, unit: "project", metadata: {} },
-      token_quota: { enabled: true, limit: 2500, resetEveryDays: 2, unit: "token", metadata: {} },
+      token_quota: { enabled: true, limit: 50000, resetEveryDays: 2, unit: "token", metadata: {} },
     },
     prices: [{ interval: "free", amount: 0, currency: "INR", active: true }],
     metadata: {},
@@ -146,13 +147,36 @@ export async function getAccessSnapshot(clerkId: string): Promise<AccessSnapshot
 }
 
 export async function consumeAiTokens(clerkId: string, estimatedTokens: number) {
+  return recordAiTokenUsage(clerkId, estimatedTokens);
+}
+
+export async function getAiTokenQuota(clerkId: string) {
   const user = await getOrCreateUserByClerkId(clerkId);
   const plan = await getActivePlanForUser(user._id);
   const usage = await getFreshTokenUsage(user, plan);
-  const requested = Math.max(1, Math.ceil(estimatedTokens));
   const remaining = Math.max(0, usage.limit - usage.used);
 
-  if (requested > remaining) {
+  return {
+    allowed: remaining > 0,
+    used: usage.used,
+    limit: usage.limit,
+    remaining,
+    resetsAt: usage.resetsAt,
+  };
+}
+
+export async function recordAiTokenUsage(
+  clerkId: string,
+  tokens: number,
+  options: { allowOverage?: boolean } = {}
+) {
+  const user = await getOrCreateUserByClerkId(clerkId);
+  const plan = await getActivePlanForUser(user._id);
+  const usage = await getFreshTokenUsage(user, plan);
+  const requested = Math.max(1, Math.ceil(tokens));
+  const remaining = Math.max(0, usage.limit - usage.used);
+
+  if (!options.allowOverage && requested > remaining) {
     return {
       allowed: false,
       used: usage.used,
@@ -264,7 +288,7 @@ export async function activateProSubscriptionFromPayment(input: {
 }
 
 export function estimateTokensFromText(text: string, maxOutputTokens: number) {
-  return Math.ceil(text.length / 4) + maxOutputTokens;
+  return estimateTokensFromTextValue(text, maxOutputTokens);
 }
 
 function getFeatureRule(plan: IPlanDocument, featureKey: string) {

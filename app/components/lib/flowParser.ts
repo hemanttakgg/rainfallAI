@@ -72,6 +72,7 @@ function normalizeFlowData(data: FlowData): FlowData | null {
       confidence: normalizeConfidence(node.confidence),
       inputs: Array.isArray(node.inputs) ? node.inputs.map(String).slice(0, 5) : undefined,
       outputs: Array.isArray(node.outputs) ? node.outputs.map(String).slice(0, 5) : undefined,
+      codeReferences: normalizeCodeReferences(node.codeReferences),
     }))
 
   const nodeIds = new Set(nodes.map((node) => node.id))
@@ -96,6 +97,26 @@ function normalizeFlowData(data: FlowData): FlowData | null {
     edges,
     insights: Array.isArray(data.insights) ? data.insights.map(String).slice(0, 3) : undefined,
   }
+}
+
+function normalizeCodeReferences(value: unknown): WorkflowNode["codeReferences"] {
+  if (!Array.isArray(value)) return undefined
+
+  const references = value
+    .filter((item) => item && typeof item === "object")
+    .map((item) => {
+      const ref = item as Record<string, unknown>
+      return {
+        label: ref.label ? String(ref.label).slice(0, 72) : undefined,
+        file: ref.file ? String(ref.file).slice(0, 120) : undefined,
+        lines: ref.lines ? String(ref.lines).slice(0, 32) : undefined,
+        snippet: ref.snippet ? String(ref.snippet).slice(0, 140) : undefined,
+      }
+    })
+    .filter((ref) => ref.file || ref.snippet || ref.label)
+    .slice(0, 3)
+
+  return references.length > 0 ? references : undefined
 }
 
 function normalizeRisk(value: unknown): WorkflowNode["risk"] {

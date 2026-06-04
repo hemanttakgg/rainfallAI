@@ -1,14 +1,73 @@
 import OpenAI from "openai"
 import { auth } from "@clerk/nextjs/server"
-import { consumeAiTokens, estimateTokensFromText } from "@/app/components/lib/entitlementService"
+import {
+  consumeAiTokens,
+  getAccessSnapshot,
+  getAiTokenQuota,
+  recordAiTokenUsage,
+} from "@/app/components/lib/entitlementService"
+import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
 
 const openai = new OpenAI({
   baseURL:
-    "https://openrouter.ai/api/v1",
+    process.env.OPENAI_API_KEY
+      ? undefined
+      : "https://openrouter.ai/api/v1",
 
   apiKey:
+    process.env.OPENAI_API_KEY ||
     process.env.OPENROUTER_API_KEY,
 })
+
+function getChatModels(isPro) {
+  if (isPro) {
+    return ["gpt-4.1-mini"]
+  }
+  return ["nvidia/nemotron-3-super-120b-a12b:free"]
+}
+
+function getErrorStatus(error) {
+  return Number(error?.status || error?.code || 500)
+}
+
+function isRetryableProviderError(error) {
+  const status = getErrorStatus(error)
+  return (
+    status === 408 ||
+    status === 409 ||
+    status === 425 ||
+    status === 429 ||
+    status >= 500
+  )
+}
+
+async function createChatCompletionWithFallback(options, models) {
+  let lastError = null
+
+  for (const model of models) {
+    try {
+      const completion = await openai.chat.completions.create({
+        ...options,
+        model,
+      })
+      return { completion, model }
+    } catch (error) {
+      lastError = error
+      console.error("Chat provider failed:", {
+        model,
+        status: getErrorStatus(error),
+        message: error?.message,
+        provider: error?.error?.metadata?.provider_name,
+        raw: error?.error?.metadata?.raw,
+      })
+      if (!isRetryableProviderError(error)) {
+        break
+      }
+    }
+  }
+
+  throw lastError || new Error("No chat models are configured")
+}
 
 const SYSTEM_PROMPT = `
 You are Rainfall, an elite software engineering assistant.
@@ -155,7 +214,15 @@ FLOW_JSON:{
       "risk":"low|medium|high",
       "confidence":"low|medium|high",
       "inputs":["..."],
-      "outputs":["..."]
+      "outputs":["..."],
+      "codeReferences":[
+        {
+          "label":"one clear sentence explaining why this exact source proves or explains the node",
+          "file":"path/to/file.ts",
+          "lines":"12-38",
+          "snippet":"optional exact symbol, function, route, or config name"
+        }
+      ]
     }
   ],
   "edges":[
@@ -186,13 +253,22 @@ Node types:
 
 Rules:
 - If the user pastes code, infer runtime flow: entrypoint, parsing, validation, auth, business logic, services, external APIs, database writes, async jobs, errors, and response.
+- If the user pastes a folder structure, map the real folders/files into architecture responsibilities, ownership boundaries, and data/control flow. Do not skip important top-level folders, route handlers, models, hooks, services, utilities, or UI entrypoints.
+- For complex source, use 16-28 nodes when needed. The graph should be complete enough that a user understands the system by looking at it.
+- Do not compress away important modules just to keep the graph short. Prefer clear grouped phases over vague mega-nodes.
+- Include codeReferences only when the user provided code, file paths, folder trees, or named symbols and the reference helps explain a node. Do not add codeReferences for generic concept graphs.
+- codeReferences.label must be explanatory, not generic. It should answer: "Why should the viewer look at this source to understand this node?"
+- A codeReferences item must point to source evidence in the user's pasted input. If exact line numbers are unavailable, use the nearest file/symbol and omit lines or use "provided snippet".
 - If the user pastes notes, infer business/system workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
-- Use 10-18 nodes for real systems; fewer only for small inputs.
+- Use 10-18 nodes for normal systems; use 16-28 nodes for folder maps, multi-service systems, or complex code. Fewer only for small inputs.
 - Every edge endpoint must reference an existing node id.
 - Use phases to group lanes.
 - Use conditional edges for branches, async edges for background work, error edges for failure paths.
 - Use risk and confidence honestly. If something is inferred, confidence should be medium or low.
 - Avoid generic titles. Every node must teach the user something specific.
+- Titles should name concrete components, modules, files, functions, records, decisions, or integrations when possible.
+- Descriptions should explain what the node does and why it matters, not merely restate the title.
+- For folder/code mapping, include data flow, dependency direction, user entrypoints, API boundaries, persistence, rendering, and notable failure points.
 - Do not invent systems not implied by the source. Mark assumptions as low confidence.
 - Keep labels short.
 
@@ -200,186 +276,152 @@ Output ONLY FLOW_JSON.
 `
 
 export async function POST(req) {
-
   try {
-    const { userId } =
-      await auth()
-
-    if (!userId) {
+    if (!process.env.OPENAI_API_KEY && !process.env.OPENROUTER_API_KEY) {
       return Response.json(
         {
           success: false,
-          error: "Unauthorized",
+          error: "Missing AI provider key. Set OPENAI_API_KEY or OPENROUTER_API_KEY.",
         },
-        {
-          status: 401,
-        }
+        { status: 500 }
       )
     }
 
-    const body =
-      await req.json()
+    const { userId } = await auth()
 
-    const incomingMessages =
-      body.messages || []
-
-    const visualMode =
-      Boolean(
-        body.visualMode
+    if (!userId) {
+      return Response.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 }
       )
+    }
+
+    const snapshot = await getAccessSnapshot(userId)
+    const isPro = snapshot.plan.code === "pro"
+    console.log("User access snapshot:", {
+      userId,
+      plan: snapshot.plan.code,
+      limits: snapshot.limits,
+    })
+
+    const body = await req.json()
+    const incomingMessages = body.messages || []
+    const visualMode = Boolean(body.visualMode)
+
+//     console.log("VISUAL MODE REQUEST", {
+//   visualMode,
+//   bodyVisualMode: body.visualMode,
+// },
+// )
+// return "hello";
 
     // smaller memory for speed
-    const recentMessages =
-      visualMode
-        ? incomingMessages.slice(-1)
-        : incomingMessages.slice(-50)
+    const recentMessages = visualMode
+      ? incomingMessages.slice(-1)
+      : incomingMessages.slice(-50)
 
-    const systemPrompt =
-      visualMode
-        ? FLOW_SYSTEM_PROMPT
-        : SYSTEM_PROMPT
+    const systemPrompt = visualMode ? FLOW_SYSTEM_PROMPT : SYSTEM_PROMPT
+    const maxTokens = visualMode ? 6500 : 8000
 
-    const maxTokens =
-      visualMode
-        ? 4200
-        : 1400
+    const sourceText = JSON.stringify(recentMessages)
+    const estimatedTokens = estimateTokensFromText(sourceText, maxTokens)
+    const quota = isPro
+      ? await getAiTokenQuota(userId)
+      : await consumeAiTokens(userId, estimatedTokens)
 
-    const quota =
-      await consumeAiTokens(
-        userId,
-        estimateTokensFromText(
-          JSON.stringify(recentMessages),
-          maxTokens
-        )
-      )
+    console.log("Quota result:", quota)
 
     if (!quota.allowed) {
       return Response.json(
         {
           success: false,
-          error:
-            `Token limit reached. Your AI tokens reset at ${new Date(quota.resetsAt).toLocaleString()}. Upgrade to Pro for a much larger limit.`,
+          code: "TOKEN_LIMIT_REACHED",
+          error: "Token limit reached",
           quota,
         },
-        {
-          status: 402,
-        }
+        { status: 402 }
       )
     }
 
-    const completion =
-      await openai.chat.completions.create({
+    const models = getChatModels(isPro)
 
-        model:
-          "openai/gpt-oss-120b:free",
-
+    const { completion, model } = await createChatCompletionWithFallback(
+      {
         stream: true,
-
-        temperature:
-          visualMode
-            ? 0.12
-            : 0.7,
-
-        max_tokens:
-          maxTokens,
-
+        stream_options: { include_usage: true },
+        temperature: visualMode ? 0.12 : 0.7,
+        max_tokens: maxTokens,
         messages: [
-
-          {
-            role: "system",
-
-            content:
-              systemPrompt,
-          },
-
+          { role: "system", content: systemPrompt },
           ...recentMessages,
         ],
-      })
+      },
+      models
+    )
 
-    const encoder =
-      new TextEncoder()
+    const encoder = new TextEncoder()
 
-    const stream =
-      new ReadableStream({
+    const stream = new ReadableStream({
+      async start(controller) {
+        let providerUsage
 
-        async start(
-          controller
-        ) {
-
-          try {
-
-            for await (
-              const chunk of completion
-            ) {
-
-              const text =
-                chunk.choices?.[0]
-                  ?.delta?.content || ""
-
-              if (text) {
-                console.log(
-                  "Streaming chunk:",
-                  text
-                )
-                controller.enqueue(
-                  encoder.encode(text)
-                )
-              }
+        try {
+          for await (const chunk of completion) {
+            if ("usage" in chunk && chunk.usage) {
+              providerUsage = chunk.usage
             }
 
-            controller.close()
-
-          } catch (
-            streamError
-          ) {
-
-            console.error(
-              "Streaming error:",
-              streamError
-            )
-
-            controller.error(
-              streamError
-            )
+            const text = chunk.choices?.[0]?.delta?.content || ""
+            if (text) {
+              // console.log("Streaming chunk:", text)
+              controller.enqueue(encoder.encode(text))
+            }
           }
-        },
-      })
 
-    return new Response(
-      stream,
-      {
-        headers: {
+          if (isPro) {
+            const tokenUsage = normalizeTokenUsage({
+              providerUsage,
+              sourceText,
+              maxOutputTokens: maxTokens,
+              preferProviderUsage: true,
+            })
+            console.log("Recording AI token usage:", {
+              userId,
+              tokenUsage,
+            })
 
-          "Content-Type":
-            "text/plain; charset=utf-8",
+            await recordAiTokenUsage(userId, tokenUsage.totalTokens, { allowOverage: true })
+          }
 
-          "Cache-Control":
-            "no-cache, no-transform",
+          controller.close()
+        } catch (streamError) {
+          console.error("Streaming error:", streamError)
+          controller.error(streamError)
+        }
+      },
+    })
 
-          Connection:
-            "keep-alive",
-        },
-      }
-    )
-
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Rainfall-Model": model,
+      },
+    })
   } catch (error) {
-
-    console.error(
-      "Route Error:",
-      error
-    )
-
+    console.error("Route Error:", error)
+    const status = getErrorStatus(error)
     return Response.json(
       {
         success: false,
-
         error:
-          error?.message ||
-          "Streaming failed",
+          status === 503
+            ? "The selected AI provider is temporarily unavailable. Please try again in a moment."
+            : error?.message || "Streaming failed",
+        provider: error?.error?.metadata?.provider_name,
       },
-      {
-        status: 500,
-      }
+      { status: status >= 400 && status < 600 ? status : 500 }
     )
   }
 }

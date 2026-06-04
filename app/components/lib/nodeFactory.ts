@@ -12,6 +12,7 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   confidence?: "low" | "medium" | "high"
   inputs?: string[]
   outputs?: string[]
+  codeReferences?: WorkflowNode["codeReferences"]
 }
 
 /**
@@ -39,6 +40,7 @@ export function buildFlowElements(data: FlowData): {
         confidence: n.confidence,
         inputs: n.inputs,
         outputs: n.outputs,
+        codeReferences: n.codeReferences,
       },
     }))
 

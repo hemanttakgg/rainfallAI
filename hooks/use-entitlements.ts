@@ -28,15 +28,28 @@ export type EntitlementSnapshot = {
   };
 };
 
-export function useEntitlements() {
+type UseEntitlementsOptions = {
+  enabled?: boolean;
+};
+
+export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {}) {
   const [snapshot, setSnapshot] = useState<EntitlementSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
+    if (!enabled) {
+      return () => {
+        active = false;
+      };
+    }
+
     async function load() {
+      setLoading(true);
+      setError(null);
+
       try {
         const response = await fetch("/api/me/entitlements", { cache: "no-store" });
         if (!response.ok) throw new Error("Could not load membership");
@@ -55,14 +68,14 @@ export function useEntitlements() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   return useMemo(
     () => ({
       snapshot,
       loading,
       error,
-      isPro: snapshot?.plan.code === "pro",
+      isPro: snapshot?.plan.code?.toLowerCase() === "pro",
       canUploadTemplates: Boolean(snapshot?.features.template_upload?.enabled),
       tokenUsage: snapshot?.tokenUsage ?? null,
     }),

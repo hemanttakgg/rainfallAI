@@ -13,6 +13,7 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
   const active = selected
   const risk = data.risk
   const confidence = data.confidence
+  const primaryReference = data.codeReferences?.[0]
 
   return (
     <div
@@ -120,6 +121,11 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
         <Badge color={meta.color} border={`${meta.color}30`} bg={`${meta.color}16`}>
           {meta.label}
         </Badge>
+        {primaryReference && (
+          <Badge color="#bae6fd" border="rgba(125,211,252,0.22)" bg="rgba(14,165,233,0.1)">
+            {formatReferenceLabel(primaryReference.file, primaryReference.lines)}
+          </Badge>
+        )}
         {risk && (
           <Badge
             color={risk === "high" ? "#fecaca" : risk === "medium" ? "#fde68a" : "#bbf7d0"}
@@ -172,6 +178,14 @@ function Badge({
       {children}
     </span>
   )
+}
+
+function formatReferenceLabel(file?: string, lines?: string) {
+  const fallback = "Code ref"
+  if (!file) return fallback
+
+  const name = file.split(/[\\/]/).filter(Boolean).pop() || file
+  return lines ? `${name}:${lines}` : name
 }
 
 export const WorkflowNode = memo(WorkflowNodeComponent)

@@ -28,6 +28,20 @@ export type GenerationState = {
   lastGeneratedAt?: string
 }
 
+export type SourceAttachment = {
+  id: string
+  name: string
+  content: string
+  type?: string | null
+  size?: number | null
+}
+
+export type DocumentationGenerateInput = {
+  source: string
+  files?: SourceAttachment[]
+  templateId?: string | null
+}
+
 export type WorkspaceDocument = {
   id: string
   title: string

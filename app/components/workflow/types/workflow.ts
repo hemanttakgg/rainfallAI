@@ -25,6 +25,14 @@ export interface WorkflowNode {
   confidence?: "low" | "medium" | "high"
   inputs?: string[]
   outputs?: string[]
+  codeReferences?: CodeReference[]
+}
+
+export interface CodeReference {
+  label?: string
+  file?: string
+  lines?: string
+  snippet?: string
 }
 
 export interface WorkflowEdge {

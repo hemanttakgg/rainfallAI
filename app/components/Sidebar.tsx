@@ -14,6 +14,7 @@ import {
 import RequirementInput from "./RequirementInput"
 import { DocumentationWorkspace } from "@/workspace/DocumentationWorkspace"
 import { TemplatesPanel } from "@/workspace/TemplatesPanel"
+import { useEntitlements } from "@/hooks/use-entitlements"
 
 const navItems = [
   { id: "chat", label: "Dashboard", icon: LayoutDashboard },
@@ -27,6 +28,8 @@ type ActiveView = (typeof navItems)[number]["id"]
 const Sidebar = () => {
   const [documentationSource, setDocumentationSource] = useState<string | null>(null)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
+  const { snapshot, isPro, loading, error } = useEntitlements()
+  const showUpgrade = Boolean(snapshot && !loading && !error && !isPro)
 
   function openDocs(source?: string) {
     setDocumentationSource(source || null)
@@ -97,15 +100,17 @@ const Sidebar = () => {
         </div>
 
         <div className="space-y-3">
-          <Link
-            href="/membership"
-            className="block rounded-xl border border-cyan-300/20 bg-cyan-300/8 p-3 transition hover:border-cyan-200/35 hover:bg-cyan-300/12"
-          >
-            <p className="text-xs font-semibold text-cyan-100">Upgrade membership</p>
-            <p className="mt-1 text-xs leading-5 text-cyan-50/55">
-              Unlock uploads, longer generations, and team-ready documentation.
-            </p>
-          </Link>
+          {showUpgrade && (
+            <Link
+              href="/membership"
+              className="block rounded-xl border border-cyan-300/20 bg-cyan-300/8 p-3 transition hover:border-cyan-200/35 hover:bg-cyan-300/12"
+            >
+              <p className="text-xs font-semibold text-cyan-100">Upgrade membership</p>
+              <p className="mt-1 text-xs leading-5 text-cyan-50/55">
+                Unlock uploads, longer generations, and team-ready documentation.
+              </p>
+            </Link>
+          )}
           {/* <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
             <p className="text-xs font-semibold text-white/75">Today</p>
             <p className="mt-1 text-xs leading-5 text-zinc-500">

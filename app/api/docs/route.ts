@@ -1,7 +1,36 @@
 import OpenAI from "openai"
 import { auth } from "@clerk/nextjs/server"
+import { Types } from "mongoose"
 
-import { consumeAiTokens, estimateTokensFromText } from "@/app/components/lib/entitlementService"
+import {
+  consumeAiTokens,
+  getAccessSnapshot,
+  getAiTokenQuota,
+  getOrCreateUserByClerkId,
+  recordAiTokenUsage,
+} from "@/app/components/lib/entitlementService"
+import Template from "@/app/models/Template"
+import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
+
+const MAX_SOURCE_FILES = 5
+
+type SourceFileInput = {
+  name: string
+  content: string
+  type?: string | null
+  size?: number | null
+}
+
+
+function getChatModels(isPro: boolean): string[] {
+  if (isPro) {
+    return ["gpt-4.1-mini"]
+  }
+
+  return ["nvidia/nemotron-3-super-120b-a12b:free"]
+}
+
+
 
 const DOCS_SYSTEM_PROMPT = `You are Rainfall Docs, an expert technical documentation generator for engineers and product teams.
 
@@ -88,19 +117,61 @@ export async function POST(req: Request) {
       return Response.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const { source, kind } = await req.json()
+    const snapshot = await getAccessSnapshot(userId)
+    // console.log("User access snapshot for docs generation:", snapshot)
+    const isPro = snapshot.plan.code === "pro"
 
-    if (!source || typeof source !== "string") {
+    const models = getChatModels(isPro)
+    console.log("Selected models for docs generation:", models)
+
+    const { source, kind, files, templateId } = (await req.json()) as {
+      source?: unknown
+      kind?: unknown
+      files?: unknown
+      templateId?: unknown
+    }
+
+    const sourceFiles = normalizeSourceFiles(files)
+    if (sourceFiles.length > MAX_SOURCE_FILES) {
+      return Response.json(
+        {
+          code: "TOO_MANY_FILES",
+          error: `You can attach up to ${MAX_SOURCE_FILES} files.`,
+        },
+        { status: 400 }
+      )
+    }
+
+    if (typeof source !== "string" || (!source.trim() && !sourceFiles.length)) {
       return Response.json({ error: "Missing source" }, { status: 400 })
     }
 
+    const user = await getOrCreateUserByClerkId(userId)
+    if (typeof templateId === "string" && templateId && !Types.ObjectId.isValid(templateId)) {
+      return Response.json({ error: "Invalid template" }, { status: 400 })
+    }
+
+    const template =
+      typeof templateId === "string" && templateId
+        ? await Template.findOne({ _id: templateId, userId: user._id }).select("name content").lean()
+        : null
+    const fullSource = buildSourcePayload(source, sourceFiles)
+
     const maxTokens = 2600
-    const quota = await consumeAiTokens(userId, estimateTokensFromText(source, maxTokens))
+    const estimatedTokens = estimateTokensFromText(
+      template ? `${fullSource}\n\nTemplate:\n${template.content}` : fullSource,
+      maxTokens
+    )
+    const quota = isPro
+      ? await getAiTokenQuota(userId)
+      : await consumeAiTokens(userId, estimatedTokens)
 
     if (!quota.allowed) {
       return Response.json(
         {
-          error: `Token limit reached. Your AI tokens reset at ${quota.resetsAt.toLocaleString()}. Upgrade to Pro for a much larger limit.`,
+          success: false,
+          code: "TOKEN_LIMIT_REACHED",
+          error: "Token limit reached",
           quota,
         },
         { status: 402 }
@@ -111,12 +182,14 @@ export async function POST(req: Request) {
       apiKey: process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY,
       baseURL: process.env.OPENAI_API_KEY ? undefined : "https://openrouter.ai/api/v1",
     })
-
-    const model = process.env.OPENAI_MODEL || (process.env.OPENAI_API_KEY ? "gpt-4.1-mini" : "openai/gpt-oss-120b:free")
+    console.log("Initialized OpenAI client for docs generation")
+    const model = models[0]
+    console.log("Using model for docs generation:", model)
 
     const completion = await client.chat.completions.create({
       model,
       stream: true,
+      stream_options: { include_usage: true },
       temperature: 0.35,
       max_tokens: maxTokens,
       messages: [
@@ -133,9 +206,13 @@ Output quality requirements:
 - Do not output separator rows like "---" as content.
 - Do not use horizontal rules; use section headings instead.
 - Every list item should be readable as normal prose, with spaces between names, types, and descriptions.
+${template ? `- Follow the saved template named "${template.name}" for structure, headings, and style. Fill it with the user's input and attached files. Do not copy placeholder text unless the source does not provide that information.` : ""}
 
-Source input:
-${source}`,
+${template ? `Saved template:
+${template.content}
+
+` : ""}Source input:
+${fullSource}`,
         },
       ],
     })
@@ -144,12 +221,27 @@ ${source}`,
 
     const stream = new ReadableStream({
       async start(controller) {
+        let providerUsage: unknown
+
         try {
           for await (const chunk of completion) {
-            
+            if ("usage" in chunk && chunk.usage) {
+              providerUsage = chunk.usage
+            }
+
             const text = chunk.choices?.[0]?.delta?.content || ""
-            console.log("Received chunk:", text) // Debug log for received chunks
             if (text) controller.enqueue(encoder.encode(text))
+          }
+
+          if (isPro) {
+            const tokenUsage = normalizeTokenUsage({
+              providerUsage,
+              sourceText: template ? `${fullSource}\n\n${template.content}` : fullSource,
+              maxOutputTokens: maxTokens,
+              preferProviderUsage: true,
+            })
+
+            await recordAiTokenUsage(userId, tokenUsage.totalTokens, { allowOverage: true })
           }
 
           controller.close()
@@ -170,4 +262,37 @@ ${source}`,
 
     return Response.json({ error: message }, { status: 500 })
   }
+}
+
+function normalizeSourceFiles(value: unknown): SourceFileInput[] {
+  if (!Array.isArray(value)) return []
+
+  return value
+    .filter((file): file is Record<string, unknown> => Boolean(file) && typeof file === "object")
+    .map((file) => ({
+      name: typeof file.name === "string" && file.name.trim() ? file.name.trim() : "attached-file",
+      content: typeof file.content === "string" ? file.content : "",
+      type: typeof file.type === "string" ? file.type : null,
+      size: typeof file.size === "number" ? file.size : null,
+    }))
+    .filter((file) => file.content.trim())
+}
+
+function buildSourcePayload(source: string, files: SourceFileInput[]) {
+  const sections = [`User input:\n${source.trim()}`]
+
+  if (files.length) {
+    sections.push(
+      `Attached files:\n${files
+        .map(
+          (file, index) => `File ${index + 1}: ${file.name}${file.type ? ` (${file.type})` : ""}
+\`\`\`
+${file.content}
+\`\`\``
+        )
+        .join("\n\n")}`
+    )
+  }
+
+  return sections.join("\n\n")
 }

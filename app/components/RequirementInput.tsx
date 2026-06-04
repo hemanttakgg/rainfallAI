@@ -7,6 +7,7 @@ import { MessageContent } from "@/app/components/MessageContent"
 import { MentorMenu } from "@/app/components/workflow/MentorMenu"
 import { isDocsTool, isVisualTool } from "@/app/components/lib/tools"
 import { parseFlowJSON } from "@/app/components/lib/flowParser"
+import { QuotaNotificationCard } from "@/workspace/QuotaNotificationCard"
 import {
   classifyDocumentIntentLocally,
   shouldUseLocalDecision,
@@ -29,11 +30,11 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
   const {
     messages, input, setInput, loading,
     activeTool, setActiveTool,
+    quotaNotice, dismissQuotaNotice,
     textareaRef, send, stop, handleToolSelect,
   } = useWorkflowState()
 
   const [menuOpen, setMenuOpen] = useState(false)
-  const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [classifyingIntent, setClassifyingIntent] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const plusRef = useRef<HTMLButtonElement>(null)
@@ -58,11 +59,11 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
     scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" })
   }, [messages])
 
-  function handleCopyCode(text: string) {
-    navigator.clipboard.writeText(text).catch(() => {})
-    setCopiedCode(text)
-    setTimeout(() => setCopiedCode(null), 2000)
-  }
+  useEffect(() => {
+    if (!input && textareaRef.current) {
+      textareaRef.current.style.height = "auto"
+    }
+  }, [input, textareaRef])
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -294,14 +295,18 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
     <MessageContent
       content={msg.content}
       isStreaming={msg.isStreaming ?? false}
-      copiedCode={copiedCode}
-      onCopyCode={handleCopyCode}
     />
   )}
 </div>
           </div>
         ))}
       </div>
+
+      <QuotaNotificationCard
+        open={quotaNotice.open}
+        resetsAt={quotaNotice.resetsAt}
+        onDismiss={dismissQuotaNotice}
+      />
 
       {/* ── Input area ── */}
       <div style={{
@@ -419,29 +424,55 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
 
-        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.7; color: rgba(255,255,255,0.75); overflow-wrap: anywhere; }
-        .rfi-prose p { margin: 0 0 10px; }
+        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.78); overflow-wrap: anywhere; }
+        .rfi-prose > *:first-child { margin-top: 0; }
+        .rfi-prose > *:last-child { margin-bottom: 0; }
+        .rfi-flow-prefix { margin-bottom: 12px; }
+        .rfi-prose p { margin: 0 0 11px; }
         .rfi-prose p:last-child { margin-bottom: 0; }
-        .rfi-prose h1,.rfi-prose h2,.rfi-prose h3 { color: #f0f0f8; font-weight: 600; margin: 14px 0 6px; letter-spacing: -0.02em; }
-        .rfi-prose h1 { font-size: 17px; }
-        .rfi-prose h2 { font-size: 15px; }
-        .rfi-prose h3 { font-size: 13.5px; }
-        .rfi-prose ul,.rfi-prose ol { padding-left: 20px; margin: 6px 0 10px; }
-        .rfi-prose li { margin: 3px 0; }
+        .rfi-prose h1,.rfi-prose h2,.rfi-prose h3 { color: #f7f8ff; font-weight: 650; margin: 16px 0 7px; letter-spacing: 0; line-height: 1.32; }
+        .rfi-prose h1 { font-size: 18px; }
+        .rfi-prose h2 { font-size: 16px; }
+        .rfi-prose h3 { font-size: 14px; }
+        .rfi-prose ul,.rfi-prose ol { padding-left: 22px; margin: 7px 0 12px; }
+        .rfi-prose li { margin: 4px 0; padding-left: 2px; }
+        .rfi-prose li > ul,.rfi-prose li > ol { margin: 4px 0 4px; }
         .rfi-prose strong { color: #f0f0f8; font-weight: 600; }
-        .rfi-prose a { color: #67e8f9; }
-        .rfi-prose blockquote { border-left: 2px solid rgba(34,211,238,0.3); padding-left: 12px; color: rgba(255,255,255,0.5); margin: 8px 0; font-style: italic; }
+        .rfi-prose em { color: rgba(255,255,255,0.72); }
+        .rfi-prose a { color: #67e8f9; text-decoration: none; border-bottom: 1px solid rgba(103,232,249,0.32); }
+        .rfi-prose a:hover { color: #a5f3fc; border-bottom-color: rgba(165,243,252,0.72); }
+        .rfi-blockquote { border-left: 3px solid rgba(34,211,238,0.55); border-radius: 0 8px 8px 0; background: rgba(34,211,238,0.07); padding: 10px 13px; color: rgba(255,255,255,0.68); margin: 11px 0; }
 
-        .rfi-icode { background: rgba(34,211,238,0.1); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code',monospace; font-size: 0.88em; }
-        .rfi-prose table { display: block; width: 100%; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 10px 0; }
-        .rfi-prose th,.rfi-prose td { border: 1px solid rgba(255,255,255,0.08); padding: 7px 9px; vertical-align: top; white-space: normal; }
-        .rfi-codeblock { display: block; width: 100%; max-width: 100%; min-width: 0; margin: 10px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.4); overflow: hidden; }
-        .rfi-codehdr { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-        .rfi-codelang { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; color: rgba(255,255,255,0.25); font-family: monospace; text-transform: uppercase; }
-        .rfi-copybtn { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: rgba(255,255,255,0.3); background: none; border: none; cursor: pointer; padding: 0; transition: color 0.15s; font-family: inherit; }
-        .rfi-copybtn:hover { color: rgba(255,255,255,0.75); }
-        .rfi-codepre { display: block; max-width: 100%; margin: 0; padding: 14px; overflow-x: auto; white-space: pre; }
-        .rfi-codetext { display: block; min-width: max-content; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 12.5px; line-height: 1.7; color: #c8c8d4; }
+        .rfi-icode { background: rgba(34,211,238,0.11); border: 1px solid rgba(34,211,238,0.16); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 0.88em; }
+        .rfi-tablewrap { width: 100%; max-width: 100%; overflow-x: auto; margin: 12px 0; border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; }
+        .rfi-tablewrap table { width: 100%; min-width: 520px; border-collapse: collapse; margin: 0; }
+        .rfi-prose th,.rfi-prose td { border-bottom: 1px solid rgba(255,255,255,0.08); border-right: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; vertical-align: top; white-space: normal; }
+        .rfi-prose th:last-child,.rfi-prose td:last-child { border-right: 0; }
+        .rfi-prose tr:last-child td { border-bottom: 0; }
+        .rfi-prose th { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); font-weight: 600; }
+        .rfi-codeblock { display: block; width: 100%; max-width: 100%; min-width: 0; margin: 12px 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: #0b0f17; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,0.2); }
+        .rfi-codehdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.07); background: rgba(255,255,255,0.035); }
+        .rfi-codelang { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 650; color: rgba(255,255,255,0.45); font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; }
+        .rfi-copybtn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 72px; height: 26px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.09); font-size: 11.5px; color: rgba(255,255,255,0.62); background: rgba(255,255,255,0.04); cursor: pointer; padding: 0 9px; transition: color 0.15s, border-color 0.15s, background 0.15s; font-family: inherit; }
+        .rfi-copybtn:hover { color: rgba(255,255,255,0.9); border-color: rgba(103,232,249,0.28); background: rgba(103,232,249,0.08); }
+        .rfi-copybtn:focus-visible { outline: 2px solid rgba(103,232,249,0.8); outline-offset: 2px; }
+        .rfi-codepre,.rfi-shiki pre { display: block; max-width: 100%; margin: 0; padding: 15px; overflow-x: auto; white-space: pre; background: transparent !important; }
+        .rfi-codepre:focus-visible,.rfi-shiki pre:focus-visible { outline: 2px solid rgba(103,232,249,0.55); outline-offset: -2px; }
+        .rfi-codetext,.rfi-shiki code { display: block; min-width: max-content; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 12.5px; line-height: 1.72; color: #c8c8d4; }
+        .rfi-shiki span { color: var(--shiki-dark); }
+        .rfi-shiki .line { min-height: 1.72em; }
+        @media (prefers-color-scheme: light) {
+          .rfi-prose { color: rgba(15,23,42,0.78); }
+          .rfi-prose h1,.rfi-prose h2,.rfi-prose h3,.rfi-prose strong { color: #0f172a; }
+          .rfi-prose em { color: rgba(15,23,42,0.68); }
+          .rfi-blockquote { background: rgba(14,165,233,0.08); color: rgba(15,23,42,0.7); }
+          .rfi-codeblock { background: #f8fafc; border-color: rgba(15,23,42,0.12); box-shadow: none; }
+          .rfi-codehdr { background: rgba(15,23,42,0.035); border-bottom-color: rgba(15,23,42,0.08); }
+          .rfi-codelang,.rfi-copybtn { color: rgba(15,23,42,0.58); }
+          .rfi-copybtn { border-color: rgba(15,23,42,0.1); background: rgba(15,23,42,0.03); }
+          .rfi-codetext,.rfi-shiki code { color: #1e293b; }
+          .rfi-shiki span { color: var(--shiki-light); }
+        }
 
         /* React Flow overrides */
         .react-flow__node { cursor: grab; }

@@ -1,5 +1,10 @@
 "use client";
 
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useUser } from "@clerk/nextjs";
+import { toast } from "sonner";
+
 type RazorpayCheckoutResponse = {
   razorpay_order_id: string;
   razorpay_payment_id: string;
@@ -17,55 +22,97 @@ declare global {
 }
 
 export default function UpgradeButton() {
+  const router = useRouter();
+  const { isLoaded, isSignedIn } = useUser();
+  const [pending, setPending] = useState(false);
+
   const handlePayment = async () => {
-    const res = await fetch("/api/create-order", {
-      method: "POST",
-    });
+    if (!isLoaded || pending) return;
 
-    const order = await res.json();
-
-    const options = {
-      key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-      amount: order.amount,
-      currency: order.currency,
-      name: "Rainfall AI",
-      description: "Pro Membership",
-      order_id: order.id,
-
-      handler: async (response: RazorpayCheckoutResponse) => {
-       const verify = await fetch("/api/verify-payment", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(response),
-  });
-
-  const result = await verify.json();
-  console.log("Payment verification result:", result);
-
-  if (result.success) {
-    window.location.href = "/payment-success";
-  }
-      },
-    };
-
-    if (!window.Razorpay) {
-      console.error("Razorpay checkout script is not loaded");
+    if (!isSignedIn) {
+      router.push("/login");
       return;
     }
 
-    const paymentObject = new window.Razorpay(options);
+    if (!window.Razorpay) {
+      toast.error("Payment checkout is still loading. Please try again in a moment.");
+      return;
+    }
 
-    paymentObject.open();
+    setPending(true);
+
+    try {
+      const res = await fetch("/api/create-order", {
+        method: "POST",
+      });
+
+      if (res.status === 401) {
+        router.push("/login");
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error("Could not start checkout");
+      }
+
+      const order = await res.json();
+
+      if (!order?.id) {
+        throw new Error("Payment order was not created");
+      }
+
+      const options = {
+        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Rainfall AI",
+        description: "Pro Membership",
+        order_id: order.id,
+
+        handler: async (response: RazorpayCheckoutResponse) => {
+          try {
+            const verify = await fetch("/api/verify-payment", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(response),
+            });
+
+            const result = await verify.json();
+
+            if (!verify.ok || !result.success) {
+              throw new Error(result.error || "Payment verification failed");
+            }
+
+            window.location.href = "/payment-success";
+          } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Payment verification failed");
+            setPending(false);
+          }
+        },
+        modal: {
+          ondismiss: () => setPending(false),
+        },
+      };
+
+      const paymentObject = new window.Razorpay(options);
+
+      paymentObject.open();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not start checkout");
+      setPending(false);
+    }
   };
 
   return (
     <button
+      type="button"
       onClick={handlePayment}
-      className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-white text-[#040609] font-semibold"
+      disabled={!isLoaded || pending}
+      className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-white text-[#040609] font-semibold transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      Go Pro
+      {pending ? "Opening checkout..." : "Go Pro"}
     </button>
   );
 }

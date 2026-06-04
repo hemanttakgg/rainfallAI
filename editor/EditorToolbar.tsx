@@ -21,10 +21,12 @@ import { cn } from "@/lib/utils"
 
 type EditorToolbarProps = {
   editor: Editor | null
+  theme?: "dark" | "light"
 }
 
-export function EditorToolbar({ editor }: EditorToolbarProps) {
+export function EditorToolbar({ editor, theme = "dark" }: EditorToolbarProps) {
   const disabled = !editor
+  const isLight = theme === "light"
 
   const actions = [
     {
@@ -90,7 +92,9 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
   ]
 
   return (
-    <div className="flex items-center gap-1 overflow-x-auto border-b border-white/10 bg-[#0b0f17]/88 px-3 py-2 backdrop-blur-xl">
+    <div className={`flex items-center gap-1 overflow-x-auto border-b px-3 py-2 backdrop-blur-xl ${
+      isLight ? "border-slate-200 bg-white/80" : "border-white/10 bg-[#0b0f17]/88"
+    }`}>
       <Button
         type="button"
         variant="ghost"
@@ -98,6 +102,7 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
         disabled={disabled}
         title="Undo"
         onClick={() => editor?.chain().focus().undo().run()}
+        className={isLight ? "text-slate-600 hover:bg-slate-100 hover:text-slate-950" : undefined}
       >
         <Undo2 className="size-4" />
       </Button>
@@ -108,10 +113,11 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
         disabled={disabled}
         title="Redo"
         onClick={() => editor?.chain().focus().redo().run()}
+        className={isLight ? "text-slate-600 hover:bg-slate-100 hover:text-slate-950" : undefined}
       >
         <Redo2 className="size-4" />
       </Button>
-      <div className="mx-2 h-5 w-px bg-white/10" />
+      <div className={`mx-2 h-5 w-px ${isLight ? "bg-slate-200" : "bg-white/10"}`} />
       {actions.map((action) => (
         <Button
           key={action.label}
@@ -121,7 +127,10 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
           disabled={disabled}
           title={action.label}
           onClick={action.onClick}
-          className={cn(action.active && "bg-white/12 text-white")}
+          className={cn(
+            isLight && "text-slate-600 hover:bg-slate-100 hover:text-slate-950",
+            action.active && (isLight ? "bg-cyan-50 text-cyan-900" : "bg-white/12 text-white")
+          )}
         >
           <action.icon className="size-4" />
         </Button>

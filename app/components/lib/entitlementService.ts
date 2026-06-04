@@ -7,8 +7,10 @@ import Subscription from "@/app/models/Subscription";
 import TokenUsage, { type ITokenUsageDocument } from "@/app/models/TokenUsage";
 import User, { type IUserDocument } from "@/app/models/User";
 import { estimateTokensFromText as estimateTokensFromTextValue } from "@/lib/tokenUsage";
+import { sendInvoiceEmailAfterPayment } from "@/app/components/lib/invoiceEmailService";
 
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+const SOFTILY_PROMO_MAX_REDEMPTIONS = 5;
 
 type UsagePreview = {
   used: number;
@@ -202,6 +204,8 @@ export async function recordAiTokenUsage(
 
 export async function activateProSubscriptionFromPayment(input: {
   clerkId: string;
+  customerEmail?: string;
+  customerName?: string;
   razorpayOrderId: string;
   razorpayPaymentId: string;
   amount: number;
@@ -209,6 +213,10 @@ export async function activateProSubscriptionFromPayment(input: {
   gatewayResponse: Record<string, unknown>;
 }) {
   const user = await getOrCreateUserByClerkId(input.clerkId);
+  await syncUserProfileFromPayment(user, {
+    email: input.customerEmail,
+    name: input.customerName,
+  });
   await ensureDefaultPlans();
 
   const proPlan = await Plan.findOne({ code: "pro", isActive: true }).sort({ version: -1 });
@@ -284,7 +292,197 @@ export async function activateProSubscriptionFromPayment(input: {
   await subscription.save();
   await resetTokenWindowForPlan(user._id, proPlan);
 
+  try {
+    await sendInvoiceEmailAfterPayment({
+      user,
+      plan: proPlan,
+      payment,
+      recipientEmail: input.customerEmail,
+      recipientName: input.customerName,
+    });
+  } catch (error) {
+    console.error("Invoice email error:", error);
+  }
+
   return { user, plan: proPlan, subscription, payment };
+}
+
+export async function activateProSubscriptionFromPromo(input: {
+  clerkId: string;
+  promoCode: string;
+  customerEmail?: string;
+  customerName?: string;
+}) {
+  const normalizedPromoCode = input.promoCode.trim().toUpperCase();
+
+  if (normalizedPromoCode !== "SOFTILY") {
+    throw new Error("Invalid promo code");
+  }
+
+  const user = await getOrCreateUserByClerkId(input.clerkId);
+  await syncUserProfileFromPayment(user, {
+    email: input.customerEmail,
+    name: input.customerName,
+  });
+  await ensureDefaultPlans();
+
+  const proPlan = await Plan.findOne({ code: "pro", isActive: true }).sort({ version: -1 });
+  if (!proPlan) throw new Error("Pro plan is not configured");
+
+  const existingRedemption = await Payment.findOne({
+    userId: user._id,
+    "metadata.promoCode": normalizedPromoCode,
+  });
+
+  if (existingRedemption) {
+    const subscription = await Subscription.findOne({
+      userId: user._id,
+      lastPaymentId: existingRedemption._id,
+    }).sort({ updatedAt: -1 });
+
+    return {
+      user,
+      plan: proPlan,
+      subscription,
+      payment: existingRedemption,
+      alreadyRedeemed: true,
+    };
+  }
+
+  const redeemedUserIds = await Payment.distinct("userId", {
+    status: "captured",
+    "metadata.promoCode": normalizedPromoCode,
+  });
+
+  if (redeemedUserIds.length >= SOFTILY_PROMO_MAX_REDEMPTIONS) {
+    throw new Error("This promo code has reached its 5-user limit");
+  }
+
+  const now = new Date();
+  const currentPeriodEnd = new Date(now);
+  currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+
+  const subscription = await Subscription.findOneAndUpdate(
+    { userId: user._id, status: { $in: ["active", "trialing", "past_due"] } },
+    {
+      $set: {
+        planId: proPlan._id,
+        billingInterval: "month",
+        status: "active",
+        provider: "promo",
+        currentPeriodStart: now,
+        currentPeriodEnd,
+        nextBillingAt: null,
+        cancelAtPeriodEnd: true,
+        canceledAt: null,
+        expiredAt: null,
+        metadata: {
+          promoCode: normalizedPromoCode,
+          promoActivatedAt: now.toISOString(),
+          promoAccessEndsAt: currentPeriodEnd.toISOString(),
+        },
+      },
+      $push: {
+        changeLog: {
+          toPlanId: proPlan._id,
+          changeType: "upgrade",
+          effectiveAt: now,
+          note: `Activated from ${normalizedPromoCode} promo code.`,
+        },
+      },
+    },
+    { upsert: true, new: true, runValidators: true }
+  );
+
+  const payment = await Payment.create({
+    userId: user._id,
+    subscriptionId: subscription._id,
+    planId: proPlan._id,
+    provider: "promo",
+    razorpayOrderId: `promo_${normalizedPromoCode}_${user._id.toString()}_${Date.now()}`,
+    razorpayPaymentId: null,
+    razorpaySignatureVerified: true,
+    amount: 0,
+    currency: "INR",
+    status: "captured",
+    method: "promo",
+    invoice: {
+      taxAmount: 0,
+      metadata: {
+        promoCode: normalizedPromoCode,
+        customerEmail: input.customerEmail || user.email,
+        accessEndsAt: currentPeriodEnd.toISOString(),
+      },
+    },
+    metadata: {
+      promoCode: normalizedPromoCode,
+      promoMaxRedemptions: SOFTILY_PROMO_MAX_REDEMPTIONS,
+      accessEndsAt: currentPeriodEnd.toISOString(),
+      receipt: `promo_${normalizedPromoCode.toLowerCase()}_${Date.now()}`,
+    },
+    gatewayResponse: {
+      provider: "promo",
+      promoCode: normalizedPromoCode,
+    },
+    timeline: [
+      {
+        status: "captured",
+        at: now,
+        message: `Promo code ${normalizedPromoCode} activated one month of Pro.`,
+        gatewayPayload: { promoCode: normalizedPromoCode },
+      },
+    ],
+  });
+
+  subscription.lastPaymentId = payment._id;
+  await subscription.save();
+  await resetTokenWindowForPlan(user._id, proPlan);
+
+  try {
+    await sendInvoiceEmailAfterPayment({
+      user,
+      plan: proPlan,
+      payment,
+      recipientEmail: input.customerEmail,
+      recipientName: input.customerName,
+    });
+  } catch (error) {
+    console.error("Promo confirmation email error:", error);
+  }
+
+  return { user, plan: proPlan, subscription, payment };
+}
+
+async function syncUserProfileFromPayment(
+  user: IUserDocument,
+  profile: { email?: string; name?: string }
+) {
+  const email = profile.email;
+  const name = profile.name?.trim();
+  const hasRealEmail = Boolean(email && !email.endsWith("@placeholder.rainfall.local"));
+  const hasUsefulName = Boolean(name && name.length >= 2);
+  let changed = false;
+
+  if (hasRealEmail && email && user.email.endsWith("@placeholder.rainfall.local")) {
+    const existingUserWithEmail = await User.exists({
+      _id: { $ne: user._id },
+      email,
+    });
+
+    if (!existingUserWithEmail) {
+      user.email = email;
+      changed = true;
+    }
+  }
+
+  if (hasUsefulName && name && user.name === "Rainfall User") {
+    user.name = name;
+    changed = true;
+  }
+
+  if (changed) {
+    await user.save();
+  }
 }
 
 export function estimateTokensFromText(text: string, maxOutputTokens: number) {

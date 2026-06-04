@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, Check, FileText, Gauge, Network, ShieldCheck, Sparkles, Users } from "lucide-react"
 import UpgradeButton from "../components/UpgradeButton"
 import { Footer } from "../components/Footer"
+import { PromoCodeForm } from "../components/PromoCodeForm"
 
 const modes = [
   {
@@ -273,7 +274,10 @@ export default function MembershipPage() {
                 </div>
 
                 {plan.name === "Pro" ? (
-  <UpgradeButton />
+  <>
+    <UpgradeButton />
+    <PromoCodeForm />
+  </>
 ) : (
   <Link
     href={plan.href}

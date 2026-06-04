@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { auth } from "@clerk/nextjs/server";
 import { ArrowRight, CheckCircle2, Sparkles, ShieldCheck, Zap } from "lucide-react";
 
 const perks = [
@@ -18,12 +19,14 @@ const nextSteps = [
   {
     title: "Explore what’s unlocked",
     desc: "See the tools, limits, and features included in your plan.",
-    href: "/pricing",
+    href: "/features",
     primary: false,
   },
 ];
 
-export default function PaymentSuccessPage() {
+export default async function PaymentSuccessPage() {
+  await auth.protect();
+
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#050816] text-white">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(120,119,198,0.22),_transparent_35%),radial-gradient(circle_at_80%_20%,_rgba(59,130,246,0.16),_transparent_30%),radial-gradient(circle_at_bottom_left,_rgba(16,185,129,0.12),_transparent_30%)]" />

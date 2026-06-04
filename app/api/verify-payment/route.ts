@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { auth } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 
 import { activateProSubscriptionFromPayment } from "@/app/components/lib/entitlementService";
@@ -24,8 +24,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Invalid payment signature" }, { status: 400 });
     }
 
+    const clerkUser = await currentUser();
+    const customerEmail = clerkUser?.primaryEmailAddress?.emailAddress || undefined;
+    const customerName =
+      clerkUser?.fullName ||
+      [clerkUser?.firstName, clerkUser?.lastName].filter(Boolean).join(" ") ||
+      undefined;
+
     const result = await activateProSubscriptionFromPayment({
       clerkId: userId,
+      customerEmail,
+      customerName,
       razorpayOrderId: razorpay_order_id,
       razorpayPaymentId: razorpay_payment_id,
       amount: 0,

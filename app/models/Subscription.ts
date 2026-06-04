@@ -24,7 +24,7 @@ export interface ISubscription {
   planId: Types.ObjectId;
   billingInterval: BillingInterval;
   status: SubscriptionStatus;
-  provider: "razorpay";
+  provider: "razorpay" | "promo";
   razorpaySubscriptionId?: string | null;
   currentPeriodStart: Date;
   currentPeriodEnd: Date;
@@ -90,7 +90,7 @@ const SubscriptionSchema = new Schema<ISubscriptionDocument, ISubscriptionModel>
     },
     provider: {
       type: String,
-      enum: ["razorpay"],
+      enum: ["razorpay", "promo"],
       default: "razorpay",
     },
     razorpaySubscriptionId: {

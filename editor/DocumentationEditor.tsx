@@ -12,11 +12,13 @@ type DocumentationEditorProps = {
   markdown: string
   isStreaming: boolean
   onHtmlChange: (html: string) => void
+  theme?: "dark" | "light"
 }
 
-export function DocumentationEditor({ markdown, isStreaming, onHtmlChange }: DocumentationEditorProps) {
+export function DocumentationEditor({ markdown, isStreaming, onHtmlChange, theme = "dark" }: DocumentationEditorProps) {
   const [slashOpen, setSlashOpen] = useState(false)
   const editor = useDocEditor({ markdown, editable: !isStreaming, onUpdate: onHtmlChange })
+  const isLight = theme === "light"
 
   useEffect(() => {
     if (!editor) return
@@ -44,12 +46,42 @@ export function DocumentationEditor({ markdown, isStreaming, onHtmlChange }: Doc
   }, [editor])
 
   return (
-    <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-x border-white/10 bg-[#090d14]/90">
-      <EditorToolbar editor={editor} />
+    <section className={`doc-editor-${theme} relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-x ${
+      isLight ? "border-slate-200 bg-white/72 backdrop-blur-xl" : "border-white/10 bg-[#090d14]/90"
+    }`}>
+      <EditorToolbar editor={editor} theme={theme} />
       <SlashCommandMenu editor={editor} open={slashOpen} onClose={() => setSlashOpen(false)} />
       <div className="min-h-0 flex-1 overflow-y-auto">
         <EditorContent editor={editor} />
       </div>
+      {isLight && (
+        <style>{`
+          .doc-editor-light .ProseMirror h1,
+          .doc-editor-light .ProseMirror h2,
+          .doc-editor-light .ProseMirror h3 {
+            color: #0f172a;
+          }
+          .doc-editor-light .ProseMirror p,
+          .doc-editor-light .ProseMirror li,
+          .doc-editor-light .ProseMirror td {
+            color: rgba(15, 23, 42, 0.74);
+          }
+          .doc-editor-light .ProseMirror th {
+            color: #0f172a;
+            background: rgba(15, 23, 42, 0.04);
+          }
+          .doc-editor-light .ProseMirror blockquote {
+            background: rgba(14, 165, 233, 0.08);
+            color: rgba(15, 23, 42, 0.72);
+          }
+          .doc-editor-light .ProseMirror pre {
+            background: #f8fafc;
+          }
+          .doc-editor-light .ProseMirror pre code {
+            color: #1e293b;
+          }
+        `}</style>
+      )}
     </section>
   )
 }

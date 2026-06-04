@@ -14,12 +14,14 @@ import { WorkspaceToolbar } from "@/workspace/WorkspaceToolbar"
 type DocumentationWorkspaceProps = {
   initialSource?: string
   onBack?: () => void
+  theme?: "dark" | "light"
 }
 
-export function DocumentationWorkspace({ initialSource, onBack }: DocumentationWorkspaceProps) {
+export function DocumentationWorkspace({ initialSource, onBack, theme = "dark" }: DocumentationWorkspaceProps) {
   const [aiPanelOpen, setAiPanelOpen] = useState(!initialSource)
   const { document, generation, quotaNotice, dismissQuotaNotice, generate, stop, updateMarkdown } = useDocumentStream()
   const hasGeneratedInitialSource = useRef(false)
+  const isLight = theme === "light"
 
   const exportMarkdown = useCallback(() => {
     const blob = new Blob([document.markdown], { type: "text/markdown;charset=utf-8" })
@@ -39,8 +41,16 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
   }, [generate, initialSource])
 
   return (
-    <main className="relative flex h-[calc(100vh-4rem)] overflow-hidden bg-[#05070b] text-white">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_0%,rgba(34,211,238,0.14),transparent_32%),linear-gradient(135deg,rgba(255,255,255,0.04),transparent_42%)]" />
+    <main className={`relative flex h-[calc(100vh-4rem)] overflow-hidden ${
+      isLight
+        ? "bg-[radial-gradient(circle_at_24%_0%,rgba(34,211,238,0.2),transparent_32%),radial-gradient(circle_at_72%_10%,rgba(16,185,129,0.12),transparent_30%),linear-gradient(135deg,#f8fbff_0%,#f3f8fb_48%,#edf6f8_100%)] text-slate-950"
+        : "bg-[#05070b] text-white"
+    }`}>
+      <div className={`pointer-events-none absolute inset-0 ${
+        isLight
+          ? "bg-[linear-gradient(135deg,rgba(255,255,255,0.68),transparent_42%)]"
+          : "bg-[radial-gradient(circle_at_24%_0%,rgba(34,211,238,0.14),transparent_32%),linear-gradient(135deg,rgba(255,255,255,0.04),transparent_42%)]"
+      }`} />
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         <WorkspaceToolbar
@@ -53,6 +63,7 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
           onExport={exportMarkdown}
           onBack={onBack}
           canGenerate={Boolean(document.source.trim())}
+          theme={theme}
         />
 
         <div className="flex min-h-0 flex-1">
@@ -60,8 +71,9 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
             markdown={document.markdown}
             isStreaming={generation.isStreaming}
             onHtmlChange={(html) => updateMarkdown(htmlToMarkdown(html))}
+            theme={theme}
           />
-          <DocumentOutline sections={document.sections} />
+          <DocumentOutline sections={document.sections} theme={theme} />
         </div>
       </div>
 
@@ -71,13 +83,14 @@ export function DocumentationWorkspace({ initialSource, onBack }: DocumentationW
         initialSource={initialSource}
         generation={generation}
         onGenerate={generate}
+        theme={theme}
       />
       <QuotaNotificationCard
         open={quotaNotice.open}
         resetsAt={quotaNotice.resetsAt}
         onDismiss={dismissQuotaNotice}
       />
-      <FloatingActions markdown={document.markdown} onExport={exportMarkdown} />
+      <FloatingActions markdown={document.markdown} onExport={exportMarkdown} theme={theme} />
     </main>
   )
 }

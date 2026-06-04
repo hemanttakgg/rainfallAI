@@ -20,7 +20,7 @@ export interface IPayment {
   userId: Types.ObjectId;
   subscriptionId?: Types.ObjectId | null;
   planId?: Types.ObjectId | null;
-  provider: "razorpay";
+  provider: "razorpay" | "promo";
   razorpayOrderId: string;
   razorpayPaymentId?: string | null;
   razorpaySignatureVerified: boolean;
@@ -66,7 +66,7 @@ const PaymentSchema = new Schema<IPaymentDocument, IPaymentModel>(
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     subscriptionId: { type: Schema.Types.ObjectId, ref: "Subscription", default: null, index: true },
     planId: { type: Schema.Types.ObjectId, ref: "Plan", default: null, index: true },
-    provider: { type: String, enum: ["razorpay"], default: "razorpay" },
+    provider: { type: String, enum: ["razorpay", "promo"], default: "razorpay" },
     razorpayOrderId: { type: String, required: true, unique: true, trim: true },
     razorpayPaymentId: { type: String, default: null, trim: true },
     razorpaySignatureVerified: { type: Boolean, default: false },

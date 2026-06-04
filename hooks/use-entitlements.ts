@@ -71,14 +71,20 @@ export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {})
   }, [enabled]);
 
   return useMemo(
-    () => ({
-      snapshot,
-      loading,
-      error,
-      isPro: snapshot?.plan.code?.toLowerCase() === "pro",
-      canUploadTemplates: Boolean(snapshot?.features.template_upload?.enabled),
-      tokenUsage: snapshot?.tokenUsage ?? null,
-    }),
-    [snapshot, loading, error]
+    () => {
+      const activeSnapshot = enabled ? snapshot : null;
+      const activeLoading = enabled ? loading : false;
+      const activeError = enabled ? error : null;
+
+      return {
+        snapshot: activeSnapshot,
+        loading: activeLoading,
+        error: activeError,
+        isPro: activeSnapshot?.plan.code?.toLowerCase() === "pro",
+        canUploadTemplates: Boolean(activeSnapshot?.features.template_upload?.enabled),
+        tokenUsage: activeSnapshot?.tokenUsage ?? null,
+      };
+    },
+    [enabled, snapshot, loading, error]
   );
 }

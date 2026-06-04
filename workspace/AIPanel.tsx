@@ -20,9 +20,10 @@ type AIPanelProps = {
   initialSource?: string
   generation: GenerationState
   onGenerate: (input: DocumentationGenerateInput) => void
+  theme?: "dark" | "light"
 }
 
-export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanelProps) {
+export function AIPanel({ open, initialSource, generation, onGenerate, theme = "dark" }: AIPanelProps) {
   const [prompt, setPrompt] = useState(initialSource || "")
   const [files, setFiles] = useState<SourceAttachment[]>([])
   const [templates, setTemplates] = useState<SavedTemplate[]>([])
@@ -30,6 +31,7 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const canGenerate = Boolean(prompt.trim() || files.length)
+  const isLight = theme === "light"
 
   useEffect(() => {
     let active = true
@@ -88,23 +90,29 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
           animate={{ width: 376, opacity: 1 }}
           exit={{ width: 0, opacity: 0 }}
           transition={{ duration: 0.24, ease: "easeOut" }}
-          className="hidden shrink-0 overflow-hidden border-l border-white/10 bg-[#080b12]/92 backdrop-blur-xl xl:block"
+          className={`hidden shrink-0 overflow-hidden border-l backdrop-blur-xl xl:block ${
+            isLight ? "border-slate-200 bg-white/70" : "border-white/10 bg-[#080b12]/92"
+          }`}
         >
           <div className="flex h-full w-[376px] flex-col">
-            <div className="border-b border-white/10 p-4">
+            <div className={`border-b p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
               <div className="flex items-center gap-3">
-                <div className="grid size-9 place-items-center rounded-lg border border-cyan-300/20 bg-cyan-300/10">
-                  <BrainCircuit className="size-4 text-cyan-200" />
+                <div className={`grid size-9 place-items-center rounded-lg border ${
+                  isLight ? "border-cyan-200 bg-cyan-50" : "border-cyan-300/20 bg-cyan-300/10"
+                }`}>
+                  <BrainCircuit className={`size-4 ${isLight ? "text-cyan-700" : "text-cyan-200"}`} />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white">Documentation Agent</p>
-                  <p className="text-xs text-white/38">Generates structured engineering docs</p>
+                  <p className={`text-sm font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Documentation Agent</p>
+                  <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>Generates structured engineering docs</p>
                 </div>
               </div>
             </div>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-              <div className="rounded-lg border border-dashed border-cyan-300/24 bg-cyan-300/[0.04] p-4">
+              <div className={`rounded-lg border border-dashed p-4 ${
+                isLight ? "border-cyan-200 bg-cyan-50/70" : "border-cyan-300/24 bg-cyan-300/[0.04]"
+              }`}>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -115,8 +123,8 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
                 />
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium uppercase tracking-[0.18em] text-cyan-100/45">Source files</p>
-                    <p className="mt-1 text-sm font-medium text-white">{files.length} / {MAX_SOURCE_FILES} attached</p>
+                    <p className={`text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-cyan-700/60" : "text-cyan-100/45"}`}>Source files</p>
+                    <p className={`mt-1 text-sm font-medium ${isLight ? "text-slate-950" : "text-white"}`}>{files.length} / {MAX_SOURCE_FILES} attached</p>
                   </div>
                   <Button
                     type="button"
@@ -131,8 +139,10 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
                 {files.length > 0 && (
                   <div className="mt-3 space-y-2">
                     {files.map((file) => (
-                      <div key={file.id} className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-black/20 px-3 py-2">
-                        <span className="min-w-0 truncate text-xs text-white/70">{file.name}</span>
+                      <div key={file.id} className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 ${
+                        isLight ? "border-slate-200 bg-white/80" : "border-white/10 bg-black/20"
+                      }`}>
+                        <span className={`min-w-0 truncate text-xs ${isLight ? "text-slate-700" : "text-white/70"}`}>{file.name}</span>
                         <Button
                           type="button"
                           variant="ghost"
@@ -153,11 +163,13 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-white/30">Saved template</p>
+                <p className={`mb-2 text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/30"}`}>Saved template</p>
                 <select
                   value={selectedTemplateId}
                   onChange={(event) => setSelectedTemplateId(event.target.value)}
-                  className="h-10 w-full rounded-lg border border-white/10 bg-black/20 px-3 text-sm text-white/80 outline-none transition focus:border-cyan-300/35 focus:ring-2 focus:ring-cyan-300/10"
+                  className={`h-10 w-full rounded-lg border px-3 text-sm outline-none transition focus:border-cyan-300/35 focus:ring-2 focus:ring-cyan-300/10 ${
+                    isLight ? "border-slate-200 bg-white/80 text-slate-900" : "border-white/10 bg-black/20 text-white/80"
+                  }`}
                 >
                   <option value="">No template</option>
                   {templates.map((template) => (
@@ -169,17 +181,17 @@ export function AIPanel({ open, initialSource, generation, onGenerate }: AIPanel
               </div>
 
               <div>
-                <p className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-white/30">Input</p>
+                <p className={`mb-2 text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/30"}`}>Input</p>
                 <Textarea
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
-                  className="min-h-64"
+                  className={`min-h-64 ${isLight ? "border-slate-200 bg-white/80 text-slate-900 placeholder:text-slate-400" : ""}`}
                   placeholder="Ask for the document you want, then attach source files if needed."
                 />
               </div>
             </div>
 
-            <div className="border-t border-white/10 p-4">
+            <div className={`border-t p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
               <Button
                 type="button"
                 className="w-full"

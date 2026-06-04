@@ -24,9 +24,10 @@ const SUGGESTED_PROMPTS = [
 
 type RequirementInputProps = {
   onOpenDocs: (source: string) => void
+  theme?: "dark" | "light"
 }
 
-export default function RequirementInput({ onOpenDocs }: RequirementInputProps) {
+export default function RequirementInput({ onOpenDocs, theme = "dark" }: RequirementInputProps) {
   const {
     messages, input, setInput, loading,
     activeTool, setActiveTool,
@@ -40,6 +41,22 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
   const plusRef = useRef<HTMLButtonElement>(null)
 
   const isVisual = activeTool ? isVisualTool(activeTool.id) : false
+  const isLight = theme === "light"
+  const palette = {
+    pageBg: isLight
+      ? "linear-gradient(180deg, #f8fbff 0%, #f4f8fb 58%, #eef5f8 100%)"
+      : "linear-gradient(180deg, #0a0d13 0%, #080910 52%, #090b10 100%)",
+    text: isLight ? "#0f172a" : "#e8e8ed",
+    muted: isLight ? "rgba(15,23,42,0.58)" : "rgba(255,255,255,0.42)",
+    strongMuted: isLight ? "rgba(15,23,42,0.72)" : "rgba(255,255,255,0.55)",
+    panelBg: isLight ? "rgba(255,255,255,0.9)" : "rgba(10,13,19,0.95)",
+    border: isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.1)",
+    softBorder: isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.07)",
+    inputBg: isLight ? "rgba(255,255,255,0.78)" : "rgba(255,255,255,0.05)",
+    buttonBg: isLight ? "rgba(15,23,42,0.04)" : "rgba(255,255,255,0.05)",
+    buttonText: isLight ? "rgba(15,23,42,0.62)" : "rgba(255,255,255,0.58)",
+    userBubble: isLight ? "rgba(15,23,42,0.055)" : "rgba(255,255,255,0.06)",
+  }
 
   useEffect(() => {
     const scroller = scrollRef.current
@@ -126,9 +143,9 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
   return (
     <div style={{
       display: "flex", flexDirection: "column", height: "100%", maxHeight: "100%",
-      background: "linear-gradient(180deg, #0a0d13 0%, #080910 52%, #090b10 100%)",
+      background: palette.pageBg,
       fontFamily: "var(--font-poppins), 'SF Pro Text', -apple-system, system-ui, sans-serif",
-      color: "#e8e8ed",
+      color: palette.text,
       position: "relative", overflow: "hidden",
     }}>
 
@@ -183,19 +200,19 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
           <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, textAlign: "center", padding: "40px 20px" }}>
             <div style={{
               width: 56, height: 56, borderRadius: 14,
-              background: "linear-gradient(135deg, rgba(34,211,238,0.18), rgba(245,158,11,0.12))",
-              border: "1px solid rgba(34,211,238,0.24)",
+              background: isLight ? "linear-gradient(135deg, rgba(14,165,233,0.12), rgba(16,185,129,0.08))" : "linear-gradient(135deg, rgba(34,211,238,0.18), rgba(245,158,11,0.12))",
+              border: `1px solid ${isLight ? "rgba(14,165,233,0.22)" : "rgba(34,211,238,0.24)"}`,
               display: "flex", alignItems: "center", justifyContent: "center",
               color: "#67e8f9", boxShadow: "0 0 34px rgba(34,211,238,0.1)",
             }}>
               <Workflow size={22} strokeWidth={1.5} />
             </div>
             <div>
-              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, color: "#f6f8fb", letterSpacing: "0" }}>
+              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, color: palette.text, letterSpacing: "0" }}>
                 What are we designing?
               </h2>
-              <p style={{ margin: 0, fontSize: 14, color: "rgba(255,255,255,0.42)", lineHeight: 1.65, maxWidth: 420 }}>
-                Ask a question or use the <strong style={{ color: "rgba(255,255,255,0.55)" }}>+</strong> tools to visualize graphs or generate developer documentation.
+              <p style={{ margin: 0, fontSize: 14, color: palette.muted, lineHeight: 1.65, maxWidth: 420 }}>
+                Ask a question or use the <strong style={{ color: palette.strongMuted }}>+</strong> tools to visualize graphs or generate developer documentation.
               </p>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", maxWidth: 480, marginTop: 4 }}>
@@ -205,12 +222,12 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
                   onClick={() => { setInput(q); textareaRef.current?.focus() }}
                   style={{
                     padding: "6px 13px", borderRadius: 20, fontSize: 12.5,
-                    background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.1)",
-                    color: "rgba(255,255,255,0.58)", cursor: "pointer",
+                    background: palette.buttonBg, border: `1px solid ${palette.border}`,
+                    color: palette.buttonText, cursor: "pointer",
                     transition: "background 0.15s, border-color 0.15s, color 0.15s",
                   }}
                   onMouseEnter={(e) => { const el = e.currentTarget; el.style.background = "rgba(34,211,238,0.1)"; el.style.borderColor = "rgba(34,211,238,0.3)"; el.style.color = "#67e8f9" }}
-                  onMouseLeave={(e) => { const el = e.currentTarget; el.style.background = "rgba(255,255,255,0.05)"; el.style.borderColor = "rgba(255,255,255,0.1)"; el.style.color = "rgba(255,255,255,0.58)" }}
+                  onMouseLeave={(e) => { const el = e.currentTarget; el.style.background = palette.buttonBg; el.style.borderColor = palette.border; el.style.color = palette.buttonText }}
                 >
                   {q}
                 </button>
@@ -230,9 +247,9 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
             <div style={{
               width: 28, height: 28, borderRadius: 8, flexShrink: 0,
               display: "flex", alignItems: "center", justifyContent: "center",
-              background: msg.role === "user" ? "rgba(255,255,255,0.08)" : "rgba(34,211,238,0.11)",
-              border: msg.role === "user" ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(34,211,238,0.24)",
-              color: msg.role === "user" ? "rgba(255,255,255,0.5)" : "#67e8f9",
+              background: msg.role === "user" ? (isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.08)") : "rgba(34,211,238,0.11)",
+              border: msg.role === "user" ? `1px solid ${palette.border}` : "1px solid rgba(34,211,238,0.24)",
+              color: msg.role === "user" ? (isLight ? "rgba(15,23,42,0.5)" : "rgba(255,255,255,0.5)") : "#67e8f9",
             }}>
               {msg.role === "user" ? <User size={14} strokeWidth={1.8} /> : <Bot size={14} strokeWidth={1.8} />}
             </div>
@@ -242,8 +259,8 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
   style={{
     width: msg.role === "user" ? "fit-content" : "88%",
     maxWidth: msg.role === "user" ? "72%" : "88%",
-    background: msg.role === "user" ? "rgba(255,255,255,0.06)" : "transparent",
-    border: msg.role === "user" ? "1px solid rgba(255,255,255,0.1)" : "none",
+    background: msg.role === "user" ? palette.userBubble : "transparent",
+    border: msg.role === "user" ? `1px solid ${palette.border}` : "none",
     borderRadius: msg.role === "user" ? 14 : 0,
     padding: msg.role === "user" ? "10px 14px" : 0,
   }}
@@ -311,8 +328,8 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
       {/* ── Input area ── */}
       <div style={{
         padding: "12px 24px 18px",
-        borderTop: "1px solid rgba(255,255,255,0.07)",
-        background: "rgba(10,13,19,0.95)",
+        borderTop: `1px solid ${palette.softBorder}`,
+        background: palette.panelBg,
         backdropFilter: "blur(12px)",
         flexShrink: 0,
       }}>
@@ -347,11 +364,11 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
               onClick={() => setMenuOpen((o) => !o)}
               style={{
                 width: 36, height: 36, borderRadius: "50%",
-                background: menuOpen ? "rgba(34,211,238,0.15)" : "rgba(255,255,255,0.07)",
-                border: `1px solid ${menuOpen ? "rgba(34,211,238,0.4)" : "rgba(255,255,255,0.12)"}`,
+                background: menuOpen ? "rgba(34,211,238,0.15)" : (isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.07)"),
+                border: `1px solid ${menuOpen ? "rgba(34,211,238,0.4)" : palette.border}`,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 cursor: "pointer",
-                color: menuOpen ? "#67e8f9" : "rgba(255,255,255,0.52)",
+                color: menuOpen ? "#67e8f9" : (isLight ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.52)"),
                 transition: "all 0.15s", flexShrink: 0,
               }}
             >
@@ -362,14 +379,15 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
               onClose={() => setMenuOpen(false)}
               onSelect={(tool) => { handleToolSelect(tool); setMenuOpen(false) }}
               anchorRef={plusRef as React.RefObject<HTMLButtonElement>}
+              theme={theme}
             />
           </div>
 
           {/* Textarea + send */}
           <div style={{
             flex: 1, display: "flex", alignItems: "flex-end", gap: 8,
-            background: "rgba(255,255,255,0.05)",
-            border: `1px solid ${activeTool ? (isVisual ? "rgba(52,211,153,0.35)" : "rgba(34,211,238,0.35)") : "rgba(255,255,255,0.1)"}`,
+            background: palette.inputBg,
+            border: `1px solid ${activeTool ? (isVisual ? "rgba(52,211,153,0.35)" : "rgba(34,211,238,0.35)") : palette.border}`,
             borderRadius: 12, padding: "10px 10px 10px 16px",
             transition: "border-color 0.2s, box-shadow 0.2s",
             boxShadow: activeTool ? "0 0 0 3px rgba(34,211,238,0.05)" : "none",
@@ -389,7 +407,7 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
               style={{
                 flex: 1, background: "transparent", border: "none", outline: "none",
                 resize: "none", fontSize: 14, lineHeight: 1.6,
-                color: "#e8e8ed", fontFamily: "inherit",
+                color: palette.text, fontFamily: "inherit",
                 maxHeight: 160, overflow: "auto", scrollbarWidth: "none",
               }}
             />
@@ -412,7 +430,7 @@ export default function RequirementInput({ onOpenDocs }: RequirementInputProps) 
           </div>
         </div>
 
-        <p style={{ fontSize: 11, color: "rgba(255,255,255,0.18)", textAlign: "center", margin: "8px 0 0" }}>
+        <p style={{ fontSize: 11, color: isLight ? "rgba(15,23,42,0.35)" : "rgba(255,255,255,0.18)", textAlign: "center", margin: "8px 0 0" }}>
           Shift+Enter for a new line - choose Map System for graphs or Generate Docs for documentation
         </p>
       </div>

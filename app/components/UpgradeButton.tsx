@@ -21,7 +21,12 @@ declare global {
   }
 }
 
-export default function UpgradeButton() {
+type UpgradeButtonProps = {
+  interval?: "month" | "year";
+  label?: string;
+}
+
+export default function UpgradeButton({ interval = "month", label = "Go Pro" }: UpgradeButtonProps) {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useUser();
   const [pending, setPending] = useState(false);
@@ -44,6 +49,10 @@ export default function UpgradeButton() {
     try {
       const res = await fetch("/api/create-order", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ interval }),
       });
 
       if (res.status === 401) {
@@ -66,7 +75,7 @@ export default function UpgradeButton() {
         amount: order.amount,
         currency: order.currency,
         name: "Rainfall AI",
-        description: "Pro Membership",
+        description: interval === "year" ? "Pro Yearly Membership" : "Pro Membership",
         order_id: order.id,
 
         handler: async (response: RazorpayCheckoutResponse) => {
@@ -112,7 +121,7 @@ export default function UpgradeButton() {
       disabled={!isLoaded || pending}
       className="mt-6 inline-flex h-11 w-full items-center justify-center rounded-xl bg-white text-[#040609] font-semibold transition hover:bg-white/90 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      {pending ? "Opening checkout..." : "Go Pro"}
+      {pending ? "Opening checkout..." : label}
     </button>
   );
 }

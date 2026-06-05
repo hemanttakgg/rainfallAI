@@ -1,4 +1,4 @@
-import type { Node, Edge } from "@xyflow/react"
+import { MarkerType, type Node, type Edge } from "@xyflow/react"
 import type { FlowData, WorkflowNode, WorkflowEdge, NodeType } from "@/app/components/workflow/types/workflow"
 import { DEFAULT_NODE_TYPE } from "@/app/components/lib/nodeConfig"
 
@@ -13,6 +13,9 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   inputs?: string[]
   outputs?: string[]
   codeReferences?: WorkflowNode["codeReferences"]
+  order?: number
+  dimmed?: boolean
+  connected?: boolean
 }
 
 /**
@@ -26,7 +29,7 @@ export function buildFlowElements(data: FlowData): {
 } {
   const nodes: Node<WorkflowNodeData>[] = data.nodes
     .filter((n) => n && n.id)
-    .map((n: WorkflowNode) => ({
+    .map((n: WorkflowNode, index) => ({
       id: n.id,
       type: "workflowNode",
       position: { x: 0, y: 0 },
@@ -41,6 +44,7 @@ export function buildFlowElements(data: FlowData): {
         inputs: n.inputs,
         outputs: n.outputs,
         codeReferences: n.codeReferences,
+        order: index + 1,
       },
     }))
 
@@ -51,8 +55,22 @@ export function buildFlowElements(data: FlowData): {
     label: e.label,
     type: "workflowEdge",
     animated: e.kind === "async",
+    markerEnd: {
+      type: MarkerType.ArrowClosed,
+      width: 16,
+      height: 16,
+      color: getEdgeColor(e.kind),
+    },
     data: { dashed: e.dashed ?? (e.kind === "error" || e.kind === "fallback"), kind: e.kind ?? "primary" },
   }))
 
   return { nodes, edges }
+}
+
+function getEdgeColor(kind?: WorkflowEdge["kind"]) {
+  if (kind === "error") return "#fb7185"
+  if (kind === "async") return "#22d3ee"
+  if (kind === "conditional") return "#facc15"
+  if (kind === "fallback") return "#d8b4fe"
+  return "#94a3b8"
 }

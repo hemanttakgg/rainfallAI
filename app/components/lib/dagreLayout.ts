@@ -1,8 +1,8 @@
 import type { Edge, Node } from "@xyflow/react"
 import type { WorkflowNodeData } from "@/app/components/lib/nodeFactory"
 
-const NODE_W = 260
-const NODE_H = 132
+const NODE_W = 300
+const NODE_H = 142
 
 /**
  * Applies a top-down dagre layout to React Flow nodes/edges.
@@ -15,15 +15,13 @@ export async function applyDagreLayout(
 
   const g = new dagre.graphlib.Graph()
   g.setDefaultEdgeLabel(() => ({}))
-  const uniquePhases = new Set(nodes.map((node) => node.data.phase).filter(Boolean))
-
   g.setGraph({
-    rankdir: uniquePhases.size > 4 ? "LR" : "TB",
-    ranksep: uniquePhases.size > 4 ? 120 : 118,
-    nodesep: 62,
-    edgesep: 36,
-    marginx: 38,
-    marginy: 68,
+    rankdir: "TB",
+    ranksep: Math.max(142, nodes.length > 12 ? 178 : 156),
+    nodesep: Math.max(96, nodes.length > 12 ? 124 : 108),
+    edgesep: 58,
+    marginx: 96,
+    marginy: 92,
   })
 
   nodes.forEach((node) => {

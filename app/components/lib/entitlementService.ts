@@ -210,6 +210,7 @@ export async function activateProSubscriptionFromPayment(input: {
   razorpayPaymentId: string;
   amount: number;
   currency: string;
+  billingInterval?: "month" | "year";
   gatewayResponse: Record<string, unknown>;
 }) {
   const user = await getOrCreateUserByClerkId(input.clerkId);
@@ -222,16 +223,23 @@ export async function activateProSubscriptionFromPayment(input: {
   const proPlan = await Plan.findOne({ code: "pro", isActive: true }).sort({ version: -1 });
   if (!proPlan) throw new Error("Pro plan is not configured");
 
+  const existingPayment = await Payment.findOne({ razorpayOrderId: input.razorpayOrderId });
+  const metadataInterval = existingPayment?.metadata?.billingInterval;
+  const billingInterval = input.billingInterval || (metadataInterval === "year" ? "year" : "month");
   const now = new Date();
   const currentPeriodEnd = new Date(now);
-  currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+  if (billingInterval === "year") {
+    currentPeriodEnd.setFullYear(currentPeriodEnd.getFullYear() + 1);
+  } else {
+    currentPeriodEnd.setMonth(currentPeriodEnd.getMonth() + 1);
+  }
 
   const subscription = await Subscription.findOneAndUpdate(
     { userId: user._id, status: { $in: ["active", "trialing", "past_due"] } },
     {
       $set: {
         planId: proPlan._id,
-        billingInterval: "month",
+        billingInterval,
         status: "active",
         provider: "razorpay",
         currentPeriodStart: now,
@@ -253,7 +261,6 @@ export async function activateProSubscriptionFromPayment(input: {
     { upsert: true, new: true, runValidators: true }
   );
 
-  const existingPayment = await Payment.findOne({ razorpayOrderId: input.razorpayOrderId });
   const amount = input.amount || existingPayment?.amount || 0;
   const currency = input.currency || existingPayment?.currency || "INR";
 
@@ -270,11 +277,14 @@ export async function activateProSubscriptionFromPayment(input: {
         amount,
         currency,
         status: "captured",
+        metadata: {
+          ...(existingPayment?.metadata ?? {}),
+          billingInterval,
+        },
         gatewayResponse: input.gatewayResponse,
       },
       $setOnInsert: {
         invoice: { taxAmount: 0, metadata: {} },
-        metadata: {},
       },
       $push: {
         timeline: {

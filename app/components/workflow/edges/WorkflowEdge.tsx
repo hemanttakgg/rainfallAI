@@ -16,6 +16,7 @@ interface WorkflowEdgeData extends Record<string, unknown> {
   dashed?: boolean
   sourceType?: NodeType
   kind?: "primary" | "conditional" | "async" | "error" | "fallback"
+  dimmed?: boolean
 }
 
 type WorkflowEdge = Edge<WorkflowEdgeData, "workflowEdge">
@@ -38,15 +39,26 @@ function WorkflowEdgeComponent({
   selected,
   markerEnd,
 }: EdgeProps<WorkflowEdge>) {
-  const [edgePath, labelX, labelY] = getBezierPath({
-    sourceX, sourceY, sourcePosition,
-    targetX, targetY, targetPosition,
-  })
+  const kind = data?.kind ?? "primary"
+  const usesSideLane = kind !== "primary" || Boolean(data?.dashed)
+  const [edgePath, labelX, labelY] = usesSideLane
+    ? getSideLanePath({
+        id,
+        sourceX,
+        sourceY,
+        targetX,
+        targetY,
+      })
+    : getBezierPath({
+        sourceX, sourceY, sourcePosition,
+        targetX, targetY, targetPosition,
+        curvature: 0.28,
+      })
 
   const sourceType = data?.sourceType ?? "step"
   const meta = NODE_META[sourceType as NodeType] ?? NODE_META.step
   const active = Boolean(selected || data?.active)
-  const kind = data?.kind ?? "primary"
+  const dimmed = Boolean(data?.dimmed)
   const kindColor =
     kind === "error" ? "#f87171" :
     kind === "async" ? "#22d3ee" :
@@ -54,8 +66,8 @@ function WorkflowEdgeComponent({
     kind === "fallback" ? "#c084fc" :
     meta.color
 
-  const strokeColor = active ? kindColor : "rgba(255,255,255,0.2)"
-  const strokeWidth = active ? 2.6 : 1.2
+  const strokeColor = active ? kindColor : kind === "primary" ? "rgba(203,213,225,0.56)" : kindColor
+  const strokeWidth = active ? 3.2 : kind === "primary" ? 2 : 1.85
 
   return (
     <>
@@ -66,9 +78,9 @@ function WorkflowEdgeComponent({
           path={edgePath}
           style={{
             stroke: kindColor,
-            strokeWidth: 9,
+            strokeWidth: 10,
             opacity: 0.3,
-            filter: "blur(7px)",
+            filter: "blur(6px)",
           }}
         />
       )}
@@ -90,8 +102,8 @@ function WorkflowEdgeComponent({
         style={{
           stroke: strokeColor,
           strokeWidth,
-          strokeDasharray: data?.dashed || kind !== "primary" ? "6 5" : undefined,
-          opacity: active ? 0.95 : 0.68,
+          strokeDasharray: data?.dashed || kind !== "primary" ? "7 6" : undefined,
+          opacity: dimmed ? 0.24 : active ? 1 : kind === "primary" ? 0.82 : 0.76,
           transition: "stroke 0.2s, stroke-width 0.2s, opacity 0.2s",
         }}
       />
@@ -104,15 +116,17 @@ function WorkflowEdgeComponent({
             style={{
               position: "absolute",
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-              background: "#090913",
-              border: `0.6px solid ${active ? kindColor : "rgba(255,255,255,0.1)"}`,
-              borderRadius: 8,
-              padding: "2px 8px",
-              fontSize: 9,
-              fontWeight: 500,
-              color: active ? kindColor : "rgba(255,255,255,0.38)",
+              background: active ? "#0b1020" : "rgba(8,13,24,0.96)",
+              border: `0.8px solid ${active ? kindColor : "rgba(148,163,184,0.34)"}`,
+              borderRadius: 6,
+              padding: "3px 9px",
+              fontSize: 10,
+              fontWeight: 760,
+              color: active ? kindColor : kind === "primary" ? "rgba(226,232,240,0.74)" : kindColor,
               whiteSpace: "nowrap",
               pointerEvents: "none",
+              opacity: dimmed ? 0.2 : 1,
+              boxShadow: "0 8px 18px rgba(0,0,0,0.32)",
               transition: "border-color 0.2s, color 0.2s",
             }}
           >
@@ -125,3 +139,41 @@ function WorkflowEdgeComponent({
 }
 
 export const WorkflowEdge = memo(WorkflowEdgeComponent)
+
+function getSideLanePath({
+  id,
+  sourceX,
+  sourceY,
+  targetX,
+  targetY,
+}: {
+  id: string
+  sourceX: number
+  sourceY: number
+  targetX: number
+  targetY: number
+}) {
+  const verticalDistance = Math.max(80, Math.abs(targetY - sourceY))
+  const direction = targetY >= sourceY ? 1 : -1
+  const laneDistance = Math.min(220, Math.max(118, verticalDistance * 0.26))
+  const side = hashEdgeId(id) % 2 === 0 ? -1 : 1
+  const laneX = Math.max(sourceX, targetX) + side * laneDistance
+  const sourceBendY = sourceY + direction * verticalDistance * 0.22
+  const targetBendY = targetY - direction * verticalDistance * 0.22
+  const laneY = sourceY + direction * verticalDistance * 0.42
+  const path = [
+    `M ${sourceX},${sourceY}`,
+    `C ${sourceX},${sourceBendY} ${laneX},${sourceBendY} ${laneX},${laneY}`,
+    `S ${laneX},${targetBendY} ${targetX},${targetY}`,
+  ].join(" ")
+
+  return [path, laneX, sourceY + direction * verticalDistance * 0.5] as const
+}
+
+function hashEdgeId(id: string) {
+  let hash = 0
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0
+  }
+  return hash
+}

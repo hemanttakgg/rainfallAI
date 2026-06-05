@@ -13,6 +13,11 @@ interface Props {
   nodeCount: number
   edgeCount: number
   rawNodes: WorkflowNode[]
+  stats: {
+    starts: number
+    endings: number
+    branches: number
+  }
   showMinimap: boolean
   onToggleMinimap: () => void
   fullscreen?: boolean
@@ -28,6 +33,7 @@ export function WorkflowToolbar({
   nodeCount,
   edgeCount,
   rawNodes,
+  stats,
   showMinimap,
   onToggleMinimap,
   fullscreen = false,
@@ -96,13 +102,19 @@ export function WorkflowToolbar({
           )}
         </div>
         <div style={{ fontSize: 10.5, color: "rgba(226,232,255,0.38)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {summary || `${nodeCount} nodes / ${edgeCount} edges`}
+          {summary || `${nodeCount} nodes / ${edgeCount} connections`}
         </div>
         {insights && insights.length > 0 && (
           <div style={{ marginTop: 3, fontSize: 9.5, color: "rgba(251,191,36,0.62)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {insights[0]}
           </div>
         )}
+      </div>
+
+      <div style={{ display: fullscreen ? "flex" : "none", gap: 6, flexShrink: 0 }}>
+        <Metric label="Starts" value={stats.starts} />
+        <Metric label="Branches" value={stats.branches} />
+        <Metric label="Ends" value={stats.endings} />
       </div>
 
       <div style={{ position: "relative", width: 210, flexShrink: 0 }}>
@@ -198,6 +210,28 @@ export function WorkflowToolbar({
             <Icon size={12} />
           </button>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function Metric({ label, value }: { label: string; value: number }) {
+  return (
+    <div
+      style={{
+        minWidth: 64,
+        height: 32,
+        borderRadius: 7,
+        border: "1px solid rgba(148,163,184,0.12)",
+        background: "rgba(15,23,42,0.64)",
+        padding: "4px 8px",
+      }}
+    >
+      <div style={{ fontSize: 11, color: "#eef2ff", fontWeight: 800, lineHeight: 1 }}>
+        {value}
+      </div>
+      <div style={{ marginTop: 3, fontSize: 8.5, color: "rgba(203,213,225,0.42)", fontWeight: 800, textTransform: "uppercase" }}>
+        {label}
       </div>
     </div>
   )

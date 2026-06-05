@@ -21,7 +21,8 @@ const openai = new OpenAI({
 
 function getChatModels(isPro) {
   if (isPro) {
-    return ["gpt-4.1-mini"]
+    // return ["gpt-4.1-mini"]
+    return ["openai/gpt-oss-120b:free"]
   }
   return ["nvidia/nemotron-3-super-120b-a12b:free"]
 }
@@ -260,7 +261,8 @@ Rules:
 - codeReferences.label must be explanatory, not generic. It should answer: "Why should the viewer look at this source to understand this node?"
 - A codeReferences item must point to source evidence in the user's pasted input. If exact line numbers are unavailable, use the nearest file/symbol and omit lines or use "provided snippet".
 - If the user pastes notes, infer business/system workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
-- Use 10-18 nodes for normal systems; use 16-28 nodes for folder maps, multi-service systems, or complex code. Fewer only for small inputs.
+-Decide if user request is simpler then use a simpler graphType like "general" or "business" without codeReferences. Only use "code" graphType when the user pastes actual code or file structures that can be directly mapped to nodes with codeReferences.
+Prefer clarity over graph size. Generate enough nodes and edges to fully explain the system, while keeping the graph as compact and readable as possible.
 - Every edge endpoint must reference an existing node id.
 - Use phases to group lanes.
 - Use conditional edges for branches, async edges for background work, error edges for failure paths.

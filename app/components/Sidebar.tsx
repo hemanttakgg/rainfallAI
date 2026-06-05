@@ -135,6 +135,23 @@ const Sidebar = () => {
         </div>
 
         <div className="space-y-3">
+          <div
+            className={`rounded-xl border p-3 ${
+              isLight
+                ? "border-amber-200 bg-amber-50 text-amber-950"
+                : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50"
+            }`}
+          >
+            <p className={`text-xs font-semibold ${isLight ? "text-amber-950" : "text-amber-100"}`}>
+              {isPro ? "Pro early access" : "Rainfall beta"}
+            </p>
+            <p className={`mt-1 text-xs leading-5 ${isLight ? "text-amber-900/65" : "text-amber-50/55"}`}>
+              {isPro
+                ? "Thanks for joining early. Pro features are active while we keep polishing the workspace."
+                : "Rainfall is in early access. Some workspace features are still being improved."}
+            </p>
+          </div>
+
           {showUpgrade && (
             <Link
               href="/membership"
@@ -168,16 +185,20 @@ const Sidebar = () => {
           <span className="text-sm font-semibold">Rainfall Workspace</span>
         </div>
         <div className="min-h-0 flex-1">
-          {activeView === "chat" && <RequirementInput onOpenDocs={openDocs} theme={workspaceTheme} />}
-          {activeView === "docs" && (
+          <div className={activeView === "chat" ? "h-full" : "hidden h-full"}>
+            <RequirementInput onOpenDocs={openDocs} theme={workspaceTheme} />
+          </div>
+          <div className={activeView === "docs" ? "h-full" : "hidden h-full"}>
             <DocumentationWorkspace
               initialSource={documentationSource || undefined}
               onBack={() => setActiveView("chat")}
               theme={workspaceTheme}
             />
-          )}
-          {activeView === "templates" && <TemplatesPanel theme={workspaceTheme} />}
-          {activeView === "settings" && (
+          </div>
+          <div className={activeView === "templates" ? "h-full" : "hidden h-full"}>
+            <TemplatesPanel theme={workspaceTheme} />
+          </div>
+          <div className={activeView === "settings" ? "h-full" : "hidden h-full"}>
             <div className={`flex h-full items-center justify-center p-6 ${
               isLight ? "bg-[#f4f8fb]" : "bg-[#080a10]"
             }`}>
@@ -237,7 +258,7 @@ const Sidebar = () => {
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </main>
 

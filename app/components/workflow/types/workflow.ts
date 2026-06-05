@@ -58,6 +58,7 @@ export interface ChatMessage {
   role: "user" | "assistant"
   content: string
   isStreaming?: boolean
+  responseMode?: "chat" | "visual"
 }
 
 // ─── Tool types ───────────────────────────────────────────────────────────────

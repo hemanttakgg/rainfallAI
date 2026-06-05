@@ -73,14 +73,14 @@ function GraphSurface({ data, onOpenFullscreen }: Props & { onOpenFullscreen: ()
         minHeight: 540,
         width: "100%",
         background: "#08080f",
-        border: "1px solid rgba(165,180,252,0.12)",
-        borderRadius: 14,
+        border: "1px solid rgba(148,163,184,0.14)",
+        borderRadius: 8,
         overflow: "hidden",
         margin: "8px 0",
         display: "flex",
         flexDirection: "column",
         fontFamily: "'Geist', 'SF Pro Text', system-ui, sans-serif",
-        boxShadow: "0 20px 70px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.04)",
+        boxShadow: "0 18px 54px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04)",
       }}
     >
       <ReactFlowProvider>

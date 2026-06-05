@@ -12,7 +12,9 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET!,
 });
 
-export async function POST() {
+type CheckoutInterval = "month" | "year";
+
+export async function POST(req: Request) {
   const { userId } = await auth();
 
   if (!userId) {
@@ -22,6 +24,9 @@ export async function POST() {
   await connectDB();
   await ensureDefaultPlans();
 
+  const body = (await req.json().catch(() => ({}))) as { interval?: unknown };
+  const billingInterval: CheckoutInterval = body.interval === "year" ? "year" : "month";
+
   const user = await getOrCreateUserByClerkId(userId);
   const proPlan = await Plan.findOne({ code: "pro", isActive: true }).sort({ version: -1 });
 
@@ -29,18 +34,19 @@ export async function POST() {
     return NextResponse.json({ error: "Pro plan is not configured" }, { status: 500 });
   }
 
-  const monthlyPrice = proPlan.prices.find((price) => price.interval === "month" && price.active);
-  const amount = monthlyPrice?.amount ?? 290000;
-  const currency = monthlyPrice?.currency ?? "INR";
+  const selectedPrice = proPlan.prices.find((price) => price.interval === billingInterval && price.active);
+  const amount = selectedPrice?.amount ?? (billingInterval === "year" ? 2900000 : 290000);
+  const currency = selectedPrice?.currency ?? "INR";
 
   const order = await razorpay.orders.create({
     amount,
     currency,
-    receipt: `rainfall_${Date.now()}`,
+    receipt: `rainfall_${billingInterval}_${Date.now()}`,
     notes: {
       userId: user._id.toString(),
       planId: proPlan._id.toString(),
       planCode: proPlan.code,
+      billingInterval,
     },
   });
 
@@ -56,7 +62,7 @@ export async function POST() {
         currency,
         status: "created",
         invoice: { taxAmount: 0, metadata: {} },
-        metadata: { receipt: order.receipt },
+        metadata: { receipt: order.receipt, billingInterval },
         gatewayResponse: order,
         timeline: [
           {

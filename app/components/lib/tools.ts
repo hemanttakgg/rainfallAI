@@ -27,7 +27,15 @@ FLOW_JSON:{
       "risk":"low|medium|high",
       "confidence":"low|medium|high",
       "inputs":["..."],
-      "outputs":["..."]
+      "outputs":["..."],
+      "codeReferences":[
+        {
+          "label":"why this source proves or explains the node",
+          "file":"path/to/file.ts",
+          "lines":"12-38 or provided snippet",
+          "snippet":"function, symbol, route, or key source phrase"
+        }
+      ]
     }
   ],
   "edges":[
@@ -52,6 +60,9 @@ Analysis rules:
 - Avoid generic nodes like "Process Data" unless the input is truly unclear.
 - Titles must be short; descriptions must be useful.
 - Do not invent services not implied by the input; mark assumptions as low confidence.
+- If the user provides code, file names, folder trees, route names, or pasted snippets, add codeReferences to the relevant nodes.
+- If exact line numbers are not available, use "provided snippet" for lines and include the nearest function, route, component, class, schema, or symbol in snippet.
+- If the user gives only a conceptual request with no source evidence, omit codeReferences.
 
 Output ONLY the FLOW_JSON block. Nothing else.`
 

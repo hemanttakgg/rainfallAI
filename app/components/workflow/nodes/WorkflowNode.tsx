@@ -14,50 +14,64 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
   const risk = data.risk
   const confidence = data.confidence
   const primaryReference = data.codeReferences?.[0]
+  const dimmed = Boolean(data.dimmed)
+  const connected = Boolean(data.connected)
+  const nodeStateBorder = active || connected ? meta.color : "rgba(148,163,184,0.18)"
+  const nodeStateBg = active
+    ? meta.bg
+    : connected
+      ? `linear-gradient(180deg, ${meta.color}1c, rgba(9,12,20,0.98))`
+      : "linear-gradient(180deg, rgba(17,21,33,0.98), rgba(9,12,20,0.98))"
 
   return (
     <div
       className="workflow-node"
       style={{
-        width: 260,
-        minHeight: 126,
-        background: active ? meta.bg : "linear-gradient(180deg, rgba(15,18,29,0.98), rgba(8,10,17,0.98))",
-        border: `${active ? 1.6 : 1}px solid ${active ? meta.color : "rgba(255,255,255,0.1)"}`,
-        borderRadius: 12,
-        padding: "15px 15px 13px",
+        width: 300,
+        minHeight: 136,
+        background: nodeStateBg,
+        border: `${active || connected ? 1.4 : 1}px solid ${nodeStateBorder}`,
+        borderRadius: 8,
+        padding: "14px 15px 12px",
         fontFamily: "'Geist', 'SF Pro Text', system-ui, sans-serif",
-        boxShadow: active ? `0 0 26px ${meta.glow}, 0 18px 42px rgba(0,0,0,0.38)` : "0 12px 32px rgba(0,0,0,0.28)",
-        transition: "border-color 0.2s, background 0.2s, box-shadow 0.2s",
+        boxShadow: active
+          ? `0 0 0 1px ${meta.color}33, 0 18px 42px rgba(0,0,0,0.42), 0 0 22px ${meta.glow}`
+          : connected
+            ? `0 16px 36px rgba(0,0,0,0.34), 0 0 18px ${meta.glow}`
+            : "0 10px 26px rgba(0,0,0,0.28)",
+        transition: "opacity 0.2s, filter 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s",
         position: "relative",
         cursor: "grab",
+        opacity: dimmed ? 0.34 : 1,
+        filter: dimmed ? "saturate(0.6)" : "none",
       }}
     >
       <div
         style={{
           position: "absolute",
-          top: 0,
-          left: 12,
-          right: 12,
-          height: 3,
-          borderRadius: 2,
+          top: 10,
+          bottom: 10,
+          left: 0,
+          width: 3,
+          borderRadius: "0 3px 3px 0",
           background: meta.color,
-          opacity: active ? 0.95 : 0.34,
+          opacity: active || connected ? 0.95 : 0.44,
           transition: "opacity 0.2s",
         }}
       />
 
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginBottom: data.description ? 8 : 0 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 11, marginBottom: data.description ? 8 : 0 }}>
         <div
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 9,
-            background: active ? `${meta.color}22` : "rgba(255,255,255,0.055)",
-            border: `0.8px solid ${active ? `${meta.color}55` : "rgba(255,255,255,0.08)"}`,
+            width: 34,
+            height: 34,
+            borderRadius: 8,
+            background: active || connected ? `${meta.color}22` : "rgba(255,255,255,0.045)",
+            border: `1px solid ${active || connected ? `${meta.color}55` : "rgba(255,255,255,0.08)"}`,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            color: active ? meta.color : `${meta.color}9a`,
+            color: active || connected ? meta.color : `${meta.color}9a`,
             flexShrink: 0,
             transition: "background 0.2s, color 0.2s",
           }}
@@ -68,9 +82,21 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
         <div style={{ minWidth: 0, flex: 1 }}>
           <div
             style={{
-              fontSize: 13,
+              marginBottom: 4,
+              fontSize: 9.5,
+              color: active || connected ? meta.color : "rgba(203,213,225,0.42)",
+              fontWeight: 800,
+              letterSpacing: 0,
+              textTransform: "uppercase",
+            }}
+          >
+            {data.order ? `Step ${String(data.order).padStart(2, "0")}` : meta.label}
+          </div>
+          <div
+            style={{
+              fontSize: 14,
               fontWeight: 750,
-              color: active ? "#f8fafc" : "#e6e9f2",
+              color: active || connected ? "#f8fafc" : "#dbe4f0",
               letterSpacing: 0,
               lineHeight: 1.25,
               overflow: "hidden",
@@ -93,7 +119,7 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
                 textTransform: "uppercase",
               }}
             >
-              {data.phase.length > 24 ? `${data.phase.slice(0, 23)}...` : data.phase}
+              {data.phase.length > 28 ? `${data.phase.slice(0, 27)}...` : data.phase}
             </div>
           )}
         </div>
@@ -103,12 +129,12 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
         <p
           style={{
             margin: "0 0 10px",
-            fontSize: 11,
-            color: active ? "rgba(255,255,255,0.64)" : "rgba(255,255,255,0.48)",
-            lineHeight: 1.55,
+            fontSize: 11.5,
+            color: active || connected ? "rgba(241,245,249,0.72)" : "rgba(203,213,225,0.58)",
+            lineHeight: 1.5,
             overflow: "hidden",
             display: "-webkit-box",
-            WebkitLineClamp: 3,
+            WebkitLineClamp: 2,
             WebkitBoxOrient: "vertical",
             transition: "color 0.2s",
           }}
@@ -117,7 +143,7 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
         </p>
       )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 5 }}>
         <Badge color={meta.color} border={`${meta.color}30`} bg={`${meta.color}16`}>
           {meta.label}
         </Badge>
@@ -144,8 +170,8 @@ function WorkflowNodeComponent({ data, selected }: NodeProps<WorkflowNode>) {
         )}
       </div>
 
-      <Handle type="target" position={Position.Top} style={{ background: meta.color, width: 7, height: 7, border: "1px solid rgba(5,7,11,0.8)" }} />
-      <Handle type="source" position={Position.Bottom} style={{ background: meta.color, width: 7, height: 7, border: "1px solid rgba(5,7,11,0.8)" }} />
+      <Handle type="target" position={Position.Top} style={{ background: meta.color, width: 8, height: 8, border: "1px solid rgba(5,7,11,0.8)" }} />
+      <Handle type="source" position={Position.Bottom} style={{ background: meta.color, width: 8, height: 8, border: "1px solid rgba(5,7,11,0.8)" }} />
     </div>
   )
 }

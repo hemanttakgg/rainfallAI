@@ -20,7 +20,7 @@ type DocumentationWorkspaceProps = {
 export function DocumentationWorkspace({ initialSource, onBack, theme = "dark" }: DocumentationWorkspaceProps) {
   const [aiPanelOpen, setAiPanelOpen] = useState(!initialSource)
   const { document, generation, quotaNotice, dismissQuotaNotice, generate, stop, updateMarkdown } = useDocumentStream()
-  const hasGeneratedInitialSource = useRef(false)
+  const lastGeneratedInitialSource = useRef<string | null>(null)
   const isLight = theme === "light"
 
   const exportMarkdown = useCallback(() => {
@@ -34,9 +34,9 @@ export function DocumentationWorkspace({ initialSource, onBack, theme = "dark" }
   }, [document.markdown, document.title])
 
   useEffect(() => {
-    if (!initialSource || hasGeneratedInitialSource.current) return
+    if (!initialSource || lastGeneratedInitialSource.current === initialSource) return
 
-    hasGeneratedInitialSource.current = true
+    lastGeneratedInitialSource.current = initialSource
     void generate(initialSource)
   }, [generate, initialSource])
 

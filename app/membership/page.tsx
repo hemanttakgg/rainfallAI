@@ -11,10 +11,10 @@ const modes = [
     color: "text-sky-400",
     bg: "bg-sky-500/[0.07] border-sky-500/20",
     pill: "bg-sky-500/10 text-sky-300 border-sky-500/20",
-    headline: "Turn messy context into clean documentation.",
+    headline: "Turn messy context into polished technical docs.",
     body:
-      "Paste a codebase, upload a spec, or describe a system — Rainfall writes the handover doc, README, or technical brief for you. Fast, structured, and ready to ship.",
-    features: ["Handover docs", "README generation", "API documentation", "Technical briefs"],
+      "Paste code, upload files, apply saved templates, and generate clean handovers, READMEs, API docs, specs, and implementation notes in a focused editor.",
+    features: ["Docs workspace", "Saved templates", "Markdown export", "API and handover docs"],
   },
   {
     icon: Network,
@@ -22,10 +22,10 @@ const modes = [
     color: "text-violet-400",
     bg: "bg-violet-500/[0.07] border-violet-500/20",
     pill: "bg-violet-500/10 text-violet-300 border-violet-500/20",
-    headline: "See your code, architecture, and systems as diagrams.",
+    headline: "Draw architecture and system flows from plain language.",
     body:
-      "Drop in any code, describe a system, or reference a repo — Rainfall renders it as a live diagram: flow charts, architecture maps, dependency graphs, ERDs, and more.",
-    features: ["Architecture diagrams", "Flow charts", "Dependency graphs", "ERD & data models"],
+      "Describe your backend, auth, queues, APIs, services, or database flow and Rainfall turns it into a readable architecture graph with clickable details.",
+    features: ["Architecture graphs", "Flow charts", "Dependency maps", "Clickable node inspector"],
   },
 ]
 
@@ -34,70 +34,71 @@ const plans = [
     name: "Free",
     price: "$0",
     period: "",
-    note: "For exploring both modes with lightweight inputs.",
+    note: "For trying Rainfall with chat, docs, and basic architecture visuals.",
     cta: "Start free",
     href: "/signup",
     highlighted: false,
     features: [
-      "Docs mode — manual paste input",
-      "Visualize mode — basic diagrams",
+      "50,000 AI tokens every 2 days",
+      "AI chat, docs, and visual mode",
+      "Basic architecture diagrams",
       "Markdown export",
-      "Starter templates",
+      "Up to 3 projects",
     ],
   },
   {
     name: "Pro",
-    price: "$29",
+    price: "₹2,900",
     period: "/mo",
-    note: "For operators, founders, and builders shipping serious work.",
+    note: "For builders using Rainfall as a daily technical workspace.",
     cta: "Go Pro",
     href: "/signup",
     highlighted: true,
     badge: "Most popular",
     features: [
-      "File uploads for docs & code",
-      "Longer generations in both modes",
-      "Premium handover formatting",
-      "Complex diagram rendering",
-      "Priority AI capacity",
+      "100,000 AI tokens every 2 days",
+      "File uploads for docs and code",
+      "Saved template uploads",
+      "Advanced export",
+      "Custom branding",
+      "Unlimited projects",
     ],
   },
   {
-  name: "Pro Yearly",
-  price: "$290",
-  period: "/yr",
-  note: "Everything in Pro with 2 months free when billed annually.",
-  cta: "Go Yearly",
-  href: "/signup",
-  highlighted: false,
-  badge: "Best value",
-  features: [
-    "Everything in Pro",
-    "File uploads for docs & code",
-    "Longer generations",
-    "Complex diagram rendering",
-    "Priority AI capacity",
-    "Save 17% vs monthly billing",
-  ],
-}
+    name: "Pro Yearly",
+    price: "₹29,000",
+    period: "/yr",
+    note: "The same Pro workspace with yearly billing.",
+    cta: "Go Yearly",
+    href: "/signup",
+    highlighted: false,
+    badge: "Best value",
+    features: [
+      "Everything in Pro",
+      "100,000 AI tokens every 2 days",
+      "Uploads, templates, exports, and branding",
+      "Unlimited projects",
+      "Save compared with monthly billing",
+    ],
+  },
 ]
 
 const faqs = [
   {
     q: "What's the difference between Docs mode and Visualize mode?",
-    a: "Docs mode produces written output — handovers, READMEs, technical briefs. Visualize mode produces diagrams — architecture maps, flow charts, ERDs, dependency graphs. Both run in the same workspace; you switch between them per session.",
+    a: "Docs mode produces written output like handovers, READMEs, specs, and API notes. Visualize mode produces diagrams like architecture maps, flow charts, ERDs, and dependency graphs. Chat stays available for normal questions too.",
   },
   {
     q: "Can I use Rainfall without a membership?",
-    a: "Yes. The free plan covers lightweight use of both modes with manual paste input and basic diagram exports.",
+    a: "Yes. Free includes AI chat, docs, visual mode, basic diagrams, up to 3 projects, and 50,000 AI tokens every 2 days.",
   },
   {
-    q: "Do Pro and Scale unlock both modes?",
-    a: "Yes. All paid plans apply to both Docs and Visualize — file uploads, longer outputs, and priority capacity work across both.",
+    q: "What does Pro unlock?",
+    a: "Pro raises the AI token limit to 100,000 every 2 days and unlocks file uploads, saved template uploads, advanced export, custom branding, and unlimited projects.",
   },
   {
     q: "Do teams get shared templates?",
-    a: "Yes. Scale is built around repeatable patterns: shared doc templates, diagram templates, and workspace controls.",
+    a: "Yes. Pro includes saved template uploads so repeated docs can follow your own structure instead of starting from scratch.",
   },
 ]
 
@@ -130,11 +131,11 @@ export default function MembershipPage() {
         <div className="relative mx-auto max-w-7xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-white/50">
             <Sparkles className="size-3 text-violet-400" />
-            One workspace. Two modes. Unlimited leverage.
+            Chat, docs, architecture maps, and saved templates.
           </span>
 
           <h1 className="mt-7 max-w-4xl text-[clamp(2.25rem,5vw,4rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-white">
-            Write the docs.{" "}
+            Chat through code.{" "}
             <span
               style={{
                 background: "linear-gradient(120deg, #818cf8 0%, #38bdf8 100%)",
@@ -142,14 +143,13 @@ export default function MembershipPage() {
                 WebkitTextFillColor: "transparent",
               }}
             >
-              Draw the architecture.
+              Ship the docs and diagrams.
             </span>
           </h1>
 
           <p className="mt-5 max-w-xl text-base leading-7 text-white/45 sm:text-lg">
-            Rainfall gives you a Docs mode for clean, AI-written documentation and a
-            Visualize mode for architecture diagrams, flow charts, and dependency maps —
-            both powered by the same context-aware workspace.
+            Rainfall brings AI chat, architecture graphs, polished documentation, file uploads,
+            and saved templates into one focused workspace for builders.
           </p>
 
           <div className="mt-10 flex flex-wrap items-center gap-3">
@@ -218,7 +218,7 @@ export default function MembershipPage() {
                 Membership unlocks the full workspace.
               </p>
               <p className="text-xs text-white/35">
-                File uploads, longer outputs, and complex diagrams — across both modes.
+                File uploads, saved templates, advanced exports, branding, and higher limits.
               </p>
             </div>
           </div>
@@ -239,7 +239,7 @@ export default function MembershipPage() {
               Simple, transparent pricing
             </h2>
             <p className="mt-2 text-sm text-white/35">
-              Every plan covers both modes. No seat minimums. Cancel any time.
+              Every plan covers chat, docs, and diagrams. Pro unlocks uploads, templates, exports, branding, and higher limits.
             </p>
           </div>
 
@@ -274,23 +274,25 @@ export default function MembershipPage() {
                 </div>
 
                 {plan.name === "Pro" ? (
-  <>
-    <UpgradeButton />
-    <PromoCodeForm />
-  </>
-) : (
-  <Link
-    href={plan.href}
-    className={`mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-95 ${
-      plan.highlighted
-        ? "bg-white text-[#040609] hover:bg-white/90"
-        : "border border-white/10 bg-white/[0.05] text-white hover:bg-white/[0.09]"
-    }`}
-  >
-    {plan.cta}
-    <ArrowRight className="size-4" />
-  </Link>
-)}
+                  <>
+                    <UpgradeButton />
+                    <PromoCodeForm />
+                  </>
+                ) : plan.name === "Pro Yearly" ? (
+                  <UpgradeButton interval="year" label={plan.cta} />
+                ) : (
+                  <Link
+                    href={plan.href}
+                    className={`mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold transition active:scale-95 ${
+                      plan.highlighted
+                        ? "bg-white text-[#040609] hover:bg-white/90"
+                        : "border border-white/10 bg-white/[0.05] text-white hover:bg-white/[0.09]"
+                    }`}
+                  >
+                    {plan.cta}
+                    <ArrowRight className="size-4" />
+                  </Link>
+                )}
 
                 <ul className="mt-7 space-y-3.5">
                   {plan.features.map((f) => (
@@ -383,11 +385,11 @@ export default function MembershipPage() {
         />
         <div className="relative mx-auto max-w-2xl text-center">
           <h2 className="text-4xl font-semibold tracking-[-0.03em] text-white sm:text-5xl">
-            Write better docs. Build clearer architecture.
+            Chat better. Map faster. Ship clearer docs.
           </h2>
           <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-white/40">
-            One workspace that handles both — from first context drop to shipped documentation
-            and live diagrams.
+            One workspace for AI chat, architecture graphs, uploaded context, saved templates,
+            and polished documentation.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link

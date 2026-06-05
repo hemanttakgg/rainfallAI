@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, Bot, Plus, Square, User, Workflow, X } from "lucide-react"
+import { ArrowUp, CloudRain, Plus, Square, User, Workflow, X } from "lucide-react"
 import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
 import { MessageContent } from "@/app/components/MessageContent"
 import { MentorMenu } from "@/app/components/workflow/MentorMenu"
@@ -63,7 +63,10 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     if (!scroller) return
 
     const latestMessage = messages[messages.length - 1]
-    const latestIsGraph = latestMessage?.role === "assistant" && Boolean(parseFlowJSON(latestMessage.content))
+    const latestIsGraph =
+      latestMessage?.role === "assistant" &&
+      latestMessage.responseMode === "visual" &&
+      Boolean(parseFlowJSON(latestMessage.content))
 
     if (latestIsGraph) {
       scroller.querySelector("[data-flow-message='true']")?.scrollIntoView({
@@ -141,7 +144,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
   }
 
   return (
-    <div style={{
+    <div className={isLight ? "rfi-shell rfi-light" : "rfi-shell rfi-dark"} style={{
       display: "flex", flexDirection: "column", height: "100%", maxHeight: "100%",
       background: palette.pageBg,
       fontFamily: "var(--font-poppins), 'SF Pro Text', -apple-system, system-ui, sans-serif",
@@ -251,7 +254,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
               border: msg.role === "user" ? `1px solid ${palette.border}` : "1px solid rgba(34,211,238,0.24)",
               color: msg.role === "user" ? (isLight ? "rgba(15,23,42,0.5)" : "rgba(255,255,255,0.5)") : "#67e8f9",
             }}>
-              {msg.role === "user" ? <User size={14} strokeWidth={1.8} /> : <Bot size={14} strokeWidth={1.8} />}
+              {msg.role === "user" ? <User size={14} strokeWidth={1.8} /> : <RainfallAvatar />}
             </div>
 
             {/* Bubble */}
@@ -265,34 +268,54 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     padding: msg.role === "user" ? "10px 14px" : 0,
   }}
   data-flow-message={
-    msg.role === "assistant" && Boolean(parseFlowJSON(msg.content))
+    msg.role === "assistant" && msg.responseMode === "visual" && Boolean(parseFlowJSON(msg.content))
       ? "true"
       : undefined
   }
 >
   {msg.isStreaming && !msg.content ? (
-    <div style={{ display: "flex", gap: 4, padding: "4px 0" }}>
-      {[0, 1, 2].map((j) => (
-        <div
-          key={j}
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: "50%",
-            background: "rgba(255,255,255,0.3)",
-            animation: `bounce 1.2s ease-in-out ${j * 0.15}s infinite`,
-          }}
-        />
-      ))}
+    <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "3px 0 4px" }}>
+      <div
+        aria-hidden
+        style={{
+          position: "relative",
+          width: 26,
+          height: 22,
+          color: "#67e8f9",
+        }}
+      >
+        <CloudRain size={22} strokeWidth={1.8} />
+        {[0, 1, 2].map((j) => (
+          <span
+            key={j}
+            style={{
+              position: "absolute",
+              left: 7 + j * 5,
+              top: 13,
+              width: 2,
+              height: 7,
+              borderRadius: 2,
+              background: j === 1 ? "#67e8f9" : "rgba(103,232,249,0.55)",
+              animation: `rainfallDrop 1s ease-in ${j * 0.14}s infinite`,
+            }}
+          />
+        ))}
+      </div>
+      <span style={{ fontSize: 13, color: isLight ? "rgba(15,23,42,0.54)" : "rgba(226,232,240,0.58)", fontWeight: 600 }}>
+        Raining...
+      </span>
       <style>{`
-        @keyframes bounce {
-          0%,80%,100% {
-            opacity:.3;
-            transform:translateY(0);
+        @keyframes rainfallDrop {
+          0% {
+            opacity: 0;
+            transform: translateY(-3px);
           }
-          40% {
-            opacity:1;
-            transform:translateY(-4px);
+          35% {
+            opacity: 1;
+          }
+          100% {
+            opacity: 0;
+            transform: translateY(8px);
           }
         }
       `}</style>
@@ -312,6 +335,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     <MessageContent
       content={msg.content}
       isStreaming={msg.isStreaming ?? false}
+      allowGraph={msg.responseMode === "visual"}
     />
   )}
 </div>
@@ -479,18 +503,29 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-codetext,.rfi-shiki code { display: block; min-width: max-content; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 12.5px; line-height: 1.72; color: #c8c8d4; }
         .rfi-shiki span { color: var(--shiki-dark); }
         .rfi-shiki .line { min-height: 1.72em; }
-        @media (prefers-color-scheme: light) {
-          .rfi-prose { color: rgba(15,23,42,0.78); }
-          .rfi-prose h1,.rfi-prose h2,.rfi-prose h3,.rfi-prose strong { color: #0f172a; }
-          .rfi-prose em { color: rgba(15,23,42,0.68); }
-          .rfi-blockquote { background: rgba(14,165,233,0.08); color: rgba(15,23,42,0.7); }
-          .rfi-codeblock { background: #f8fafc; border-color: rgba(15,23,42,0.12); box-shadow: none; }
-          .rfi-codehdr { background: rgba(15,23,42,0.035); border-bottom-color: rgba(15,23,42,0.08); }
-          .rfi-codelang,.rfi-copybtn { color: rgba(15,23,42,0.58); }
-          .rfi-copybtn { border-color: rgba(15,23,42,0.1); background: rgba(15,23,42,0.03); }
-          .rfi-codetext,.rfi-shiki code { color: #1e293b; }
-          .rfi-shiki span { color: var(--shiki-light); }
-        }
+        .rfi-light .rfi-prose { color: rgba(15,23,42,0.8); }
+        .rfi-light .rfi-prose h1,
+        .rfi-light .rfi-prose h2,
+        .rfi-light .rfi-prose h3,
+        .rfi-light .rfi-prose strong { color: #0f172a; }
+        .rfi-light .rfi-prose em { color: rgba(15,23,42,0.68); }
+        .rfi-light .rfi-prose a { color: #0369a1; border-bottom-color: rgba(3,105,161,0.28); }
+        .rfi-light .rfi-prose a:hover { color: #075985; border-bottom-color: rgba(7,89,133,0.62); }
+        .rfi-light .rfi-blockquote { background: rgba(14,165,233,0.08); color: rgba(15,23,42,0.74); }
+        .rfi-light .rfi-icode { background: rgba(14,165,233,0.1); border-color: rgba(14,165,233,0.2); color: #075985; }
+        .rfi-light .rfi-tablewrap { border-color: rgba(15,23,42,0.12); }
+        .rfi-light .rfi-prose th,
+        .rfi-light .rfi-prose td { border-bottom-color: rgba(15,23,42,0.1); border-right-color: rgba(15,23,42,0.1); color: rgba(15,23,42,0.78); }
+        .rfi-light .rfi-prose th { background: rgba(15,23,42,0.045); color: #0f172a; }
+        .rfi-light .rfi-codeblock { background: #f8fafc; border-color: rgba(15,23,42,0.12); box-shadow: none; }
+        .rfi-light .rfi-codehdr { background: rgba(15,23,42,0.035); border-bottom-color: rgba(15,23,42,0.08); }
+        .rfi-light .rfi-codelang,
+        .rfi-light .rfi-copybtn { color: rgba(15,23,42,0.58); }
+        .rfi-light .rfi-copybtn { border-color: rgba(15,23,42,0.1); background: rgba(15,23,42,0.03); }
+        .rfi-light .rfi-copybtn:hover { color: #0f172a; border-color: rgba(3,105,161,0.28); background: rgba(14,165,233,0.08); }
+        .rfi-light .rfi-codetext,
+        .rfi-light .rfi-shiki code { color: #1e293b; }
+        .rfi-light .rfi-shiki span { color: var(--shiki-light); }
 
         /* React Flow overrides */
         .react-flow__node { cursor: grab; }
@@ -498,6 +533,37 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .react-flow__handle { opacity: 0; transition: opacity 0.2s; }
         .react-flow__node:hover .react-flow__handle { opacity: 1; }
       `}</style>
+    </div>
+  )
+}
+
+function RainfallAvatar() {
+  return (
+    <div
+      aria-label="Rainfall"
+      style={{
+        position: "relative",
+        width: 18,
+        height: 18,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <CloudRain size={16} strokeWidth={1.9} />
+      <span
+        aria-hidden
+        style={{
+          position: "absolute",
+          right: 1,
+          bottom: 0,
+          width: 4,
+          height: 4,
+          borderRadius: "50%",
+          background: "#34d399",
+          boxShadow: "0 0 8px rgba(52,211,153,0.75)",
+        }}
+      />
     </div>
   )
 }

@@ -9,11 +9,12 @@ import { cleanMarkdown } from "@/lib/clean-markdown"
 interface Props {
   content: string
   isStreaming: boolean
+  allowGraph?: boolean
 }
 
-function MessageContentComponent({ content, isStreaming }: Props) {
+function MessageContentComponent({ content, isStreaming, allowGraph = false }: Props) {
   const displayContent = useMemo(() => cleanMarkdown(content), [content])
-  const { flowData, prefixText, hasFlowMarker } = useWorkflowParser(displayContent)
+  const { flowData, prefixText, hasFlowMarker } = useWorkflowParser(allowGraph ? displayContent : "")
 
   // Show skeleton while streaming a graph
   if (isStreaming && hasFlowMarker) {
@@ -68,7 +69,7 @@ function DiagramSkeleton() {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(165,180,252,0.15)", borderTopColor: "#a5b4fc", animation: "skelSpin 0.8s linear infinite" }} />
-        <span style={{ fontSize: 12, color: "rgba(165,180,252,0.45)", fontFamily: "system-ui" }}>Building graph layout…</span>
+        <span style={{ fontSize: 12, color: "rgba(165,180,252,0.45)", fontFamily: "system-ui" }}>Rainfall is mapping the flow...</span>
       </div>
       <style>{`
         @keyframes skelPulse { 0%,100%{opacity:.4} 50%{opacity:.85} }

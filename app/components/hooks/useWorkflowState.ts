@@ -50,7 +50,8 @@ export function useWorkflowState() {
     setMessages((m) => [...m, { role: "user", content: displayContent }])
     setLoading(true)
     fullTextRef.current = ""
-    setMessages((m) => [...m, { role: "assistant", content: "", isStreaming: true }])
+    setMessages((m) => [...m, { role: "assistant", content: "", isStreaming: true, responseMode: visualMode ? "visual" : "chat" }])
+    setActiveTool(null)
 
     try {
       const res = await fetch("/api/chat", {

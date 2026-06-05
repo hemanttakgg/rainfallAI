@@ -44,7 +44,7 @@ export function useDocumentStream() {
     const title = buildTitle(kind, sourceForAnalysis)
 
     setDocument((current) => ({ ...current, title, source: sourceForAnalysis, kind }))
-    setGeneration({ isStreaming: true, progress: 8, activeSection: "Generating with OpenAI" })
+    setGeneration({ isStreaming: true, progress: 8, activeSection: "Rainfall is gathering context" })
 
     try {
       const response = await fetch("/api/docs", {
@@ -122,7 +122,7 @@ export function useDocumentStream() {
         })
       }
 
-      const finalMarkdown = streamedRef.current || "# Documentation\n\nOpenAI returned an empty response."
+      const finalMarkdown = streamedRef.current || "# Documentation\n\nRainfall returned an empty response."
       setDocument((current) => ({
         ...current,
         markdown: finalMarkdown,

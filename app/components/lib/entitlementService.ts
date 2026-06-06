@@ -46,7 +46,8 @@ const DEFAULT_PLANS = [
       advanced_export: { enabled: false, limit: 0, resetEveryDays: null, unit: "export", metadata: {} },
       custom_branding: { enabled: false, limit: 0, resetEveryDays: null, unit: "branding", metadata: {} },
       unlimited_projects: { enabled: false, limit: 3, resetEveryDays: null, unit: "project", metadata: {} },
-      token_quota: { enabled: true, limit: 50000, resetEveryDays: 2, unit: "token", metadata: {} },
+      zoho_crm: { enabled: false, limit: 0, resetEveryDays: null, unit: "custom", metadata: {} },
+      token_quota: { enabled: true, limit: 100000, resetEveryDays: 2, unit: "token", metadata: {} },
     },
     prices: [{ interval: "free", amount: 0, currency: "INR", active: true }],
     metadata: {},
@@ -64,7 +65,8 @@ const DEFAULT_PLANS = [
       advanced_export: { enabled: true, limit: null, resetEveryDays: null, unit: "export", metadata: {} },
       custom_branding: { enabled: true, limit: null, resetEveryDays: null, unit: "branding", metadata: {} },
       unlimited_projects: { enabled: true, limit: null, resetEveryDays: null, unit: "project", metadata: {} },
-      token_quota: { enabled: true, limit: 100000, resetEveryDays: 2, unit: "token", metadata: {} },
+      zoho_crm: { enabled: true, limit: null, resetEveryDays: null, unit: "custom", metadata: {} },
+      token_quota: { enabled: true, limit: 1000000, resetEveryDays: 2, unit: "token", metadata: {} },
     },
     prices: [
       { interval: "month", amount: 290000, currency: "INR", active: true },
@@ -80,7 +82,21 @@ export async function ensureDefaultPlans() {
   for (const plan of DEFAULT_PLANS) {
     await Plan.updateOne(
       { code: plan.code, version: plan.version },
-      { $setOnInsert: plan },
+      {
+        $set: {
+          name: plan.name,
+          description: plan.description,
+          isDefault: plan.isDefault,
+          isActive: plan.isActive,
+          entitlements: plan.entitlements,
+          prices: plan.prices,
+          metadata: plan.metadata,
+        },
+        $setOnInsert: {
+          code: plan.code,
+          version: plan.version,
+        },
+      },
       { upsert: true, runValidators: true }
     );
   }

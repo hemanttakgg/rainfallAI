@@ -68,7 +68,7 @@ const PaymentSchema = new Schema<IPaymentDocument, IPaymentModel>(
     planId: { type: Schema.Types.ObjectId, ref: "Plan", default: null, index: true },
     provider: { type: String, enum: ["razorpay", "promo"], default: "razorpay" },
     razorpayOrderId: { type: String, required: true, unique: true, trim: true },
-    razorpayPaymentId: { type: String, default: null, trim: true },
+    razorpayPaymentId: { type: String, trim: true },
     razorpaySignatureVerified: { type: Boolean, default: false },
     amount: { type: Number, required: true, min: 0 },
     currency: {
@@ -101,7 +101,13 @@ const PaymentSchema = new Schema<IPaymentDocument, IPaymentModel>(
   { timestamps: true }
 );
 
-PaymentSchema.index({ razorpayPaymentId: 1 }, { unique: true, sparse: true });
+PaymentSchema.index(
+  { razorpayPaymentId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { razorpayPaymentId: { $type: "string" } },
+  }
+);
 PaymentSchema.index({ subscriptionId: 1, createdAt: -1 });
 PaymentSchema.index({ userId: 1, createdAt: -1 });
 PaymentSchema.index({ status: 1, createdAt: -1 });
@@ -109,5 +115,45 @@ PaymentSchema.index({ status: 1, createdAt: -1 });
 const Payment: IPaymentModel =
   (mongoose.models.Payment as IPaymentModel) ||
   mongoose.model<IPaymentDocument, IPaymentModel>("Payment", PaymentSchema);
+
+export async function ensurePaymentIndexes() {
+  const indexes = await Payment.collection.indexes();
+  const legacyPaymentIdIndex = indexes.find(
+    (index) => index.name === "razorpayPaymentId_1" && !index.partialFilterExpression
+  );
+
+  if (legacyPaymentIdIndex) {
+    await Payment.collection.dropIndex("razorpayPaymentId_1").catch((error: unknown) => {
+      if (!isIgnorableIndexError(error)) throw error;
+    });
+  }
+
+  await Payment.collection
+    .createIndex(
+      { razorpayPaymentId: 1 },
+      {
+        unique: true,
+        name: "razorpayPaymentId_1",
+        partialFilterExpression: { razorpayPaymentId: { $type: "string" } },
+      }
+    )
+    .catch((error: unknown) => {
+      if (!isIgnorableIndexError(error)) throw error;
+    });
+}
+
+function isIgnorableIndexError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+
+  const codeName = "codeName" in error ? String(error.codeName) : "";
+  const message = "message" in error ? String(error.message) : "";
+
+  return (
+    codeName === "IndexNotFound" ||
+    codeName === "IndexOptionsConflict" ||
+    message.includes("index not found") ||
+    message.includes("already exists")
+  );
+}
 
 export default Payment;

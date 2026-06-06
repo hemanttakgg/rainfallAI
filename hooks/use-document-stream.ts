@@ -159,6 +159,22 @@ export function useDocumentStream() {
     setDocument((current) => ({ ...current, markdown }))
   }, [])
 
+  const loadMarkdown = useCallback((markdown: string, source = "") => {
+    setDocument({
+      id: "doc-current",
+      title: buildTitle("general", source || markdown),
+      source,
+      kind: "general",
+      markdown,
+      sections: extractSections(markdown, false),
+    })
+    setGeneration({
+      isStreaming: false,
+      progress: 100,
+      activeSection: "Ready",
+    })
+  }, [])
+
   const dismissQuotaNotice = useCallback(() => {
     setQuotaNotice((current) => ({ ...current, open: false }))
   }, [])
@@ -169,6 +185,7 @@ export function useDocumentStream() {
     quotaNotice,
     dismissQuotaNotice,
     generate,
+    loadMarkdown,
     stop,
     updateMarkdown,
   }

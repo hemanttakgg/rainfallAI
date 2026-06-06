@@ -11,8 +11,21 @@ type RazorpayCheckoutResponse = {
   razorpay_signature: string;
 };
 
+type RazorpayFailureResponse = {
+  error?: {
+    code?: string;
+    description?: string;
+    reason?: string;
+    metadata?: {
+      order_id?: string;
+      payment_id?: string;
+    };
+  };
+};
+
 type RazorpayConstructor = new (options: Record<string, unknown>) => {
   open: () => void;
+  on: (event: "payment.failed", callback: (response: RazorpayFailureResponse) => void) => void;
 };
 
 declare global {
@@ -70,6 +83,27 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
         throw new Error("Payment order was not created");
       }
 
+      async function recordPaymentAttempt(input: {
+        status: "failed" | "expired";
+        reason: string;
+        razorpayPaymentId?: string;
+        gatewayPayload?: Record<string, unknown>;
+      }) {
+        await fetch("/api/payment-attempt", {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            razorpayOrderId: order.id,
+            razorpayPaymentId: input.razorpayPaymentId,
+            status: input.status,
+            reason: input.reason,
+            gatewayPayload: input.gatewayPayload ?? {},
+          }),
+        }).catch(() => null);
+      }
+
       const options = {
         key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
         amount: order.amount,
@@ -101,11 +135,30 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
           }
         },
         modal: {
-          ondismiss: () => setPending(false),
+          ondismiss: async () => {
+            await recordPaymentAttempt({
+              status: "expired",
+              reason: "Checkout was closed before payment completion.",
+            });
+            toast.info("Checkout closed. No payment was completed.");
+            setPending(false);
+          },
         },
       };
 
       const paymentObject = new window.Razorpay(options);
+      paymentObject.on("payment.failed", async (response: RazorpayFailureResponse) => {
+        const description = response.error?.description || response.error?.reason || "Payment failed. Please try again.";
+
+        await recordPaymentAttempt({
+          status: "failed",
+          reason: description,
+          razorpayPaymentId: response.error?.metadata?.payment_id,
+          gatewayPayload: response as Record<string, unknown>,
+        });
+        toast.error(description);
+        setPending(false);
+      });
 
       paymentObject.open();
     } catch (error) {

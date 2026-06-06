@@ -10,18 +10,20 @@ import {
   Settings,
   Sparkles,
   PanelLeft,
-  Moon,
-  Sun,
+  PlugZap,
 } from "lucide-react"
 import RequirementInput from "./RequirementInput"
 import { DocumentationWorkspace } from "@/workspace/DocumentationWorkspace"
 import { TemplatesPanel } from "@/workspace/TemplatesPanel"
+import { ConnectAppsPanel } from "@/workspace/ConnectAppsPanel"
+import { SettingsPanel } from "@/workspace/SettingsPanel"
 import { useEntitlements } from "@/hooks/use-entitlements"
 
 const navItems = [
   { id: "chat", label: "Dashboard", icon: LayoutDashboard },
   { id: "docs", label: "Generate Docs", icon: FilePlus2 },
   { id: "templates", label: "Templates", icon: FileText },
+  { id: "connect-apps", label: "Connect Apps", icon: PlugZap },
   { id: "settings", label: "Settings", icon: Settings },
 ] as const
 
@@ -30,6 +32,8 @@ type WorkspaceTheme = "dark" | "light"
 
 const Sidebar = () => {
   const [documentationSource, setDocumentationSource] = useState<string | null>(null)
+  const [documentationMarkdown, setDocumentationMarkdown] = useState<string | null>(null)
+  const [manualDocumentationGeneration, setManualDocumentationGeneration] = useState(false)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
   const [workspaceTheme, setWorkspaceTheme] = useState<WorkspaceTheme>(() => {
     if (typeof window === "undefined") return "dark"
@@ -41,13 +45,22 @@ const Sidebar = () => {
   const showUpgrade = Boolean(snapshot && !loading && !error && !isPro)
   const isLight = workspaceTheme === "light"
 
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get("view") !== "connect-apps") return
+
+    window.setTimeout(() => setActiveView("connect-apps"), 0)
+  }, [])
+
   function updateWorkspaceTheme(theme: WorkspaceTheme) {
     setWorkspaceTheme(theme)
     window.localStorage.setItem("rainfall-workspace-theme", theme)
   }
 
-  function openDocs(source?: string) {
+  function openDocs(source?: string, markdown?: string, manualGenerationMode = false) {
     setDocumentationSource(source || null)
+    setDocumentationMarkdown(markdown || null)
+    setManualDocumentationGeneration(manualGenerationMode)
     setActiveView("docs")
   }
 
@@ -143,12 +156,12 @@ const Sidebar = () => {
             }`}
           >
             <p className={`text-xs font-semibold ${isLight ? "text-amber-950" : "text-amber-100"}`}>
-              {isPro ? "Pro early access" : "Rainfall beta"}
+              {isPro ? "Pro workspace" : "Rainfall workspace"}
             </p>
             <p className={`mt-1 text-xs leading-5 ${isLight ? "text-amber-900/65" : "text-amber-50/55"}`}>
               {isPro
-                ? "Thanks for joining early. Pro features are active while we keep polishing the workspace."
-                : "Rainfall is in early access. Some workspace features are still being improved."}
+                ? "Pro features are active, including higher limits and connected-app workflows."
+                : "Free includes chat, docs, visualizations, and a starter token allowance."}
             </p>
           </div>
 
@@ -191,6 +204,8 @@ const Sidebar = () => {
           <div className={activeView === "docs" ? "h-full" : "hidden h-full"}>
             <DocumentationWorkspace
               initialSource={documentationSource || undefined}
+              initialMarkdown={documentationMarkdown || undefined}
+              manualGenerationMode={manualDocumentationGeneration}
               onBack={() => setActiveView("chat")}
               theme={workspaceTheme}
             />
@@ -198,68 +213,36 @@ const Sidebar = () => {
           <div className={activeView === "templates" ? "h-full" : "hidden h-full"}>
             <TemplatesPanel theme={workspaceTheme} />
           </div>
+          <div className={activeView === "connect-apps" ? "h-full" : "hidden h-full"}>
+            <ConnectAppsPanel theme={workspaceTheme} onOpenDocs={openDocs} />
+          </div>
           <div className={activeView === "settings" ? "h-full" : "hidden h-full"}>
-            <div className={`flex h-full items-center justify-center p-6 ${
-              isLight ? "bg-[#f4f8fb]" : "bg-[#080a10]"
-            }`}>
-              <div className={`w-full max-w-2xl rounded-lg border p-6 ${
-                isLight ? "border-slate-200 bg-white shadow-sm" : "border-white/10 bg-white/[0.03]"
-              }`}>
-                <div className="flex items-start gap-3">
-                  <Settings className={`mt-0.5 size-5 ${isLight ? "text-cyan-700" : "text-cyan-200"}`} />
-                  <div>
-                    <h2 className={`text-base font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Workspace Settings</h2>
-                    <p className={`mt-1 text-sm ${isLight ? "text-slate-500" : "text-white/45"}`}>
-                      Change how the dashboard looks while keeping your work and Pro access unchanged.
-                    </p>
-                  </div>
-                </div>
-
-                <div className={`mt-6 rounded-lg border p-4 ${
-                  isLight ? "border-slate-200 bg-slate-50" : "border-white/10 bg-black/20"
-                }`}>
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className={`text-sm font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Appearance</p>
-                      <p className={`mt-1 text-xs leading-5 ${isLight ? "text-slate-500" : "text-white/45"}`}>
-                        Switch between the focused dark workspace and a brighter light workspace.
-                      </p>
-                    </div>
-
-                    <div className={`grid grid-cols-2 rounded-lg border p-1 ${
-                      isLight ? "border-slate-200 bg-white" : "border-white/10 bg-white/[0.04]"
-                    }`}>
-                      <button
-                        type="button"
-                        onClick={() => updateWorkspaceTheme("dark")}
-                        className={`inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition ${
-                          !isLight
-                            ? "bg-cyan-300/15 text-cyan-100"
-                            : "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
-                        }`}
-                      >
-                        <Moon className="size-4" />
-                        Dark
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => updateWorkspaceTheme("light")}
-                        className={`inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition ${
-                          isLight
-                            ? "bg-cyan-50 text-cyan-900"
-                            : "text-white/50 hover:bg-white/[0.06] hover:text-white"
-                        }`}
-                      >
-                        <Sun className="size-4" />
-                        Light
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <SettingsPanel theme={workspaceTheme} onThemeChange={updateWorkspaceTheme} />
           </div>
         </div>
+        <nav className={`grid shrink-0 grid-cols-5 gap-1 border-t p-1.5 md:hidden ${
+          isLight ? "border-slate-200 bg-white/95" : "border-white/10 bg-[#0B0E14]/95"
+        }`}>
+          {navItems.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveView(id)}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-[10px] font-medium transition ${
+                activeView === id
+                  ? isLight
+                    ? "bg-cyan-50 text-cyan-900"
+                    : "bg-cyan-300/12 text-cyan-100"
+                  : isLight
+                    ? "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
+                    : "text-white/45 hover:bg-white/[0.06] hover:text-white"
+              }`}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="w-full truncate">{label}</span>
+            </button>
+          ))}
+        </nav>
       </main>
 
     </div>

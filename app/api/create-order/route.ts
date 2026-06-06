@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 
 import { connectDB } from "@/app/components/lib/mongodb";
 import { ensureDefaultPlans, getOrCreateUserByClerkId } from "@/app/components/lib/entitlementService";
-import Payment from "@/app/models/Payment";
+import Payment, { ensurePaymentIndexes } from "@/app/models/Payment";
 import Plan from "@/app/models/Plan";
 
 const razorpay = new Razorpay({
@@ -23,6 +23,7 @@ export async function POST(req: Request) {
 
   await connectDB();
   await ensureDefaultPlans();
+  await ensurePaymentIndexes();
 
   const body = (await req.json().catch(() => ({}))) as { interval?: unknown };
   const billingInterval: CheckoutInterval = body.interval === "year" ? "year" : "month";

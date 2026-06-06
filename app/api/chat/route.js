@@ -4,8 +4,10 @@ import {
   consumeAiTokens,
   getAccessSnapshot,
   getAiTokenQuota,
+  getOrCreateUserByClerkId,
   recordAiTokenUsage,
 } from "@/app/components/lib/entitlementService"
+import { buildZohoCrmChatContext } from "@/app/components/lib/zoho/zohoCrmChatContext"
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
 
 const openai = new OpenAI({
@@ -21,8 +23,8 @@ const openai = new OpenAI({
 
 function getChatModels(isPro) {
   if (isPro) {
-    // return ["gpt-4.1-mini"]
-    return ["openai/gpt-oss-120b:free"]
+    return ["gpt-4.1-mini"]
+    // return ["openai/gpt-oss-120b:free"]
   }
   return ["nvidia/nemotron-3-super-120b-a12b:free"]
 }
@@ -105,8 +107,12 @@ If the user says:
 * "improve it"
 * "I don't like that"
 * "update the previous version"
+* "continue"
+* "go on"
+* "finish the rest"
 
 Use the latest code version from the conversation as the source of truth.
+If the previous assistant response was cut off or ended with a continuation hint, continue directly from the last incomplete point without restarting the whole answer.
 
 Code Change Explanations:
 When the user asks:
@@ -324,8 +330,28 @@ export async function POST(req) {
 
     const systemPrompt = visualMode ? FLOW_SYSTEM_PROMPT : SYSTEM_PROMPT
     const maxTokens = visualMode ? 6500 : 8000
+    const latestUserMessage = [...recentMessages].reverse().find((message) => message?.role === "user")?.content || ""
+    const user = visualMode ? null : await getOrCreateUserByClerkId(userId)
+    const zohoCrmContext = user
+      ? await buildZohoCrmChatContext(user._id, latestUserMessage).catch((error) => {
+          console.error("Zoho CRM chat context error:", error)
+          return null
+        })
+      : null
+    const messagesForModel = [
+      { role: "system", content: systemPrompt },
+      ...(zohoCrmContext
+        ? [
+            {
+              role: "system",
+              content: zohoCrmContext,
+            },
+          ]
+        : []),
+      ...recentMessages,
+    ]
 
-    const sourceText = JSON.stringify(recentMessages)
+    const sourceText = JSON.stringify(messagesForModel)
     const estimatedTokens = estimateTokensFromText(sourceText, maxTokens)
     const quota = isPro
       ? await getAiTokenQuota(userId)
@@ -353,10 +379,7 @@ export async function POST(req) {
         stream_options: { include_usage: true },
         temperature: visualMode ? 0.12 : 0.7,
         max_tokens: maxTokens,
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...recentMessages,
-        ],
+        messages: messagesForModel,
       },
       models
     )
@@ -366,6 +389,7 @@ export async function POST(req) {
     const stream = new ReadableStream({
       async start(controller) {
         let providerUsage
+        let hitOutputLimit = false
 
         try {
           for await (const chunk of completion) {
@@ -373,11 +397,23 @@ export async function POST(req) {
               providerUsage = chunk.usage
             }
 
+            if (chunk.choices?.some((choice) => choice.finish_reason === "length")) {
+              hitOutputLimit = true
+            }
+
             const text = chunk.choices?.[0]?.delta?.content || ""
             if (text) {
               // console.log("Streaming chunk:", text)
               controller.enqueue(encoder.encode(text))
             }
+          }
+
+          if (hitOutputLimit) {
+            controller.enqueue(
+              encoder.encode(
+                "\n\n_This response reached the output limit. Send \"continue\" and Rainfall will keep going from here._"
+              )
+            )
           }
 
           if (isPro) {

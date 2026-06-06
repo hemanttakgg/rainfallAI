@@ -13,14 +13,17 @@ import { WorkspaceToolbar } from "@/workspace/WorkspaceToolbar"
 
 type DocumentationWorkspaceProps = {
   initialSource?: string
+  initialMarkdown?: string
+  manualGenerationMode?: boolean
   onBack?: () => void
   theme?: "dark" | "light"
 }
 
-export function DocumentationWorkspace({ initialSource, onBack, theme = "dark" }: DocumentationWorkspaceProps) {
-  const [aiPanelOpen, setAiPanelOpen] = useState(!initialSource)
-  const { document, generation, quotaNotice, dismissQuotaNotice, generate, stop, updateMarkdown } = useDocumentStream()
+export function DocumentationWorkspace({ initialSource, initialMarkdown, manualGenerationMode = false, onBack, theme = "dark" }: DocumentationWorkspaceProps) {
+  const [aiPanelOpen, setAiPanelOpen] = useState(manualGenerationMode || (!initialSource && !initialMarkdown))
+  const { document, generation, quotaNotice, dismissQuotaNotice, generate, loadMarkdown, stop, updateMarkdown } = useDocumentStream()
   const lastGeneratedInitialSource = useRef<string | null>(null)
+  const lastLoadedInitialMarkdown = useRef<string | null>(null)
   const isLight = theme === "light"
 
   const exportMarkdown = useCallback(() => {
@@ -34,11 +37,20 @@ export function DocumentationWorkspace({ initialSource, onBack, theme = "dark" }
   }, [document.markdown, document.title])
 
   useEffect(() => {
+    if (!initialMarkdown || lastLoadedInitialMarkdown.current === initialMarkdown) return
+
+    lastLoadedInitialMarkdown.current = initialMarkdown
+    loadMarkdown(initialMarkdown, initialSource)
+  }, [initialMarkdown, initialSource, loadMarkdown])
+
+  useEffect(() => {
+    if (initialMarkdown) return
+    if (manualGenerationMode) return
     if (!initialSource || lastGeneratedInitialSource.current === initialSource) return
 
     lastGeneratedInitialSource.current = initialSource
     void generate(initialSource)
-  }, [generate, initialSource])
+  }, [generate, initialMarkdown, initialSource, manualGenerationMode])
 
   return (
     <main className={`relative flex h-[calc(100vh-4rem)] overflow-hidden ${
@@ -78,9 +90,11 @@ export function DocumentationWorkspace({ initialSource, onBack, theme = "dark" }
       </div>
 
       <AIPanel
-        key={initialSource || "default-doc-source"}
+        key={initialMarkdown ? "generated-crm-doc" : initialSource || "default-doc-source"}
         open={aiPanelOpen}
-        initialSource={initialSource}
+        initialSource={initialMarkdown ? "" : initialSource}
+        generatedDocumentMode={Boolean(initialMarkdown)}
+        largeSourceMode={manualGenerationMode}
         generation={generation}
         onGenerate={generate}
         theme={theme}

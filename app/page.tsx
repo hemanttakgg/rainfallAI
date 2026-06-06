@@ -8,6 +8,7 @@ import {
   FileText,
   LayoutTemplate,
   Network,
+  PlugZap,
   ShieldCheck,
   Users,
 } from "lucide-react"
@@ -25,6 +26,16 @@ const modes = [
     features: ["Docs workspace", "Saved templates", "Markdown export", "API and handover docs"],
   },
   {
+    icon: PlugZap,
+    label: "Connect apps",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/[0.07] border-emerald-500/20",
+    pill: "bg-emerald-500/10 text-emerald-300 border-emerald-500/20",
+    headline: "Connect business apps and document how the system works.",
+    body: "Pro users can connect supported apps like Zoho CRM, scan metadata, chat with the source, and turn live configuration into clear documentation.",
+    features: ["Pro integrations", "Read-only OAuth", "Metadata scans", "AI documentation source"],
+  },
+  {
     icon: Network,
     label: "Visualize mode",
     color: "text-violet-400",
@@ -40,7 +51,7 @@ const capabilities = [
   {
     icon: Bot,
     title: "Chat with Rainfall",
-    body: "Ask engineering questions, paste code, debug flows, or reason through architecture without switching tools.",
+    body: "Ask engineering or app-context questions, paste code, debug flows, and reason through architecture without switching tools.",
   },
   {
     icon: Network,
@@ -50,7 +61,12 @@ const capabilities = [
   {
     icon: FileText,
     title: "Generate polished docs",
-    body: "Create handovers, READMEs, implementation plans, API notes, and technical briefs in a dedicated docs workspace.",
+    body: "Create handovers, READMEs, system audits, implementation plans, API notes, and technical briefs in a dedicated docs workspace.",
+  },
+  {
+    icon: PlugZap,
+    title: "Document connected apps",
+    body: "Turn app metadata, API names, fields, layouts, automation, and relationships into source-aware documentation. Zoho CRM is the first supported CRM integration.",
   },
   {
     icon: LayoutTemplate,
@@ -74,11 +90,12 @@ const plans = [
       "AI chat, docs, and visual mode",
       "Basic architecture diagrams",
       "Markdown export",
+      "Integration preview only",
     ],
   },
   {
     name: "Pro",
-    price: "₹2,900",
+    price: "INR 2,900",
     period: "/mo",
     note: "For builders using Rainfall as a daily technical workspace.",
     cta: "Go Pro",
@@ -90,13 +107,13 @@ const plans = [
       "Higher limits than free",
       "File uploads for docs and code",
       "Saved template uploads",
-      "Advanced export",
+      "Connected app scans",
       "Expanded Memory",
     ],
   },
   {
     name: "Pro Yearly",
-    price: "₹29,000",
+    price: "INR 29,000",
     period: "/yr",
     note: "The same Pro workspace with yearly billing.",
     cta: "Go Yearly",
@@ -106,7 +123,8 @@ const plans = [
     features: [
       "Everything in Pro monthly",
       "Advanced models",
-      "Uploads, templates, exports",
+      "Uploads, templates, and connected app scans",
+      "Connected app documentation workflow",
       "File uploads for docs",
       "Save compared with monthly billing",
     ],
@@ -120,11 +138,15 @@ const faqs = [
   },
   {
     q: "Can I use Rainfall without a membership?",
-    a: "Yes. Free includes AI chat, docs, visual mode, basic diagrams, up to 3 projects, and 50,000 AI tokens every 2 days.",
+    a: "Yes. Free includes AI chat, docs, visual mode, basic diagrams, up to 3 projects, and a lower generation limit. App integrations such as Zoho CRM are available on Pro and Pro Yearly.",
   },
   {
     q: "What does Pro unlock?",
-    a: "Pro raises the AI token limit to 100,000 every 2 days and unlocks file uploads, saved template uploads, advanced export, custom branding, and unlimited projects.",
+    a: "Pro raises your generation limit and unlocks app integrations, file uploads, saved template uploads, and full CRM documentation workflows.",
+  },
+  {
+    q: "What integrations does Rainfall support?",
+    a: "Rainfall is built around a connected-app workflow. Zoho CRM is the first supported CRM integration, using read-only OAuth to prepare documentation from metadata such as modules, fields, layouts, related lists, workflows, custom function references, webhooks, and relationships.",
   },
   {
     q: "Do teams get shared templates?",
@@ -132,7 +154,7 @@ const faqs = [
   },
 ]
 
-export default function MembershipPage() {
+export default function HomePage() {
   return (
     <main className="bg-[#040609] text-white antialiased">
 
@@ -148,32 +170,32 @@ export default function MembershipPage() {
           <div className="max-w-[42rem]">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-white/50">
               <BrainCircuit className="size-3 text-violet-400" />
-              Chat, docs, architecture maps, and saved templates.
+              Connect apps, chat with context, generate docs, and map systems.
             </span>
 
             <h1 className="mt-7 text-[clamp(2.5rem,5.5vw,4.25rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-white">
-              Chat through code.{" "}
+              Connect your apps.{" "}
               <br className="hidden sm:block" />
               <span style={{ background: "linear-gradient(125deg, #818cf8 0%, #38bdf8 100%)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
-                Ship the docs and diagrams.
+                Document and visualize the system behind it.
               </span>
             </h1>
 
             <p className="mt-5 max-w-lg text-base leading-7 text-white/48 sm:text-lg">
-              Rainfall is an AI workspace for builders: chat with your code, draw architecture, generate polished documentation, upload files, and save templates for repeatable project docs.
+              Rainfall is an visualization and AI Documentation workspace for builders and operations teams. Connect supported apps like Zoho CRM, scan metadata, chat with the source, generate polished docs, and turn complex systems into architecture maps your team can understand.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link href="/signup" className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#040609] transition hover:bg-white/90 active:scale-95">
                 Get started free <ArrowRight className="size-4" />
               </Link>
-              <Link href="/membership" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-6 text-sm font-medium text-white/60 transition hover:bg-white/[0.07] hover:text-white">
+              <Link href="/membership#plans" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-6 text-sm font-medium text-white/60 transition hover:bg-white/[0.07] hover:text-white">
                 View plans
               </Link>
             </div>
 
             <div className="mt-10 flex flex-wrap gap-x-6 gap-y-2">
-              {["AI chatbot for code", "Architecture visualization", "Docs workspace", "Saved templates"].map((item) => (
+              {["Connected apps for Pro", "AI chatbot with source context", "Docs workspace", "Architecture visualization"].map((item) => (
                 <div key={item} className="flex items-center gap-2 text-xs text-white/35">
                   <CheckCircle2 className="size-3.5 text-emerald-400/70" />
                   {item}
@@ -184,12 +206,12 @@ export default function MembershipPage() {
         </div>
       </section>
 
-      {/* ② WHAT'S INSIDE — two modes */}
+      {/* PRODUCT */}
       <section className="border-b border-white/[0.06] px-5 py-20 sm:px-10">
         <div className="mx-auto max-w-7xl">
-          <div className="mb-3 text-xs font-medium uppercase tracking-widest text-white/22">What&apos;s inside</div>
-          <h2 className="mb-10 max-w-xl text-3xl font-semibold tracking-tight text-white">Everything technical work needs in one workspace.</h2>
-          <div className="grid gap-5 md:grid-cols-2">
+          <div className="mb-3 text-xs font-medium uppercase tracking-widest text-white/22">Product</div>
+          <h2 className="mb-10 max-w-2xl text-3xl font-semibold tracking-tight text-white">One workspace for connected-app documentation, engineering docs, and system understanding.</h2>
+          <div className="grid gap-5 lg:grid-cols-3">
             {modes.map(({ icon: Icon, label, color, bg, pill, headline, body, features }) => (
               <div key={label} className={`rounded-2xl border p-7 ${bg}`}>
                 <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${pill}`}>
@@ -225,7 +247,7 @@ export default function MembershipPage() {
           <div className="mb-3 text-xs font-medium uppercase tracking-widest text-white/22">Pricing</div>
           <div className="mb-12 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="text-3xl font-semibold tracking-tight text-white">Simple, transparent pricing.</h2>
-            <p className="text-sm text-white/35">Chat, docs, and diagrams on every plan. Pro unlocks uploads, templates, exports, branding, and higher limits.</p>
+            <p className="text-sm text-white/35">Chat, docs, and diagrams on every plan. Pro unlocks app integrations, uploads, templates, CRM documentation, and higher limits.</p>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
@@ -286,13 +308,13 @@ export default function MembershipPage() {
                 icon: ShieldCheck,
                 color: "text-emerald-400",
                 title: "Private by default",
-                body: "Authenticated workspaces, uploaded source files, and controlled exports — Rainfall is designed for real engineering teams.",
+                body: "Authenticated workspaces, encrypted integration tokens, uploaded source files, and controlled exports. Rainfall is designed for real engineering and operations teams.",
               },
               {
                 icon: Users,
                 color: "text-sky-400",
                 title: "Grows with the team",
-                body: "Start solo writing docs and sketching architecture. Add shared templates, diagram libraries, and team controls as your workflow matures.",
+                body: "Start with docs and connected-app scans. Add shared templates, architecture maps, diagram libraries, and team controls as your workflow matures.",
               },
             ].map(({ icon: Icon, color, title, body }) => (
               <div key={title} className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-7">
@@ -363,7 +385,7 @@ export default function MembershipPage() {
 function WorkspaceBackdrop() {
   return (
     <div className="absolute inset-0 -z-20 overflow-hidden">
-      <div className="absolute right-[-14rem] top-12 w-[54rem] rotate-[-2deg] rounded-2xl border border-white/[0.08] bg-[#080c14]/90 shadow-[0_32px_80px_rgba(0,0,0,0.6)] sm:right-[-8rem] lg:right-[-2rem] xl:right-[2rem]">
+      <div className="absolute right-[-21rem] top-28 w-[42rem] rotate-[-2deg] rounded-2xl border border-white/[0.08] bg-[#080c14]/90 shadow-[0_32px_80px_rgba(0,0,0,0.6)] sm:right-[-18rem] sm:top-20 sm:w-[48rem] lg:right-[-2rem] lg:top-12 lg:w-[54rem] xl:right-[2rem]">
         <div className="flex h-11 items-center gap-2 border-b border-white/[0.07] px-4">
           <span className="size-2.5 rounded-full bg-rose-400/60" />
           <span className="size-2.5 rounded-full bg-amber-400/60" />
@@ -373,6 +395,9 @@ function WorkspaceBackdrop() {
               <svg className="size-3" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="8" rx="1" stroke="currentColor" strokeWidth="1.2"/><rect x="9" y="1" width="6" height="5" rx="1" stroke="currentColor" strokeWidth="1.2"/><rect x="9" y="8" width="6" height="7" rx="1" stroke="currentColor" strokeWidth="1.2"/><rect x="1" y="11" width="6" height="4" rx="1" stroke="currentColor" strokeWidth="1.2"/></svg>
               Docs
             </span>
+            <span className="flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/[0.10] px-2.5 py-1 text-[11px] font-medium text-emerald-300">
+              Apps
+            </span>
             <span className="flex items-center gap-1.5 rounded-md border border-violet-500/25 bg-violet-500/[0.10] px-2.5 py-1 text-[11px] font-medium text-violet-300">
               <svg className="size-3" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="4" r="2.5" stroke="currentColor" strokeWidth="1.2"/><circle cx="2.5" cy="12" r="2" stroke="currentColor" strokeWidth="1.2"/><circle cx="13.5" cy="12" r="2" stroke="currentColor" strokeWidth="1.2"/><line x1="8" y1="6.5" x2="4" y2="10.5" stroke="currentColor" strokeWidth="1.2"/><line x1="8" y1="6.5" x2="12" y2="10.5" stroke="currentColor" strokeWidth="1.2"/></svg>
               Visualize
@@ -380,11 +405,12 @@ function WorkspaceBackdrop() {
           </div>
           <span className="ml-auto text-[10px] text-white/25">Rainfall workspace</span>
         </div>
-        <div className="grid grid-cols-[11rem_1fr] lg:grid-cols-[13rem_1fr]">
+        <div className="grid grid-cols-[9rem_1fr] lg:grid-cols-[13rem_1fr]">
           <div className="border-r border-white/[0.06] p-3">
             {[
               { label: "Dashboard", active: false },
-              { label: "Docs mode", active: true },
+              { label: "Connect Apps", active: true },
+              { label: "Docs mode", active: false },
               { label: "Visualize mode", active: false },
               { label: "Templates", active: false },
               { label: "Settings", active: false },
@@ -402,13 +428,13 @@ function WorkspaceBackdrop() {
               <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
                 <div className="h-full w-[62%] rounded-full bg-amber-400/50" />
               </div>
-              <p className="mt-1 text-[9px] text-white/20">62 / 100 generations</p>
+              <p className="mt-1 text-[9px] text-white/20">Integrations enabled</p>
             </div>
           </div>
           <div className="grid min-h-[26rem] grid-cols-2 divide-x divide-white/[0.06] lg:min-h-[30rem]">
             <div className="p-5">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-[10px] font-medium uppercase tracking-wider text-sky-400/60">Docs output</span>
+                <span className="text-[10px] font-medium uppercase tracking-wider text-sky-400/60">App documentation</span>
                 <span className="rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-400">Generated</span>
               </div>
               <div className="h-5 w-4/5 rounded bg-white/[0.12]" />
@@ -445,7 +471,7 @@ function WorkspaceBackdrop() {
                 <text x="138" y="161" textAnchor="middle" fontSize="7" fill="rgba(255,255,255,0.45)" fontFamily="monospace">Cache</text>
                 <rect x="172" y="148" width="56" height="20" rx="4" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.12)" strokeWidth="0.75"/>
                 <text x="200" y="161" textAnchor="middle" fontSize="7" fill="rgba(255,255,255,0.45)" fontFamily="monospace">Queue</text>
-                <text x="12" y="194" fontSize="6.5" fill="rgba(255,255,255,0.18)" fontFamily="monospace">Generated from codebase — Rainfall Visualize</text>
+                <text x="12" y="194" fontSize="6.5" fill="rgba(255,255,255,0.18)" fontFamily="monospace">Generated from app metadata and codebase</text>
               </svg>
               <div className="mt-3 flex items-center gap-2">
                 <div className="h-6 w-14 rounded-md border border-violet-500/20 bg-violet-500/10" />

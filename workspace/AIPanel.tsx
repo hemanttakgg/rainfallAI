@@ -7,8 +7,9 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import type { DocumentationGenerateInput, GenerationState, SourceAttachment } from "@/types/documentation"
+import { useEntitlements } from "@/hooks/use-entitlements"
 
-const MAX_SOURCE_FILES = 5
+// const MAX_SOURCE_FILES = 5
 
 type SavedTemplate = {
   id: string
@@ -18,12 +19,14 @@ type SavedTemplate = {
 type AIPanelProps = {
   open: boolean
   initialSource?: string
+  generatedDocumentMode?: boolean
+  largeSourceMode?: boolean
   generation: GenerationState
   onGenerate: (input: DocumentationGenerateInput) => void
   theme?: "dark" | "light"
 }
 
-export function AIPanel({ open, initialSource, generation, onGenerate, theme = "dark" }: AIPanelProps) {
+export function AIPanel({ open, initialSource, generatedDocumentMode = false, largeSourceMode = false, generation, onGenerate, theme = "dark" }: AIPanelProps) {
   const [prompt, setPrompt] = useState(initialSource || "")
   const [files, setFiles] = useState<SourceAttachment[]>([])
   const [templates, setTemplates] = useState<SavedTemplate[]>([])
@@ -31,7 +34,17 @@ export function AIPanel({ open, initialSource, generation, onGenerate, theme = "
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const canGenerate = Boolean(prompt.trim() || files.length)
+  const showLargeSourceWarning = largeSourceMode && Boolean(prompt.trim())
   const isLight = theme === "light"
+  const { canUploadTemplates } = useEntitlements();
+
+  const MAX_SOURCE_FILES = canUploadTemplates ? 5 : 1;
+
+  function handleGenerate() {
+    const source = prompt
+    onGenerate({ source, files, templateId: selectedTemplateId || null })
+    setPrompt("")
+  }
 
   useEffect(() => {
     let active = true
@@ -86,15 +99,15 @@ export function AIPanel({ open, initialSource, generation, onGenerate, theme = "
     <AnimatePresence initial={false}>
       {open && (
         <motion.aside
-          initial={{ width: 0, opacity: 0 }}
-          animate={{ width: 376, opacity: 1 }}
-          exit={{ width: 0, opacity: 0 }}
+          initial={{ opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.24, ease: "easeOut" }}
-          className={`hidden shrink-0 overflow-hidden border-l backdrop-blur-xl xl:block ${
-            isLight ? "border-slate-200 bg-white/70" : "border-white/10 bg-[#080b12]/92"
+          className={`fixed inset-x-3 bottom-3 top-20 z-40 overflow-hidden rounded-lg border backdrop-blur-xl xl:static xl:inset-auto xl:block xl:w-[376px] xl:shrink-0 xl:rounded-none xl:border-y-0 xl:border-r-0 ${
+            isLight ? "border-slate-200 bg-white/92 shadow-2xl shadow-slate-900/10 xl:bg-white/70" : "border-white/10 bg-[#080b12]/96 shadow-2xl shadow-black/45 xl:bg-[#080b12]/92"
           }`}
         >
-          <div className="flex h-full w-[376px] flex-col">
+          <div className="flex h-full w-full flex-col xl:w-[376px]">
             <div className={`border-b p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
               <div className="flex items-center gap-3">
                 <div className={`grid size-9 place-items-center rounded-lg border ${
@@ -182,11 +195,25 @@ export function AIPanel({ open, initialSource, generation, onGenerate, theme = "
 
               <div>
                 <p className={`mb-2 text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/30"}`}>Input</p>
+                {generatedDocumentMode && (
+                  <div className={`mb-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
+                    isLight ? "border-amber-200 bg-amber-50 text-amber-900" : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50/75"
+                  }`}>
+                    This document was generated from the latest CRM scan without spending AI input tokens. This box is empty on purpose. If you type instructions and click Generate Documentation, Rainfall will create a new AI-generated version of the document.
+                  </div>
+                )}
+                {showLargeSourceWarning && (
+                  <div className={`mb-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
+                    isLight ? "border-amber-200 bg-amber-50 text-amber-900" : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50/75"
+                  }`}>
+                    This CRM source is large and may consume many AI tokens. Add any extra instructions here before generating. Clicking Generate Documentation will create or recreate the whole document from this source.
+                  </div>
+                )}
                 <Textarea
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   className={`min-h-64 ${isLight ? "border-slate-200 bg-white/80 text-slate-900 placeholder:text-slate-400" : ""}`}
-                  placeholder="Ask for the document you want, then attach source files if needed."
+                  placeholder={generatedDocumentMode ? "Optional: write instructions to regenerate or improve this CRM document." : "Ask for the document you want, then attach source files if needed."}
                 />
               </div>
             </div>
@@ -196,7 +223,7 @@ export function AIPanel({ open, initialSource, generation, onGenerate, theme = "
                 type="button"
                 className="w-full"
                 disabled={!canGenerate || generation.isStreaming}
-                onClick={() => onGenerate({ source: prompt, files, templateId: selectedTemplateId || null })}
+                onClick={handleGenerate}
               >
                 <Sparkles className="size-4" />
                 Generate Documentation

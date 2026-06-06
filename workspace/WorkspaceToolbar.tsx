@@ -33,7 +33,7 @@ export function WorkspaceToolbar({
   const isLight = theme === "light"
 
   return (
-    <header className={`sticky top-0 z-20 flex h-20 items-center justify-between gap-4 border-b px-4 backdrop-blur-xl ${
+    <header className={`sticky top-0 z-20 flex min-h-20 flex-col items-stretch justify-center gap-3 border-b px-3 py-3 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:px-4 ${
       isLight ? "border-slate-200 bg-white/72" : "border-white/10 bg-[#090d14]/82"
     }`}>
       <div className="flex min-w-0 items-center gap-3">
@@ -59,7 +59,7 @@ export function WorkspaceToolbar({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="secondary"

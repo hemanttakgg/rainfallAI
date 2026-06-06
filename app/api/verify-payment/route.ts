@@ -2,7 +2,9 @@ import crypto from "crypto";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 
-import { activateProSubscriptionFromPayment } from "@/app/components/lib/entitlementService";
+import { connectDB } from "@/app/components/lib/mongodb";
+import { activateProSubscriptionFromPayment, getOrCreateUserByClerkId } from "@/app/components/lib/entitlementService";
+import Payment from "@/app/models/Payment";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +23,35 @@ export async function POST(req: NextRequest) {
       .digest("hex");
 
     if (expectedSignature !== razorpay_signature) {
+      await connectDB();
+      const user = await getOrCreateUserByClerkId(userId);
+      await Payment.findOneAndUpdate(
+        { userId: user._id, razorpayOrderId: razorpay_order_id, status: { $ne: "captured" } },
+        {
+          $set: {
+            status: "failed",
+            razorpayPaymentId: razorpay_payment_id,
+            gatewayResponse: {
+              razorpay_order_id,
+              razorpay_payment_id,
+              signatureError: "Invalid payment signature",
+            },
+          },
+          $push: {
+            timeline: {
+              status: "failed",
+              at: new Date(),
+              message: "Payment signature verification failed.",
+              gatewayPayload: {
+                razorpay_order_id,
+                razorpay_payment_id,
+              },
+            },
+          },
+        },
+        { runValidators: true }
+      );
+
       return NextResponse.json({ success: false, error: "Invalid payment signature" }, { status: 400 });
     }
 

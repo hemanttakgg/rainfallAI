@@ -22,9 +22,9 @@ const footerSections = [
   {
     title: "Company",
     links: [
-      { label: "Security", href: "/#security" },
+      { label: "About", href: "/about" },
+      { label: "Security", href: "/security" },
       { label: "Contact", href: "mailto:hello@rainfall.dev" },
-      { label: "Status", href: "/#status" },
     ],
   },
 ]
@@ -40,11 +40,11 @@ export function Footer() {
             </span>
             <span>
               <span className="block text-sm font-semibold text-white">Rainfall</span>
-              <span className="block text-xs text-white/38">AI documentation workspace</span>
+              <span className="block text-xs text-white/38">AI documentation and visualization</span>
             </span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-6 text-white/45">
-            Turn messy technical context into clean docs, workflows, and handover-ready knowledge for engineering teams.
+            Turn connected app context, code, and technical knowledge into clear documentation, architecture maps, and handover-ready answers.
           </p>
         </div>
 

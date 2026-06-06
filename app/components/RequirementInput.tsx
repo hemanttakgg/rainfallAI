@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, CloudRain, Plus, Square, User, Workflow, X } from "lucide-react"
+import { ArrowUp, CloudRain, Plus, Square, User, X } from "lucide-react"
 import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
 import { MessageContent } from "@/app/components/MessageContent"
 import { MentorMenu } from "@/app/components/workflow/MentorMenu"
@@ -17,9 +17,9 @@ import {
 
 const SUGGESTED_PROMPTS = [
   "Visualize a JWT auth flow",
+  "Write a Zoho function using my CRM API names",
+  "Which CRM fields are required for Deals?",
   "Explain middleware chains",
-  "Auth flow for OAuth2",
-  "Microservices architecture",
 ]
 
 type RequirementInputProps = {
@@ -208,7 +208,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
               display: "flex", alignItems: "center", justifyContent: "center",
               color: "#67e8f9", boxShadow: "0 0 34px rgba(34,211,238,0.1)",
             }}>
-              <Workflow size={22} strokeWidth={1.5} />
+              <RainfallAvatar size={28} iconSize={24} dotSize={6} />
             </div>
             <div>
               <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, color: palette.text, letterSpacing: "0" }}>
@@ -537,28 +537,28 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
   )
 }
 
-function RainfallAvatar() {
+function RainfallAvatar({ size = 18, iconSize = 16, dotSize = 4 }: { size?: number; iconSize?: number; dotSize?: number }) {
   return (
     <div
       aria-label="Rainfall"
       style={{
         position: "relative",
-        width: 18,
-        height: 18,
+        width: size,
+        height: size,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <CloudRain size={16} strokeWidth={1.9} />
+      <CloudRain size={iconSize} strokeWidth={1.9} />
       <span
         aria-hidden
         style={{
           position: "absolute",
-          right: 1,
+          right: Math.max(1, Math.round(size * 0.06)),
           bottom: 0,
-          width: 4,
-          height: 4,
+          width: dotSize,
+          height: dotSize,
           borderRadius: "50%",
           background: "#34d399",
           boxShadow: "0 0 8px rgba(52,211,153,0.75)",

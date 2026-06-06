@@ -1,39 +1,38 @@
 import Link from "next/link"
-import { ArrowRight, Bot, FileText, HeartHandshake, Network, Zap } from "lucide-react"
+import { ArrowRight, Bot, FileText, Network, PlugZap, ShieldCheck, Sparkles } from "lucide-react"
 
 import { Footer } from "../components/Footer"
 
 const pillars = [
   {
-    icon: Bot,
-    title: "Chat built for engineering context",
-    body: "Ask questions with pasted code, architecture notes, or half-finished ideas. Rainfall understands the way engineers actually work.",
+    icon: PlugZap,
+    title: "Connect the systems your team depends on",
+    body: "Bring structured context from supported business apps into Rainfall, starting with CRM metadata, so documentation reflects how the system is actually configured.",
   },
   {
-    icon: Network,
-    title: "Architecture you can see",
-    body: "Turn flows, services, auth layers, queues, and failure paths into visual graphs — faster to read than a wall of text, easier to share than a diagram tool.",
+    icon: Bot,
+    title: "Chat with source-aware context",
+    body: "Ask questions across code, uploaded files, CRM metadata, templates, and architecture notes without rebuilding context from scratch every time.",
   },
   {
     icon: FileText,
-    title: "Documentation that writes itself",
-    body: "Generate handovers, READMEs, API references, and implementation plans from your own context and templates.",
+    title: "Generate documentation that teams can use",
+    body: "Create handovers, READMEs, implementation plans, CRM audits, API notes, and operating documentation in a focused writing workspace.",
+  },
+  {
+    icon: Network,
+    title: "Visualize complex systems",
+    body: "Turn workflows, services, auth paths, queues, dependencies, and business processes into readable diagrams for planning and review.",
   },
 ]
 
-const shipped = [
-  "AI chat with full engineering context — code, architecture, implementation questions.",
-  "Visual graph mode for services, flows, auth, queues, and system boundaries.",
-  "Docs generation from pasted context, uploaded files, and saved templates.",
-  "Free and Pro plans with real usage limits, billing, and account management.",
-  "Template library — upload, save, and reuse your own document structures.",
-]
-
-const roadmap = [
-  "Improved graph layout with better vertical flow and minimap navigation.",
-  "Expanded export formats and custom branding for Pro accounts.",
-  "Full project and workspace organization.",
-  "Persistent workspace state across sessions.",
+const standards = [
+  "Authenticated workspaces for every user",
+  "Server-side plan and feature enforcement",
+  "Encrypted storage for integration tokens",
+  "Usage limits and billing state managed from the backend",
+  "Reusable templates for repeatable documentation workflows",
+  "Export-ready Markdown documentation",
 ]
 
 export default function AboutPage() {
@@ -60,15 +59,15 @@ export default function AboutPage() {
 
         <div className="relative mx-auto max-w-6xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3.5 py-1.5 text-xs font-medium text-cyan-100">
-            <HeartHandshake className="size-3.5" />
-            Built by Hemant Tak
+            <Sparkles className="size-3.5" />
+            AI documentation and visualization platform
           </span>
           <h1 className="mt-7 max-w-4xl text-4xl font-semibold leading-tight tracking-tight text-white sm:text-6xl">
-            Rainfall brings together chat, architecture, and documentation in one workspace for engineers.
+            Rainfall helps teams understand, document, and explain the systems they run.
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-white/55 sm:text-lg">
-            Built for the moments when code, architecture decisions, and documentation are all tangled together.
-            Rainfall helps you understand systems faster, generate better docs, and communicate technical work clearly.
+            Modern teams work across codebases, CRMs, templates, diagrams, and scattered notes. Rainfall brings that
+            context into one workspace so teams can chat with it, generate documentation, and visualize how everything fits together.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -79,10 +78,10 @@ export default function AboutPage() {
               <ArrowRight className="size-4" />
             </Link>
             <Link
-              href="/status"
+              href="/membership#plans"
               className="inline-flex h-11 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-5 text-sm font-medium text-white/70 transition hover:bg-white/[0.07] hover:text-white"
             >
-              View beta status
+              View membership
             </Link>
           </div>
         </div>
@@ -93,10 +92,10 @@ export default function AboutPage() {
           <div className="mb-8">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">The product</p>
             <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-white">
-              Three modes. One workspace.
+              Built for the real work around software and business systems.
             </h2>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-2">
             {pillars.map(({ icon: Icon, title, body }) => (
               <article key={title} className="rounded-lg border border-white/10 bg-white/[0.035] p-5">
                 <span className="inline-flex size-10 items-center justify-center rounded-lg border border-cyan-300/20 bg-cyan-300/10 text-cyan-200">
@@ -111,43 +110,30 @@ export default function AboutPage() {
       </section>
 
       <section className="border-b border-white/10 px-5 py-16 sm:px-10">
-        <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_1fr]">
-          <div className="rounded-lg border border-emerald-300/18 bg-emerald-300/[0.06] p-6">
-            <div className="flex items-center gap-3">
-              <Zap className="size-5 text-emerald-300" />
-              <h2 className="text-xl font-semibold text-white">Shipped and working</h2>
-            </div>
-            <ul className="mt-5 space-y-3">
-              {shipped.map((item) => (
-                <li key={item} className="flex gap-3 rounded-md border border-emerald-300/12 bg-black/20 px-3 py-2 text-sm leading-6 text-emerald-50/70">
-                  <span className="mt-0.5 text-emerald-400">✓</span>
-                  {item}
-                </li>
-              ))}
-            </ul>
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">Platform standards</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">Designed with control and clarity.</h2>
+            <p className="mt-4 text-sm leading-7 text-white/45">
+              Rainfall combines flexible AI workflows with account-level controls, feature gates, and integration security.
+            </p>
           </div>
-
-          <div className="rounded-lg border border-cyan-300/20 bg-cyan-300/[0.055] p-6">
-            <div className="flex items-center gap-3">
-              <Network className="size-5 text-cyan-200" />
-              <h2 className="text-xl font-semibold text-white">Coming next</h2>
-            </div>
-            <ul className="mt-5 space-y-3">
-              {roadmap.map((item) => (
-                <li key={item} className="rounded-md border border-cyan-300/14 bg-cyan-950/20 px-3 py-2 text-sm leading-6 text-cyan-50/68">
-                  {item}
-                </li>
-              ))}
-            </ul>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {standards.map((item) => (
+              <div key={item} className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.03] p-4">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
+                <p className="text-sm leading-6 text-white/58">{item}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       <section className="px-5 py-16 sm:px-10">
         <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-white">Early access is open.</h2>
+          <h2 className="text-3xl font-semibold tracking-tight text-white">Create clearer docs from the systems you already use.</h2>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/48">
-            Rainfall is in beta. The core product is live and the experience keeps getting sharper.
+            Start with chat, docs, visualizations, and connected-app context in one workspace.
           </p>
           <Link
             href="/dashboard"

@@ -20,13 +20,6 @@ interface WorkflowEdgeData extends Record<string, unknown> {
 
 type WorkflowEdge = Edge<WorkflowEdgeData, "workflowEdge">
 
-/**
- * Custom React Flow edge with:
- * - Colored stroke based on source node type
- * - Dashed support
- * - Floating label badge
- * - Glow effect on hover (via CSS)
- */
 function WorkflowEdgeComponent({
   id,
   sourceX, sourceY,
@@ -48,42 +41,40 @@ function WorkflowEdgeComponent({
     targetX,
     targetY,
     targetPosition,
-    borderRadius: 12,
-    offset: isArchitecture ? 48 : 42,
+    borderRadius: 20,
+    offset: isArchitecture ? 62 : 54,
   })
 
   const active = Boolean(selected || data?.active)
   const dimmed = Boolean(data?.dimmed)
   const kindColor =
-    kind === "error" ? "#ef4444" :
-    kind === "async" ? "#8b5cf6" :
-    kind === "conditional" ? "#f59e0b" :
-    kind === "fallback" ? "#64748b" :
-    isLight ? "#cbd5e1" : "#94a3b8"
+    kind === "error" ? "#fb7185" :
+    kind === "async" ? "#22d3ee" :
+    kind === "conditional" ? "#fbbf24" :
+    kind === "fallback" ? "#a78bfa" :
+    isLight ? "#9fb0c8" : "#93a4bb"
 
-  const strokeColor = active ? kindColor : kind === "primary" ? (isLight ? "#d9e1ec" : "rgba(203,213,225,0.56)") : kindColor
-  const strokeWidth = active ? 2.2 : 1.6
+  const strokeColor = active ? kindColor : kind === "primary" ? (isLight ? "#c9d6e6" : "rgba(180,196,216,0.66)") : kindColor
+  const strokeWidth = active ? 3 : kind === "primary" ? 2.1 : 2.3
 
   return (
     <>
-      {active && (
-        <BaseEdge
-          id={`${id}-glow`}
-          path={edgePath}
-          style={{
-            stroke: kindColor,
-            strokeWidth: 5,
-            opacity: 0.14,
-          }}
-        />
-      )}
+      <BaseEdge
+        id={`${id}-ambient`}
+        path={edgePath}
+        style={{
+          stroke: kindColor,
+          strokeWidth: active ? 10 : 7,
+          opacity: dimmed ? 0.025 : active ? 0.22 : 0.075,
+        }}
+      />
 
       <BaseEdge
         id={`${id}-hit-area`}
         path={edgePath}
         style={{
           stroke: "transparent",
-          strokeWidth: 16,
+          strokeWidth: 22,
           pointerEvents: "stroke",
         }}
       />
@@ -95,8 +86,11 @@ function WorkflowEdgeComponent({
         style={{
           stroke: strokeColor,
           strokeWidth,
-          strokeDasharray: data?.dashed || kind === "async" ? "4 5" : undefined,
-          opacity: dimmed ? 0.22 : active ? 1 : 0.95,
+          strokeDasharray: data?.dashed || kind === "async" ? "7 7" : undefined,
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+          opacity: dimmed ? 0.2 : active ? 1 : 0.9,
+          filter: active ? `drop-shadow(0 0 9px ${kindColor}66)` : undefined,
           transition: "stroke 0.2s, stroke-width 0.2s, opacity 0.2s",
         }}
       />
@@ -108,21 +102,24 @@ function WorkflowEdgeComponent({
             style={{
               position: "absolute",
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
-              background: isLight ? "#f6fff8" : "#080d18",
-              border: `1px solid ${active ? kindColor : isLight ? "#cfdfd4" : "rgba(148,163,184,0.34)"}`,
-              borderRadius: 5,
-              padding: "3px 8px",
-              maxWidth: 132,
-              fontSize: 11,
-              fontWeight: 650,
-              color: active ? (isLight ? "#111827" : kindColor) : isLight ? "#315b45" : "rgba(226,232,240,0.74)",
+              background: isLight ? "rgba(255,255,255,0.94)" : "rgba(7,12,22,0.94)",
+              border: `1px solid ${active ? `${kindColor}aa` : isLight ? "rgba(148,163,184,0.28)" : "rgba(148,163,184,0.24)"}`,
+              borderRadius: 999,
+              padding: "5px 10px",
+              maxWidth: 162,
+              fontSize: 10.5,
+              fontWeight: 800,
+              color: active ? (isLight ? "#0f172a" : kindColor) : isLight ? "#42526a" : "rgba(226,232,240,0.72)",
               whiteSpace: "normal",
               textAlign: "center",
-              lineHeight: 1.18,
+              lineHeight: 1.12,
+              letterSpacing: 0,
+              textTransform: "uppercase",
               overflowWrap: "anywhere",
               pointerEvents: "none",
-              opacity: dimmed ? 0.2 : 1,
-              boxShadow: isLight ? "0 1px 4px rgba(15,23,42,0.08)" : "0 8px 18px rgba(0,0,0,0.32)",
+              opacity: dimmed ? 0.2 : 0.98,
+              boxShadow: isLight ? "0 10px 24px rgba(15,23,42,0.1)" : "0 18px 38px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.06)",
+              backdropFilter: "blur(14px)",
               transition: "border-color 0.2s, color 0.2s",
               zIndex: 10,
             }}

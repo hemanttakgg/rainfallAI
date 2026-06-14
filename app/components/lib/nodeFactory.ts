@@ -59,8 +59,8 @@ export function buildFlowElements(data: FlowData): {
     animated: e.kind === "async",
     markerEnd: {
       type: MarkerType.ArrowClosed,
-      width: 16,
-      height: 16,
+      width: 20,
+      height: 20,
       color: getEdgeColor(e.kind),
     },
     data: { dashed: e.dashed ?? (e.kind === "error" || e.kind === "fallback"), kind: e.kind ?? "primary" },
@@ -72,7 +72,7 @@ export function buildFlowElements(data: FlowData): {
 function getEdgeColor(kind?: WorkflowEdge["kind"]) {
   if (kind === "error") return "#fb7185"
   if (kind === "async") return "#22d3ee"
-  if (kind === "conditional") return "#facc15"
-  if (kind === "fallback") return "#d8b4fe"
-  return "#94a3b8"
+  if (kind === "conditional") return "#fbbf24"
+  if (kind === "fallback") return "#a78bfa"
+  return "#93a4bb"
 }

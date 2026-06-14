@@ -40,12 +40,14 @@ function ScaleIndicator({ theme }: { theme: "dark" | "light" }) {
 
   return (
     <div style={{
-      position: "absolute", bottom: 14, left: 14,
-      fontSize: 10, color: isLight ? "#64748b" : "rgba(226,232,240,0.46)",
-      background: isLight ? "#ffffff" : "rgba(9,13,24,0.92)", borderRadius: 5,
-      padding: "3px 7px", fontVariantNumeric: "tabular-nums",
-      border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(165,180,252,0.14)",
+      position: "absolute", bottom: 18, left: 86,
+      fontSize: 10.5, color: isLight ? "#64748b" : "rgba(226,232,240,0.54)",
+      background: isLight ? "rgba(255,255,255,0.92)" : "rgba(9,14,25,0.86)", borderRadius: 999,
+      padding: "5px 9px", fontVariantNumeric: "tabular-nums",
+      border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(125,211,252,0.16)",
       zIndex: 5, pointerEvents: "none",
+      boxShadow: isLight ? "0 8px 18px rgba(15,23,42,0.08)" : "0 16px 38px rgba(0,0,0,0.34)",
+      backdropFilter: "blur(14px)",
     }}>
       {Math.round(zoom * 100)}%
     </div>
@@ -155,6 +157,7 @@ export function WorkflowCanvas({
   )
 
   const graphStats = useMemo(() => getGraphStats(nodes, edges), [nodes, edges])
+  const initialZoom = fullscreen ? 0.78 : nodes.length > 14 ? 0.5 : nodes.length > 9 ? 0.58 : 0.68
 
   const onNodeClick: NodeMouseHandler = useCallback((_, node) => {
     setSelectedEdgeId(null)
@@ -185,29 +188,29 @@ export function WorkflowCanvas({
         onPaneClick={onPaneClick}
         edgesFocusable
         edgesReconnectable={false}
-        fitView
-        fitViewOptions={{ padding: fullscreen ? 0.11 : 0.18, maxZoom: 0.9 }}
+        fitView={fullscreen}
+        fitViewOptions={{ padding: fullscreen ? 0.1 : 0.12, maxZoom: fullscreen ? 0.98 : 1.05 }}
         defaultViewport={{
-          x: 40,
-          y: 40,
-          zoom: 0.55,
+          x: fullscreen ? 40 : 76,
+          y: fullscreen ? 40 : 92,
+          zoom: initialZoom,
         }}
-        minZoom={0.06}
+        minZoom={0.08}
         maxZoom={2.8}
         style={{
           width: "100%",
           height: "100%",
           background: isLight
             ? "#f8fafc"
-            : "linear-gradient(135deg, rgba(15,23,42,0.86), rgba(3,7,18,0.98) 48%, rgba(12,10,24,0.96))",
+            : "radial-gradient(circle at 50% 0%, rgba(34,211,238,0.12), transparent 34%), radial-gradient(circle at 15% 25%, rgba(96,165,250,0.1), transparent 30%), radial-gradient(circle at 82% 72%, rgba(168,85,247,0.08), transparent 32%), linear-gradient(135deg, #060b13 0%, #030509 54%, #080b14 100%)",
         }}
         proOptions={{ hideAttribution: true }}
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={18}
-          size={isLight ? 0.8 : 0.65}
-          color={isLight ? "#d7dee8" : "rgba(148,163,184,0.08)"}
+          gap={28}
+          size={isLight ? 0.9 : 0.8}
+          color={isLight ? "#d7dee8" : "rgba(148,163,184,0.075)"}
         />
 
         {showMinimap && (
@@ -225,13 +228,14 @@ export function WorkflowCanvas({
           position="bottom-left"
           showInteractive={false}
           style={{
-            bottom: 14,
-            left: 14,
-            background: isLight ? "#ffffff" : "rgba(9,13,24,0.92)",
-            border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(165,180,252,0.14)",
-            borderRadius: 8,
+            bottom: 18,
+            left: 18,
+            background: isLight ? "rgba(255,255,255,0.94)" : "rgba(9,14,25,0.86)",
+            border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(125,211,252,0.16)",
+            borderRadius: 10,
             overflow: "hidden",
-            boxShadow: isLight ? "0 8px 18px rgba(15,23,42,0.1)" : "0 18px 42px rgba(0,0,0,0.38)",
+            boxShadow: isLight ? "0 10px 22px rgba(15,23,42,0.1)" : "0 18px 42px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.06)",
+            backdropFilter: "blur(14px)",
           }}
         />
 
@@ -508,9 +512,9 @@ function getGraphStats(nodes: Node<WorkflowNodeData>[], edges: Edge[]) {
 }
 
 function getWorkflowEdgeColor(kind: unknown) {
-  if (kind === "error") return "#ef4444"
-  if (kind === "async") return "#8b5cf6"
-  if (kind === "conditional") return "#f59e0b"
-  if (kind === "fallback") return "#64748b"
-  return "#cbd5e1"
+  if (kind === "error") return "#fb7185"
+  if (kind === "async") return "#22d3ee"
+  if (kind === "conditional") return "#fbbf24"
+  if (kind === "fallback") return "#a78bfa"
+  return "#93a4bb"
 }

@@ -36,16 +36,16 @@ export function FlowRenderer({ data, theme = "dark" }: Props) {
       <GraphSurface data={data} theme={theme} onOpenFullscreen={() => setIsFullscreen(true)} />
 
       {isFullscreen && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: theme === "light" ? "#f8fafc" : "#05070b", padding: 14 }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: theme === "light" ? "#f8fafc" : "#03060b", padding: 14 }}>
           <div
             style={{
               width: "100%",
               height: "100%",
               overflow: "hidden",
-              border: theme === "light" ? "1px solid #dbe3ee" : "1px solid rgba(255,255,255,0.1)",
-              borderRadius: 12,
-              background: theme === "light" ? "#ffffff" : "#07070d",
-              boxShadow: theme === "light" ? "0 30px 90px rgba(15,23,42,0.16)" : "0 30px 90px rgba(0,0,0,0.72)",
+              border: theme === "light" ? "1px solid #dbe3ee" : "1px solid rgba(125,211,252,0.16)",
+              borderRadius: 16,
+              background: theme === "light" ? "#ffffff" : "#050912",
+              boxShadow: theme === "light" ? "0 30px 90px rgba(15,23,42,0.16)" : "0 36px 110px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.06)",
             }}
           >
             <ReactFlowProvider>
@@ -73,18 +73,22 @@ function GraphSurface({ data, theme = "dark", onOpenFullscreen }: Props & { onOp
   return (
     <div
       style={{
-        height: "min(74vh, 720px)",
-        minHeight: 540,
+        height: "min(82vh, 860px)",
+        minHeight: 640,
         width: "100%",
-        background: isLight ? "#f8fafc" : "#08080f",
-        border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(148,163,184,0.14)",
-        borderRadius: 8,
+        background: isLight
+          ? "linear-gradient(180deg, #f8fafc, #eef4fb)"
+          : "radial-gradient(circle at 50% -14%, rgba(34,211,238,0.18), transparent 34%), linear-gradient(180deg, #07101a, #03060b 72%)",
+        border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(125,211,252,0.16)",
+        borderRadius: 16,
         overflow: "hidden",
-        margin: "8px 0",
+        margin: "12px 0",
         display: "flex",
         flexDirection: "column",
         fontFamily: "'Geist', 'SF Pro Text', system-ui, sans-serif",
-        boxShadow: isLight ? "0 18px 54px rgba(15,23,42,0.1)" : "0 18px 54px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04)",
+        boxShadow: isLight
+          ? "0 22px 64px rgba(15,23,42,0.12)"
+          : "0 28px 86px rgba(0,0,0,0.58), inset 0 1px 0 rgba(255,255,255,0.06)",
       }}
     >
       <ReactFlowProvider>

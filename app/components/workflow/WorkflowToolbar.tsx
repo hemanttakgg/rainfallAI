@@ -59,12 +59,12 @@ export function WorkflowToolbar({
   }
 
   const btnStyle: CSSProperties = {
-    width: 28,
-    height: 28,
-    borderRadius: 6,
-    border: "1px solid rgba(165,180,252,0.12)",
-    background: "rgba(255,255,255,0.045)",
-    color: "rgba(226,232,255,0.52)",
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    border: "1px solid rgba(125,211,252,0.14)",
+    background: "rgba(255,255,255,0.052)",
+    color: "rgba(226,232,255,0.58)",
     cursor: "pointer",
     display: "flex",
     alignItems: "center",
@@ -75,33 +75,35 @@ export function WorkflowToolbar({
     <div
       style={{
         position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        minHeight: 58,
+        top: 14,
+        left: 14,
+        right: 14,
+        minHeight: 62,
         display: "flex",
         alignItems: "center",
         gap: 12,
-        padding: "8px 12px 8px 14px",
-        background: "rgba(7,10,18,0.88)",
-        borderBottom: "1px solid rgba(165,180,252,0.12)",
-        backdropFilter: "blur(16px)",
+        padding: "9px 12px 9px 16px",
+        background: "linear-gradient(180deg, rgba(8,13,24,0.9), rgba(5,9,17,0.82))",
+        border: "1px solid rgba(125,211,252,0.14)",
+        borderRadius: 14,
+        boxShadow: "0 22px 60px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.06)",
+        backdropFilter: "blur(18px)",
         zIndex: 10,
         fontFamily: "'Geist', system-ui, sans-serif",
       }}
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#eef2ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 14, fontWeight: 820, color: "#eef2ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {title}
           </div>
           {graphType && (
-            <span style={{ flexShrink: 0, border: "1px solid rgba(34,211,238,0.22)", background: "rgba(34,211,238,0.08)", color: "#a5f3fc", borderRadius: 999, padding: "2px 7px", fontSize: 9, fontWeight: 800, textTransform: "uppercase" }}>
+            <span style={{ flexShrink: 0, border: "1px solid rgba(34,211,238,0.22)", background: "rgba(34,211,238,0.09)", color: "#a5f3fc", borderRadius: 999, padding: "3px 8px", fontSize: 9.5, fontWeight: 820, textTransform: "uppercase" }}>
               {graphType}
             </span>
           )}
         </div>
-        <div style={{ fontSize: 10.5, color: "rgba(226,232,255,0.38)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <div style={{ fontSize: 11, color: "rgba(226,232,255,0.44)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {summary || `${nodeCount} nodes / ${edgeCount} connections`}
         </div>
         {insights && insights.length > 0 && (
@@ -111,27 +113,27 @@ export function WorkflowToolbar({
         )}
       </div>
 
-      <div style={{ display: fullscreen ? "flex" : "none", gap: 6, flexShrink: 0 }}>
+      <div style={{ display: fullscreen ? "flex" : "none", gap: 7, flexShrink: 0 }}>
         <Metric label="Starts" value={stats.starts} />
         <Metric label="Branches" value={stats.branches} />
         <Metric label="Ends" value={stats.endings} />
       </div>
 
-      <div style={{ position: "relative", width: 210, flexShrink: 0 }}>
-        <Search size={12} style={{ position: "absolute", left: 10, top: 8, color: "rgba(226,232,255,0.32)", pointerEvents: "none" }} />
+      <div style={{ position: "relative", width: 224, flexShrink: 0 }}>
+        <Search size={13} style={{ position: "absolute", left: 11, top: 9, color: "rgba(226,232,255,0.34)", pointerEvents: "none" }} />
         <input
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search nodes..."
           style={{
             width: "100%",
-            height: 28,
-            padding: "0 11px 0 28px",
-            borderRadius: 7,
-            background: "rgba(255,255,255,0.045)",
-            border: "1px solid rgba(165,180,252,0.12)",
+            height: 31,
+            padding: "0 12px 0 31px",
+            borderRadius: 9,
+            background: "rgba(255,255,255,0.052)",
+            border: "1px solid rgba(125,211,252,0.14)",
             color: "#eef2ff",
-            fontSize: 11,
+            fontSize: 11.5,
             outline: "none",
           }}
         />
@@ -145,12 +147,12 @@ export function WorkflowToolbar({
               right: 0,
               maxHeight: 190,
               overflowY: "auto",
-              borderRadius: 8,
-              background: "rgba(8,11,20,0.98)",
-              border: "1px solid rgba(165,180,252,0.14)",
+              borderRadius: 10,
+              background: "rgba(8,12,22,0.98)",
+              border: "1px solid rgba(125,211,252,0.16)",
               backdropFilter: "blur(16px)",
               zIndex: 100,
-              boxShadow: "0 18px 42px rgba(0,0,0,0.5)",
+              boxShadow: "0 22px 54px rgba(0,0,0,0.54)",
             }}
           >
             {searchResults.map((node) => (
@@ -178,7 +180,7 @@ export function WorkflowToolbar({
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+      <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
         {[
           { icon: ZoomOut, action: () => zoomOut({ duration: 200 }), title: "Zoom out" },
           { icon: ZoomIn, action: () => zoomIn({ duration: 200 }), title: "Zoom in" },
@@ -195,15 +197,15 @@ export function WorkflowToolbar({
             style={{
               ...btnStyle,
               background: active ? "rgba(56,189,248,0.14)" : btnStyle.background,
-              borderColor: active ? "rgba(56,189,248,0.32)" : "rgba(165,180,252,0.12)",
+              borderColor: active ? "rgba(56,189,248,0.34)" : "rgba(125,211,252,0.14)",
               color: active ? "#7dd3fc" : btnStyle.color,
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = active ? "rgba(56,189,248,0.2)" : "rgba(255,255,255,0.09)"
+              e.currentTarget.style.background = active ? "rgba(56,189,248,0.2)" : "rgba(255,255,255,0.1)"
               e.currentTarget.style.color = active ? "#bae6fd" : "#fff"
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = active ? "rgba(56,189,248,0.14)" : "rgba(255,255,255,0.045)"
+              e.currentTarget.style.background = active ? "rgba(56,189,248,0.14)" : "rgba(255,255,255,0.052)"
               e.currentTarget.style.color = active ? "#7dd3fc" : "rgba(226,232,255,0.52)"
             }}
           >
@@ -220,10 +222,10 @@ function Metric({ label, value }: { label: string; value: number }) {
     <div
       style={{
         minWidth: 64,
-        height: 32,
-        borderRadius: 7,
-        border: "1px solid rgba(148,163,184,0.12)",
-        background: "rgba(15,23,42,0.64)",
+        height: 36,
+        borderRadius: 9,
+        border: "1px solid rgba(125,211,252,0.13)",
+        background: "rgba(255,255,255,0.045)",
         padding: "4px 8px",
       }}
     >

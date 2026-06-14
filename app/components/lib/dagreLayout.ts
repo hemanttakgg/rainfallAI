@@ -2,8 +2,8 @@ import type { Edge, Node } from "@xyflow/react"
 import type { WorkflowNodeData } from "@/app/components/lib/nodeFactory"
 import type { FlowData } from "@/app/components/workflow/types/workflow"
 
-export const WORKFLOW_NODE_WIDTH = 300
-export const WORKFLOW_NODE_HEIGHT = 92
+export const WORKFLOW_NODE_WIDTH = 380
+export const WORKFLOW_NODE_HEIGHT = 132
 
 type LayoutOptions = Pick<FlowData, "graphType" | "layout">
 
@@ -22,11 +22,11 @@ export async function applyDagreLayout(
   g.setDefaultEdgeLabel(() => ({}))
   g.setGraph({
     rankdir: architectureMode ? "LR" : "TB",
-    ranksep: architectureMode ? (nodes.length > 12 ? 280 : 230) : (nodes.length > 12 ? 170 : 145),
-    nodesep: architectureMode ? (nodes.length > 12 ? 140 : 118) : (nodes.length > 12 ? 150 : 128),
-    edgesep: architectureMode ? 92 : 84,
-    marginx: 120,
-    marginy: 120,
+    ranksep: architectureMode ? (nodes.length > 12 ? 340 : 292) : (nodes.length > 12 ? 198 : 174),
+    nodesep: architectureMode ? (nodes.length > 12 ? 188 : 156) : (nodes.length > 12 ? 212 : 176),
+    edgesep: architectureMode ? 116 : 104,
+    marginx: architectureMode ? 190 : 220,
+    marginy: 160,
   })
 
   nodes.forEach((node) => {

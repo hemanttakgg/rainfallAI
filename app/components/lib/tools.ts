@@ -16,6 +16,7 @@ FLOW_JSON:{
   "title":"short specific graph title",
   "summary":"one sentence explaining what the graph maps",
   "graphType":"code|architecture|business|data|debug|general",
+  "layout":"architecture|flow",
   "nodes":[
     {
       "id":"stable-id",
@@ -23,7 +24,7 @@ FLOW_JSON:{
       "description":"what happens here in one sentence",
       "detail":"important implementation detail, assumption, or side effect",
       "type":"step|decision|database|api|auth|error|success|middleware|queue|external|user|compute",
-      "phase":"Client|API|Service|Database|External|Async|Ops",
+      "phase":"Start|Step|Decision|Branch|Success|Failure|Async",
       "risk":"low|medium|high",
       "confidence":"low|medium|high",
       "inputs":["..."],
@@ -51,10 +52,29 @@ FLOW_JSON:{
 }
 
 Analysis rules:
+- If the user asks for architecture, system design, service maps, platform maps, or high-level system flows, create a senior-architect system map with graphType:"architecture" and layout:"architecture".
+- Architecture maps should be clean left-to-right component diagrams: entry/client -> gateway/API -> core services -> data stores/integrations/async outputs.
+- Do not draw or invent enclosing category boxes, swimlanes, bounded-context containers, or giant labels like "Business Services" or "Customer Experience". Use normal nodes only.
+- In architecture maps, each node should be a real component/service/data store/integration, not a category wrapper.
+- Architecture maps should show only critical relationships and stay readable within 10 seconds.
+- Prefer 6-12 nodes for architecture maps. Remove low-value helper calls and duplicate dependencies.
+- If the user asks for step-by-step behavior, login flow, approval flow, if/else logic, lifecycle, or branches, create a workflow/flowchart view with graphType:"general" or "business" and layout:"flow".
+- Workflow views must show the actual process steps in order.
+- Show the actual process steps in order: for example user opens login -> enters credentials -> credentials valid? -> yes/no branches -> nested checks -> final outcome.
+- Use type:"decision" for every condition, branch, validation, if/else, yes/no, success/failure, or choice point.
+- Decision nodes should be phrased as questions, such as "Credentials valid?" or "MFA required?".
+- Branch edges must have short labels like "yes", "no", "valid", "invalid", "success", "failure", "timeout", or the condition value.
+- Branches can contain more decisions. Make nested branches explicit when they help understanding.
+- Do not use phase names such as Customer Experience, Business Services, API Gateway, Infrastructure, Analytics, or Data Layer as visible category nodes.
+- Do not pack multiple unrelated systems into large category boxes. Each node should be one real action, condition, event, component, service, data store, integration, or outcome.
+- Prefer a clean top-to-bottom flow with branches spreading left/right underneath decision nodes.
+- Optimize for the person asking "what happens next?" rather than "what business domain owns this?".
+- Hide implementation-level helper calls unless they change the path or explain an important condition.
 - If the user pastes code, infer the runtime flow: entrypoints, validation, auth, services, external APIs, database writes, async jobs, errors, and final response.
 - If the user pastes notes, infer the business workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
 - If the source is vague, still create the best graph and mark uncertain nodes with confidence:"low".
-- Prefer 10-18 nodes for real systems; use fewer only for very small input.
+- Prefer 8-16 nodes for normal flows; use fewer when that is clearer.
+-For Complex code which user paste or Folder scructure,Prefer to show as many nodes as possible to cover all critical steps, but remove noise and keep the graph understandable within 15 seconds.
 - Every edge endpoint must reference an existing node id.
 - Use conditional edges for branches, async edges for queues/background jobs, error edges for failures.
 - Avoid generic nodes like "Process Data" unless the input is truly unclear.
@@ -73,8 +93,8 @@ export const TOOLS: ToolCategory[] = [
       {
         id: "visualize",
         icon: Wand2,
-        label: "Map System",
-        desc: "Turn code, notes, APIs, or workflows into an interactive system graph",
+        label: "Visualize Flow",
+        desc: "",
         prompt: (i) => `
 ${FLOW_SYS}
 
@@ -99,7 +119,7 @@ ${i}
   id: "docs",
   icon: FileText,
   label: "Generate Docs",
-  desc: "Turn pasted code, APIs, schemas, or workflows into docs",
+  desc: "",
   prompt: (i) => `
 Analyze the input and generate the most appropriate technical documentation.
 

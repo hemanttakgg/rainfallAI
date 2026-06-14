@@ -30,6 +30,10 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "Rainfall Docs",
   description: "AI-powered documentation workspace for engineering teams",
+  icons: {
+    icon: "/Logo.png",
+    apple: "/Logo.png",
+  },
 }
 
 export default function RootLayout({

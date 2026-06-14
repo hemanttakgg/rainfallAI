@@ -14,6 +14,8 @@ export interface WorkflowNodeData extends Record<string, unknown> {
   outputs?: string[]
   codeReferences?: WorkflowNode["codeReferences"]
   order?: number
+  layout?: FlowData["layout"] | FlowData["graphType"]
+  theme?: "dark" | "light"
   dimmed?: boolean
   connected?: boolean
 }

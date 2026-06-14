@@ -16,6 +16,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
+    console.log("[Rainfall payment] Verifying payment", {
+      clerkId: userId,
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      hasSignature: Boolean(razorpay_signature),
+    });
+
     const body = `${razorpay_order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
@@ -23,6 +30,12 @@ export async function POST(req: NextRequest) {
       .digest("hex");
 
     if (expectedSignature !== razorpay_signature) {
+      console.log("[Rainfall payment] Signature verification failed", {
+        clerkId: userId,
+        razorpayOrderId: razorpay_order_id,
+        razorpayPaymentId: razorpay_payment_id,
+      });
+
       await connectDB();
       const user = await getOrCreateUserByClerkId(userId);
       await Payment.findOneAndUpdate(
@@ -75,6 +88,15 @@ export async function POST(req: NextRequest) {
         razorpay_payment_id,
         razorpay_signature,
       },
+    });
+
+    console.log("[Rainfall payment] Payment verified and subscription activated", {
+      clerkId: userId,
+      razorpayOrderId: razorpay_order_id,
+      razorpayPaymentId: razorpay_payment_id,
+      plan: result.plan.code,
+      subscriptionStatus: result.subscription.status,
+      subscriptionId: result.subscription._id.toString(),
     });
 
     return NextResponse.json({

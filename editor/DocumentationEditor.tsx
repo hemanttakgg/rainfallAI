@@ -46,7 +46,7 @@ export function DocumentationEditor({ markdown, isStreaming, onHtmlChange, theme
   }, [editor])
 
   return (
-    <section className={`doc-editor-${theme} relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-x ${
+    <section className={`doc-editor-${theme} relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-r ${
       isLight ? "border-slate-200 bg-white/72 backdrop-blur-xl" : "border-white/10 bg-[#090d14]/90"
     }`}>
       <EditorToolbar editor={editor} theme={theme} />

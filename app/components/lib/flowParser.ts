@@ -22,11 +22,13 @@ const NODE_TYPES = new Set<NodeType>([
  */
 export function parseFlowJSON(content: string): FlowData | null {
   try {
-    const marker = "FLOW_JSON:"
+    const marker = "FLOW_JSON"
     const idx = content.indexOf(marker)
     if (idx === -1) return null
 
-    const raw = content.slice(idx + marker.length).trim()
+    const afterMarker = content.slice(idx + marker.length).trimStart()
+    const raw = afterMarker.startsWith(":") ? afterMarker.slice(1).trimStart() : afterMarker
+    if (!raw.startsWith("{")) return null
 
     // Find balanced closing brace
     let depth = 0
@@ -52,7 +54,7 @@ export function parseFlowJSON(content: string): FlowData | null {
 
 /** Returns the text content that appears before the FLOW_JSON block */
 export function extractPrefixText(content: string): string {
-  const idx = content.indexOf("FLOW_JSON:")
+  const idx = content.indexOf("FLOW_JSON")
   if (idx <= 0) return ""
   return content.slice(0, idx).trim()
 }
@@ -93,6 +95,7 @@ function normalizeFlowData(data: FlowData): FlowData | null {
     title: data.title ? String(data.title).slice(0, 90) : "System Flow",
     summary: data.summary ? String(data.summary).slice(0, 180) : undefined,
     graphType: normalizeGraphType(data.graphType),
+    layout: normalizeLayout(data.layout),
     nodes,
     edges,
     insights: Array.isArray(data.insights) ? data.insights.map(String).slice(0, 3) : undefined,
@@ -133,6 +136,10 @@ function normalizeEdgeKind(value: unknown): WorkflowEdge["kind"] {
 
 function normalizeGraphType(value: unknown): FlowData["graphType"] {
   return value === "code" || value === "architecture" || value === "business" || value === "data" || value === "debug" ? value : "general"
+}
+
+function normalizeLayout(value: unknown): FlowData["layout"] {
+  return value === "architecture" || value === "flow" ? value : undefined
 }
 
 function inferPhase(type: unknown, index: number) {

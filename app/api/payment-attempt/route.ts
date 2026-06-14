@@ -42,6 +42,14 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ success: false, error: "Missing order id" }, { status: 400 });
   }
 
+  console.log("[Rainfall payment] Recording payment attempt", {
+    clerkId: userId,
+    razorpayOrderId,
+    razorpayPaymentId,
+    status: nextStatus,
+    reason,
+  });
+
   await connectDB();
   const user = await getOrCreateUserByClerkId(userId);
   const existingPayment = await Payment.findOne({
@@ -73,6 +81,14 @@ export async function PATCH(req: Request) {
   };
 
   await existingPayment.save();
+
+  console.log("[Rainfall payment] Payment attempt saved", {
+    clerkId: userId,
+    userDbId: user._id.toString(),
+    razorpayOrderId,
+    razorpayPaymentId,
+    status: existingPayment.status,
+  });
 
   return NextResponse.json({
     success: true,

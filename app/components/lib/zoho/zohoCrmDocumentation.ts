@@ -1,6 +1,10 @@
 import type { Types } from "mongoose";
 
 import { getLatestZohoCrmSnapshot } from "@/app/components/lib/zoho/zohoCrmSnapshotRepository";
+import {
+  applySavedFunctionSources,
+  getZohoFunctionSourcesByOrg,
+} from "@/app/components/lib/zoho/zohoFunctionSourceRepository";
 
 type JsonObject = Record<string, unknown>;
 
@@ -22,8 +26,11 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
     modules?: SnapshotModule[];
     workflows?: JsonObject[];
     customFunctionReferences?: JsonObject[];
+    customFunctions?: JsonObject[];
     automationActions?: Record<string, JsonObject[]>;
   };
+  const savedFunctionSources = await getZohoFunctionSourcesByOrg(userId, snapshot.organizationId);
+  data.customFunctions = applySavedFunctionSources(data.customFunctions ?? [], savedFunctionSources);
 
   const sections: string[] = [
     `Zoho CRM documentation source for ${snapshot.organizationName}`,
@@ -35,6 +42,7 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
     `- Related lists: ${snapshot.summary.relatedLists}`,
     `- Workflow rules: ${snapshot.summary.workflows}`,
     `- Custom function references: ${snapshot.summary.customFunctions}`,
+    `- Custom function source bodies captured: ${(data.customFunctions ?? []).filter((item) => item.sourceCodeReturned === true).length}`,
     `- Automation actions discovered: ${snapshot.summary.automationActions}`,
     `- Scan completed at: ${snapshot.scanCompletedAt.toISOString()}`,
   ];
@@ -112,6 +120,23 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
     }
   }
 
+  const customFunctions = data.customFunctions ?? [];
+  sections.push("", "Custom functions:");
+  if (!customFunctions.length) {
+    sections.push("- No custom function source records were returned by Zoho CRM API.");
+  } else {
+    for (const item of customFunctions) {
+      sections.push(
+        `- ${text(item.name) || text(item.apiName) || text(item.id) || "Custom function"}: API name ${text(item.apiName) || "unknown"}, source code returned ${item.sourceCodeReturned === true ? "Yes" : "No"}`
+      );
+      const sourceCode = text(item.sourceCode);
+      if (sourceCode) {
+        sections.push("  Deluge source:");
+        sections.push(indent(fencedCode(sourceCode, "deluge"), "  "));
+      }
+    }
+  }
+
   const customFunctionReferences = data.customFunctionReferences ?? [];
   sections.push("", "Custom functions referenced by workflows:");
   if (!customFunctionReferences.length) {
@@ -163,8 +188,11 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
     modules?: SnapshotModule[];
     workflows?: JsonObject[];
     customFunctionReferences?: JsonObject[];
+    customFunctions?: JsonObject[];
     automationActions?: Record<string, JsonObject[]>;
   };
+  const savedFunctionSources = await getZohoFunctionSourcesByOrg(userId, snapshot.organizationId);
+  data.customFunctions = applySavedFunctionSources(data.customFunctions ?? [], savedFunctionSources);
   const lines: string[] = [
     `# Zoho CRM Documentation: ${snapshot.organizationName}`,
     "",
@@ -178,6 +206,7 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
     `- Related lists scanned: ${snapshot.summary.relatedLists}`,
     `- Workflow rules scanned: ${snapshot.summary.workflows}`,
     `- Custom function references found: ${snapshot.summary.customFunctions}`,
+    `- Custom function source bodies captured: ${(data.customFunctions ?? []).filter((item) => item.sourceCodeReturned === true).length}`,
     `- Automation actions discovered: ${snapshot.summary.automationActions}`,
   ];
 
@@ -248,6 +277,25 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
     for (const workflow of workflows) lines.push(formatWorkflow(workflow));
   }
 
+  lines.push("", "## Custom Functions", "");
+  const customFunctions = data.customFunctions ?? [];
+  if (!customFunctions.length) {
+    lines.push("- No custom function source records were returned by Zoho CRM API.");
+  } else {
+    for (const item of customFunctions) {
+      lines.push(
+        `### ${text(item.name) || text(item.apiName) || text(item.id) || "Custom function"}`,
+        "",
+        `- API name: ${text(item.apiName) || "unknown"}`,
+        `- Source code returned: ${item.sourceCodeReturned === true ? "Yes" : "No"}`,
+        ""
+      );
+
+      const sourceCode = text(item.sourceCode);
+      if (sourceCode) lines.push("```deluge", sourceCode, "```", "");
+    }
+  }
+
   lines.push("", "## Custom Function References", "");
   const customFunctionReferences = data.customFunctionReferences ?? [];
   if (!customFunctionReferences.length) {
@@ -295,11 +343,36 @@ function formatField(field: JsonObject) {
     `unique: ${booleanText(field.unique)}`,
   ];
 
-  const pickListValues = Array.isArray(field.pick_list_values)
-    ? `, picklist values: ${field.pick_list_values.length}`
-    : "";
+  const pickListValues = formatPickListValues(field.pick_list_values);
 
   return `- ${label} (${details.join(", ")}${pickListValues})`;
+}
+
+function formatPickListValues(value: unknown) {
+  const values = readPickListValues(value);
+  if (!values.length) return "";
+
+  const shown = values.slice(0, 30).join(", ");
+  const remaining = values.length - 30;
+  return `, picklist values: ${shown}${remaining > 0 ? `, +${remaining} more` : ""}`;
+}
+
+function readPickListValues(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((item) => {
+      if (typeof item === "string") return item;
+      if (!isObject(item)) return "";
+
+      return (
+        text(item.display_value) ||
+        text(item.actual_value) ||
+        text(item.api_name) ||
+        text(item.sequence_number)
+      );
+    })
+    .filter(Boolean);
 }
 
 function formatWorkflow(workflow: JsonObject) {
@@ -328,6 +401,17 @@ function booleanText(value: unknown) {
 
 function humanize(value: string) {
   return value.replace(/([A-Z])/g, " $1").replace(/_/g, " ").trim();
+}
+
+function fencedCode(value: string, language: string) {
+  return `\`\`\`${language}\n${value}\n\`\`\``;
+}
+
+function indent(value: string, prefix: string) {
+  return value
+    .split("\n")
+    .map((line) => `${prefix}${line}`)
+    .join("\n");
 }
 
 function isObject(value: unknown): value is JsonObject {

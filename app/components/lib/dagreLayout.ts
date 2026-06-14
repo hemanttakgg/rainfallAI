@@ -1,31 +1,36 @@
 import type { Edge, Node } from "@xyflow/react"
 import type { WorkflowNodeData } from "@/app/components/lib/nodeFactory"
+import type { FlowData } from "@/app/components/workflow/types/workflow"
 
-const NODE_W = 300
-const NODE_H = 142
+export const WORKFLOW_NODE_WIDTH = 300
+export const WORKFLOW_NODE_HEIGHT = 92
+
+type LayoutOptions = Pick<FlowData, "graphType" | "layout">
 
 /**
  * Applies a top-down dagre layout to React Flow nodes/edges.
  */
 export async function applyDagreLayout(
   nodes: Node<WorkflowNodeData>[],
-  edges: Edge[]
+  edges: Edge[],
+  options: LayoutOptions = {}
 ): Promise<Node<WorkflowNodeData>[]> {
   const dagre = (await import("dagre")).default
+  const architectureMode = options.graphType === "architecture" || options.layout === "architecture"
 
   const g = new dagre.graphlib.Graph()
   g.setDefaultEdgeLabel(() => ({}))
   g.setGraph({
-    rankdir: "TB",
-    ranksep: Math.max(142, nodes.length > 12 ? 178 : 156),
-    nodesep: Math.max(96, nodes.length > 12 ? 124 : 108),
-    edgesep: 58,
-    marginx: 96,
-    marginy: 92,
+    rankdir: architectureMode ? "LR" : "TB",
+    ranksep: architectureMode ? (nodes.length > 12 ? 280 : 230) : (nodes.length > 12 ? 170 : 145),
+    nodesep: architectureMode ? (nodes.length > 12 ? 140 : 118) : (nodes.length > 12 ? 150 : 128),
+    edgesep: architectureMode ? 92 : 84,
+    marginx: 120,
+    marginy: 120,
   })
 
   nodes.forEach((node) => {
-    g.setNode(node.id, { width: NODE_W, height: NODE_H })
+    g.setNode(node.id, { width: WORKFLOW_NODE_WIDTH, height: WORKFLOW_NODE_HEIGHT })
   })
 
   edges.forEach((edge) => {
@@ -39,8 +44,8 @@ export async function applyDagreLayout(
     return {
       ...node,
       position: {
-        x: pos.x - NODE_W / 2,
-        y: pos.y - NODE_H / 2,
+        x: pos.x - WORKFLOW_NODE_WIDTH / 2,
+        y: pos.y - WORKFLOW_NODE_HEIGHT / 2,
       },
     }
   })

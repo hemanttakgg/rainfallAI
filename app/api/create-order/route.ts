@@ -51,6 +51,17 @@ export async function POST(req: Request) {
     },
   });
 
+  console.log("[Rainfall payment] Razorpay order created", {
+    clerkId: userId,
+    userDbId: user._id.toString(),
+    planId: proPlan._id.toString(),
+    billingInterval,
+    razorpayOrderId: order.id,
+    amount,
+    currency,
+    receipt: order.receipt,
+  });
+
   await Payment.findOneAndUpdate(
     { razorpayOrderId: order.id },
     {
@@ -77,6 +88,14 @@ export async function POST(req: Request) {
     },
     { upsert: true, runValidators: true }
   );
+
+  console.log("[Rainfall payment] Payment order saved", {
+    clerkId: userId,
+    userDbId: user._id.toString(),
+    razorpayOrderId: order.id,
+    status: "created",
+    billingInterval,
+  });
 
   return NextResponse.json(order);
 }

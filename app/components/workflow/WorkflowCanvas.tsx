@@ -23,6 +23,7 @@ import { WorkflowToolbar } from "./WorkflowToolbar"
 import { WorkflowSidebar } from "./WorkflowSidebar"
 import { useWorkflowLayout } from "@/app/components/hooks/useWorkflowLayout"
 import { NODE_META } from "@/app/components/lib/nodeConfig"
+import { WORKFLOW_NODE_HEIGHT, WORKFLOW_NODE_WIDTH } from "@/app/components/lib/dagreLayout"
 import type { FlowData, NodeType } from "@/app/components/workflow/types/workflow"
 import type { WorkflowNodeData } from "@/app/components/lib/nodeFactory"
 
@@ -33,14 +34,17 @@ const EDGE_TYPES: EdgeTypes = {
   workflowEdge: WorkflowEdge as unknown as EdgeTypes[string],
 }
 
-function ScaleIndicator() {
+function ScaleIndicator({ theme }: { theme: "dark" | "light" }) {
   const { zoom } = useViewport()
+  const isLight = theme === "light"
+
   return (
     <div style={{
       position: "absolute", bottom: 14, left: 14,
-      fontSize: 10, color: "rgba(255,255,255,0.2)",
-      background: "rgba(0,0,0,0.4)", borderRadius: 5,
+      fontSize: 10, color: isLight ? "#64748b" : "rgba(226,232,240,0.46)",
+      background: isLight ? "#ffffff" : "rgba(9,13,24,0.92)", borderRadius: 5,
       padding: "3px 7px", fontVariantNumeric: "tabular-nums",
+      border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(165,180,252,0.14)",
       zIndex: 5, pointerEvents: "none",
     }}>
       {Math.round(zoom * 100)}%
@@ -51,6 +55,7 @@ function ScaleIndicator() {
 interface Props {
   data: FlowData
   title: string
+  theme?: "dark" | "light"
   fullscreen?: boolean
   minimapDefault?: boolean
   onOpenFullscreen?: () => void
@@ -60,11 +65,13 @@ interface Props {
 export function WorkflowCanvas({
   data,
   title,
+  theme = "dark",
   fullscreen = false,
   minimapDefault = false,
   onOpenFullscreen,
   onCloseFullscreen,
 }: Props) {
+  const isLight = theme === "light"
   const { nodes, edges, isLayoutReady } = useWorkflowLayout(data)
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null)
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null)
@@ -118,6 +125,8 @@ export function WorkflowCanvas({
         (selectedNodeId !== null && (e.source === selectedNodeId || e.target === selectedNodeId)),
       data: {
         ...(e.data ?? {}),
+        layout: data.layout ?? data.graphType,
+        theme,
         active:
           e.id === selectedEdgeId ||
           (selectedNodeId !== null && (e.source === selectedNodeId || e.target === selectedNodeId)),
@@ -128,19 +137,21 @@ export function WorkflowCanvas({
         sourceType: nodeTypeMap.get(e.source) ?? "step",
       },
     }))
-  }, [edges, nodes, selectedEdgeId, selectedNodeId])
+  }, [data.graphType, data.layout, edges, nodes, selectedEdgeId, selectedNodeId, theme])
 
   const nodesWithSelection = useMemo(() =>
     nodes.map((n) => ({
       ...n,
       selected: n.id === selectedNodeId,
-      data: {
-        ...n.data,
-        connected: selectedNeighborhood?.has(n.id) && n.id !== selectedNodeId,
+        data: {
+          ...n.data,
+          theme,
+          layout: data.layout ?? data.graphType,
+          connected: selectedNeighborhood?.has(n.id) && n.id !== selectedNodeId,
         dimmed: selectedNeighborhood !== null && !selectedNeighborhood.has(n.id),
       },
     })),
-    [nodes, selectedNeighborhood, selectedNodeId]
+    [data.graphType, data.layout, nodes, selectedNeighborhood, selectedNodeId, theme]
   )
 
   const graphStats = useMemo(() => getGraphStats(nodes, edges), [nodes, edges])
@@ -160,7 +171,7 @@ export function WorkflowCanvas({
     setSelectedEdgeId(null)
   }, [])
 
-  if (!isLayoutReady) return <CanvasSkeleton />
+  if (!isLayoutReady) return <CanvasSkeleton theme={theme} />
 
   return (
     <div ref={canvasRef} style={{ position: "relative", width: "100%", height: "100%", minHeight: 0 }}>
@@ -174,33 +185,37 @@ export function WorkflowCanvas({
         onPaneClick={onPaneClick}
         edgesFocusable
         edgesReconnectable={false}
-        fitView={nodes.length <= 8}
-        fitViewOptions={{ padding: fullscreen ? 0.11 : 0.2 }}
+        fitView
+        fitViewOptions={{ padding: fullscreen ? 0.11 : 0.18, maxZoom: 0.9 }}
         defaultViewport={{
-          x: fullscreen ? 90 : -70,
-          y: fullscreen ? 36 : 8,
-          zoom: fullscreen ? 0.74 : 0.66,
+          x: 40,
+          y: 40,
+          zoom: 0.55,
         }}
-        minZoom={0.1}
+        minZoom={0.06}
         maxZoom={2.8}
         style={{
           width: "100%",
           height: "100%",
-          background: "linear-gradient(135deg, rgba(15,23,42,0.86), rgba(3,7,18,0.98) 48%, rgba(12,10,24,0.96))",
+          background: isLight
+            ? "#f8fafc"
+            : "linear-gradient(135deg, rgba(15,23,42,0.86), rgba(3,7,18,0.98) 48%, rgba(12,10,24,0.96))",
         }}
         proOptions={{ hideAttribution: true }}
       >
         <Background
           variant={BackgroundVariant.Dots}
-          gap={28}
-          size={0.65}
-          color="rgba(148,163,184,0.08)"
+          gap={18}
+          size={isLight ? 0.8 : 0.65}
+          color={isLight ? "#d7dee8" : "rgba(148,163,184,0.08)"}
         />
 
         {showMinimap && (
           <WorkflowMiniMap
             nodes={nodesWithSelection as Node<WorkflowNodeData>[]}
             edges={edges}
+            theme={theme}
+            layout={data.layout ?? data.graphType}
             fullscreen={fullscreen}
             viewportSize={viewportSize}
           />
@@ -212,11 +227,11 @@ export function WorkflowCanvas({
           style={{
             bottom: 14,
             left: 14,
-            background: "rgba(9,13,24,0.92)",
-            border: "1px solid rgba(165,180,252,0.14)",
+            background: isLight ? "#ffffff" : "rgba(9,13,24,0.92)",
+            border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(165,180,252,0.14)",
             borderRadius: 8,
             overflow: "hidden",
-            boxShadow: "0 18px 42px rgba(0,0,0,0.38)",
+            boxShadow: isLight ? "0 8px 18px rgba(15,23,42,0.1)" : "0 18px 42px rgba(0,0,0,0.38)",
           }}
         />
 
@@ -236,7 +251,7 @@ export function WorkflowCanvas({
           onCloseFullscreen={onCloseFullscreen}
         />
 
-        <ScaleIndicator />
+        <ScaleIndicator theme={theme} />
       </ReactFlow>
 
       <WorkflowSidebar
@@ -250,7 +265,9 @@ export function WorkflowCanvas({
   )
 }
 
-function CanvasSkeleton() {
+function CanvasSkeleton({ theme }: { theme: "dark" | "light" }) {
+  const isLight = theme === "light"
+
   return (
     <div style={{
       width: "100%",
@@ -261,26 +278,26 @@ function CanvasSkeleton() {
       alignItems: "center",
       justifyContent: "center",
       gap: 18,
-      background: "#08080f",
+      background: isLight ? "#f8fafc" : "#08080f",
     }}>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ width: 100, height: 58, borderRadius: 10, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", animation: `skelPulse 1.8s ease-in-out ${i * 0.2}s infinite` }} />
+          <div key={i} style={{ width: 100, height: 58, borderRadius: 10, background: isLight ? "#ffffff" : "rgba(255,255,255,0.04)", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255,255,255,0.07)", animation: `skelPulse 1.8s ease-in-out ${i * 0.2}s infinite` }} />
         ))}
       </div>
       <div style={{ display: "flex", gap: 24 }}>
         {[0, 1].map((i) => (
-          <div key={i} style={{ width: 2, height: 28, borderRadius: 1, background: "rgba(255,255,255,0.08)", animation: `skelPulse 1.8s ease-in-out ${i * 0.3}s infinite` }} />
+          <div key={i} style={{ width: 2, height: 28, borderRadius: 1, background: isLight ? "#dbe3ee" : "rgba(255,255,255,0.08)", animation: `skelPulse 1.8s ease-in-out ${i * 0.3}s infinite` }} />
         ))}
       </div>
       <div style={{ display: "flex", gap: 12 }}>
         {[0, 1].map((i) => (
-          <div key={i} style={{ width: 100, height: 58, borderRadius: 10, background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)", animation: `skelPulse 1.8s ease-in-out ${i * 0.25 + 0.4}s infinite` }} />
+          <div key={i} style={{ width: 100, height: 58, borderRadius: 10, background: isLight ? "#ffffff" : "rgba(255,255,255,0.04)", border: isLight ? "1px solid #e2e8f0" : "1px solid rgba(255,255,255,0.07)", animation: `skelPulse 1.8s ease-in-out ${i * 0.25 + 0.4}s infinite` }} />
         ))}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <div style={{ width: 14, height: 14, borderRadius: "50%", border: "2px solid rgba(165,180,252,0.15)", borderTopColor: "#a5b4fc", animation: "skelSpin 0.8s linear infinite" }} />
-        <span style={{ fontSize: 12, color: "rgba(165,180,252,0.45)", fontFamily: "system-ui" }}>Rainfall is mapping the flow...</span>
+        <div style={{ width: 14, height: 14, borderRadius: "50%", border: isLight ? "2px solid #dbe3ee" : "2px solid rgba(165,180,252,0.15)", borderTopColor: isLight ? "#64748b" : "#a5b4fc", animation: "skelSpin 0.8s linear infinite" }} />
+        <span style={{ fontSize: 12, color: isLight ? "#64748b" : "rgba(165,180,252,0.45)", fontFamily: "system-ui" }}>Rainfall is mapping the flow...</span>
       </div>
       <style>{`
         @keyframes skelPulse { 0%,100%{opacity:.4} 50%{opacity:.85} }
@@ -293,19 +310,25 @@ function CanvasSkeleton() {
 function WorkflowMiniMap({
   nodes,
   edges,
+  theme,
+  layout,
   fullscreen,
   viewportSize,
 }: {
   nodes: Node<WorkflowNodeData>[]
   edges: Edge[]
+  theme: "dark" | "light"
+  layout?: string
   fullscreen: boolean
   viewportSize: { width: number; height: number }
 }) {
   const viewport = useViewport()
+  const isLight = theme === "light"
+  const isArchitecture = layout === "architecture"
   const width = fullscreen ? 238 : 178
   const height = fullscreen ? 156 : 122
-  const nodeWidth = 300
-  const nodeHeight = 142
+  const nodeWidth = WORKFLOW_NODE_WIDTH
+  const nodeHeight = WORKFLOW_NODE_HEIGHT
   const padding = 14
 
   const bounds = nodes.reduce(
@@ -357,9 +380,9 @@ function WorkflowMiniMap({
         height,
         zIndex: 9,
         borderRadius: 8,
-        border: "1px solid rgba(125,211,252,0.28)",
-        background: "linear-gradient(180deg, rgba(11,18,32,0.97), rgba(7,12,22,0.98))",
-        boxShadow: "0 18px 48px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.04)",
+        border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(125,211,252,0.22)",
+        background: isLight ? "#ffffff" : "linear-gradient(180deg, rgba(11,18,32,0.97), rgba(7,12,22,0.98))",
+        boxShadow: isLight ? "0 12px 28px rgba(15,23,42,0.12)" : "0 18px 48px rgba(0,0,0,0.46), inset 0 1px 0 rgba(255,255,255,0.04)",
         overflow: "hidden",
         pointerEvents: "none",
       }}
@@ -371,16 +394,20 @@ function WorkflowMiniMap({
           width={width - 16}
           height={height - 16}
           rx={4}
-          fill="rgba(15,23,42,0.42)"
-          stroke="rgba(148,163,184,0.26)"
+          fill={isLight ? "#f8fafc" : "rgba(15,23,42,0.42)"}
+          stroke={isLight ? "#e2e8f0" : "rgba(148,163,184,0.26)"}
         />
         {edges.map((edge) => {
           const source = nodeById.get(edge.source)
           const target = nodeById.get(edge.target)
           if (!source || !target) return null
 
-          const start = project(source.position.x + nodeWidth / 2, source.position.y + nodeHeight / 2)
-          const end = project(target.position.x + nodeWidth / 2, target.position.y + nodeHeight / 2)
+          const start = isArchitecture
+            ? project(source.position.x + nodeWidth, source.position.y + nodeHeight / 2)
+            : project(source.position.x + nodeWidth / 2, source.position.y + nodeHeight)
+          const end = isArchitecture
+            ? project(target.position.x, target.position.y + nodeHeight / 2)
+            : project(target.position.x + nodeWidth / 2, target.position.y)
 
           return (
             <line
@@ -389,7 +416,7 @@ function WorkflowMiniMap({
               y1={start.y}
               x2={end.x}
               y2={end.y}
-              stroke="rgba(203,213,225,0.5)"
+              stroke={isLight ? "#cbd5e1" : "rgba(203,213,225,0.5)"}
               strokeWidth={1.15}
             />
           )
@@ -410,9 +437,9 @@ function WorkflowMiniMap({
                 width={miniNodeWidth}
                 height={miniNodeHeight}
                 rx={2}
-                fill="rgba(15,23,42,0.92)"
-                stroke={selected ? "#f8fafc" : meta.color}
-                strokeOpacity={selected ? 0.95 : data.dimmed ? 0.22 : 0.55}
+                fill={isLight ? "#ffffff" : "rgba(15,23,42,0.92)"}
+                stroke={selected ? meta.color : isLight ? "#cbd5e1" : meta.color}
+                strokeOpacity={selected ? 0.95 : data.dimmed ? 0.22 : 0.75}
                 strokeWidth={selected ? 1.5 : 0.8}
               />
               <rect
@@ -429,7 +456,7 @@ function WorkflowMiniMap({
                 y1={topLeft.y + miniNodeHeight * 0.35}
                 x2={topLeft.x + miniNodeWidth * 0.78}
                 y2={topLeft.y + miniNodeHeight * 0.35}
-                stroke="rgba(226,232,240,0.56)"
+                stroke={isLight ? "#94a3b8" : "rgba(226,232,240,0.56)"}
                 strokeWidth={0.8}
                 strokeLinecap="round"
                 opacity={data.dimmed ? 0.28 : 1}
@@ -453,8 +480,8 @@ function WorkflowMiniMap({
           width={visibleRect.width}
           height={visibleRect.height}
           rx={3}
-          fill="rgba(125,211,252,0.1)"
-          stroke="#7dd3fc"
+          fill={isLight ? "rgba(99,102,241,0.08)" : "rgba(125,211,252,0.1)"}
+          stroke={isLight ? "#4f46e5" : "#7dd3fc"}
           strokeOpacity={0.86}
           strokeWidth={1.3}
           strokeDasharray="4 3"
@@ -481,9 +508,9 @@ function getGraphStats(nodes: Node<WorkflowNodeData>[], edges: Edge[]) {
 }
 
 function getWorkflowEdgeColor(kind: unknown) {
-  if (kind === "error") return "#fb7185"
-  if (kind === "async") return "#22d3ee"
-  if (kind === "conditional") return "#facc15"
-  if (kind === "fallback") return "#d8b4fe"
-  return "#94a3b8"
+  if (kind === "error") return "#ef4444"
+  if (kind === "async") return "#8b5cf6"
+  if (kind === "conditional") return "#f59e0b"
+  if (kind === "fallback") return "#64748b"
+  return "#cbd5e1"
 }

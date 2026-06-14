@@ -128,21 +128,10 @@ export function markdownToHtml(markdown: string) {
 
     /* ---------------- HEADINGS ---------------- */
 
-    if (line.startsWith("# ")) {
+    const heading = parseMarkdownHeading(line)
+    if (heading) {
       flushLists()
-      html.push(`<h1>${formatInline(line.slice(2))}</h1>`)
-      continue
-    }
-
-    if (line.startsWith("## ")) {
-      flushLists()
-      html.push(`<h2>${formatInline(line.slice(3))}</h2>`)
-      continue
-    }
-
-    if (line.startsWith("### ")) {
-      flushLists()
-      html.push(`<h3>${formatInline(line.slice(4))}</h3>`)
+      html.push(`<h${heading.level}>${formatInline(heading.text)}</h${heading.level}>`)
       continue
     }
 
@@ -231,6 +220,20 @@ function getTableCells(line: string) {
     .split("|")
     .slice(1, -1)
     .map((cell) => cell.trim())
+}
+
+function parseMarkdownHeading(line: string) {
+  const match = /^(#{1,6})\s*(.+)$/.exec(line)
+  if (!match) return null
+
+  const marker = match[1]
+  const text = match[2].trim()
+  if (!text) return null
+
+  return {
+    level: Math.min(marker.length, 3),
+    text,
+  }
 }
 
 /* ---------------- HTML TO MARKDOWN ---------------- */
@@ -331,4 +334,3 @@ function escapeHtml(value: string) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
 }
-

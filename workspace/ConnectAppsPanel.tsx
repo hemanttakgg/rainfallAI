@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { CheckCircle2, Cloud, FileText, Link2, Loader2, LockKeyhole, PlugZap, RefreshCcw, Radar, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, Cloud, Code2, FileText, Link2, Loader2, LockKeyhole, PlugZap, Radar, RefreshCcw, Save, Search, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useEntitlements } from "@/hooks/use-entitlements";
@@ -55,12 +55,29 @@ type SnapshotStatus = {
   error?: string;
 };
 
+type FunctionSourceItem = {
+  functionKey: string;
+  functionName: string;
+  apiName: string | null;
+  sourceCodeReturned: boolean;
+  savedSourceCode: string | null;
+  savedSourceUpdatedAt: string | null;
+};
+
 export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPanelProps) {
   const [status, setStatus] = useState<ZohoStatus | null>(null);
   const [snapshotStatus, setSnapshotStatus] = useState<SnapshotStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<"connect" | "disconnect" | "scan" | "docs" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [functionPanelOpen, setFunctionPanelOpen] = useState(false);
+  const [functionSources, setFunctionSources] = useState<FunctionSourceItem[]>([]);
+  const [functionSourcesLoading, setFunctionSourcesLoading] = useState(false);
+  const [functionSourceSaving, setFunctionSourceSaving] = useState(false);
+  const [selectedFunctionKey, setSelectedFunctionKey] = useState("");
+  const [functionSourceCode, setFunctionSourceCode] = useState("");
+  const [functionSearch, setFunctionSearch] = useState("");
   const { canUseZohoCrm, loading: entitlementLoading } = useEntitlements();
   const isLight = theme === "light";
 
@@ -95,6 +112,28 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
       setLoading(false);
     }
   }, [loadSnapshotStatus, loadStatus]);
+
+  const loadFunctionSources = useCallback(async () => {
+    setFunctionSourcesLoading(true);
+
+    try {
+      const response = await fetch("/api/integrations/zoho/functions", { cache: "no-store" });
+      const data = (await response.json()) as { success?: boolean; functions?: FunctionSourceItem[]; error?: string };
+
+      if (!response.ok) throw new Error(data.error || "Could not load function sources");
+
+      const functions = data.functions ?? [];
+      setFunctionSources(functions);
+
+      const nextSelected = functions[0]?.functionKey || "";
+      setSelectedFunctionKey(nextSelected);
+      setFunctionSourceCode(functions.find((item) => item.functionKey === nextSelected)?.savedSourceCode || "");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not load function sources");
+    } finally {
+      setFunctionSourcesLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (entitlementLoading) return;
@@ -229,8 +268,65 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
     }
   }
 
+  async function saveFunctionSource() {
+    const selected = functionSources.find((item) => item.functionKey === selectedFunctionKey);
+    if (!selected) {
+      setMessage("Select a Zoho function first.");
+      return;
+    }
+
+    if (!functionSourceCode.trim()) {
+      setMessage("Paste the Deluge function source before saving.");
+      return;
+    }
+
+    setFunctionSourceSaving(true);
+    setMessage(null);
+
+    try {
+      const response = await fetch("/api/integrations/zoho/functions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          functionKey: selected.functionKey,
+          functionName: selected.functionName,
+          apiName: selected.apiName,
+          sourceCode: functionSourceCode,
+        }),
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string };
+
+      if (!response.ok) throw new Error(data.error || "Could not save function source");
+
+      setMessage("Function source saved. CRM docs and chat will use it.");
+      setFunctionSources((current) =>
+        current.map((item) =>
+          item.functionKey === selected.functionKey
+            ? {
+                ...item,
+                savedSourceCode: functionSourceCode,
+                savedSourceUpdatedAt: new Date().toISOString(),
+              }
+            : item
+        )
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save function source");
+    } finally {
+      setFunctionSourceSaving(false);
+    }
+  }
+
   const proLocked = !entitlementLoading && !canUseZohoCrm;
   const connected = Boolean(canUseZohoCrm && status?.connected && status.connection);
+  const selectedFunction = functionSources.find((item) => item.functionKey === selectedFunctionKey);
+  const savedFunctionCount = functionSources.filter((item) => item.savedSourceCode || item.sourceCodeReturned).length;
+  const filteredFunctionSources = functionSources.filter((item) => {
+    const query = functionSearch.trim().toLowerCase();
+    if (!query) return true;
+
+    return `${item.functionName} ${item.apiName || ""}`.toLowerCase().includes(query);
+  });
 
   return (
     <div className={`flex h-full overflow-y-auto p-4 sm:p-6 ${
@@ -238,7 +334,7 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
         ? "bg-[radial-gradient(circle_at_18%_0%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_86%_18%,rgba(16,185,129,0.12),transparent_30%),linear-gradient(135deg,#f8fbff_0%,#f4f8fb_52%,#edf6f8_100%)] text-slate-950"
         : "bg-[#080a10] text-white"
     }`}>
-      <div className="mx-auto flex h-full w-full max-w-5xl flex-col">
+      <div className="mx-auto flex h-full w-full max-w-6xl flex-col">
         <div className="flex items-start gap-4">
           <div className={`grid size-11 shrink-0 place-items-center rounded-lg border ${
             isLight ? "border-cyan-200 bg-cyan-50 text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-200"
@@ -250,25 +346,41 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
               Connect apps
             </p>
             <h2 className={`mt-2 text-lg font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>
-              CRM connections
+              Integrations marketplace
             </h2>
             <p className={`mt-2 max-w-2xl text-sm leading-6 ${isLight ? "text-slate-600" : "text-white/48"}`}>
-              Connect Zoho CRM so Rainfall can securely prepare for metadata-driven CRM documentation.
+              Connect business apps so Rainfall can understand source systems, answer context-aware questions, and prepare complete documentation.
             </p>
           </div>
         </div>
 
-        <section className={`mt-6 rounded-lg border p-5 backdrop-blur-xl ${
-          isLight ? "border-slate-200 bg-white/78 shadow-sm" : "border-white/10 bg-white/[0.03]"
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/28"}`}>
+            Available now
+          </p>
+          <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+            isLight ? "border-slate-200 bg-white/80 text-slate-500" : "border-white/10 bg-white/[0.04] text-white/40"
+          }`}>
+            CRM metadata
+          </span>
+        </div>
+
+        <section className={`mt-3 rounded-lg border p-5 backdrop-blur-xl transition ${
+          isLight ? "border-slate-200 bg-white/84 shadow-sm hover:border-cyan-200" : "border-white/10 bg-white/[0.04] hover:border-cyan-300/20"
         }`}>
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-            <div className="flex min-w-0 gap-4">
+          <div className="flex flex-col gap-5">
+            <div className="flex min-w-0 flex-1 gap-4">
               <ZohoMark />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className={`text-base font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>
                     Zoho CRM
                   </h3>
+                  <span className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium ${
+                    isLight ? "border-cyan-200 bg-cyan-50 text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-100"
+                  }`}>
+                    Pro
+                  </span>
                   <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium ${
                     connected
                       ? isLight
@@ -283,19 +395,19 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                   </span>
                 </div>
 
-                <p className={`mt-2 text-sm leading-6 ${isLight ? "text-slate-600" : "text-white/48"}`}>
+                <p className={`mt-2 max-w-3xl text-sm leading-6 ${isLight ? "text-slate-600" : "text-white/48"}`}>
                   Connect Zoho CRM, scan metadata, and generate CRM documentation from modules, fields, layouts, workflows, and functions.
                 </p>
 
                 {proLocked ? (
                   <div className={`mt-5 rounded-lg border p-4 ${
-                    isLight ? "border-amber-200 bg-amber-50 text-amber-950" : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50"
+                    isLight ? "border-cyan-200 bg-cyan-50 text-cyan-950" : "border-cyan-300/20 bg-cyan-300/[0.08] text-cyan-50"
                   }`}>
                     <div className="flex items-start gap-3">
                       <LockKeyhole className="mt-0.5 size-4 shrink-0" />
                       <div>
                         <p className="text-sm font-semibold">Zoho CRM is a Pro integration.</p>
-                        <p className={`mt-1 text-sm leading-6 ${isLight ? "text-amber-900/70" : "text-amber-50/60"}`}>
+                        <p className={`mt-1 text-sm leading-6 ${isLight ? "text-cyan-900/68" : "text-cyan-50/60"}`}>
                           Upgrade to Pro or Pro Yearly to connect CRM accounts, scan metadata, and generate complete CRM documentation.
                         </p>
                       </div>
@@ -308,54 +420,328 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                   </div>
                 ) : connected && status?.connection ? (
                   <>
-                    <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-                      <Info label="Organization" value={status.connection.organizationName} isLight={isLight} />
-                      <Info
-                        label="Connected user"
-                        value={status.connection.connectedUserEmail || status.connection.connectedUserName || "Zoho user"}
-                        isLight={isLight}
-                      />
-                      <Info
-                        label="Connected on"
-                        value={new Date(status.connection.connectedAt).toLocaleDateString()}
-                        isLight={isLight}
-                      />
-                      <Info label="API domain" value={status.connection.apiDomain} isLight={isLight} />
-                    </div>
-
-                    {snapshotStatus?.snapshot && (
-                      <div className={`mt-4 rounded-lg border p-3 ${
-                        isLight ? "border-slate-200 bg-white/80" : "border-white/10 bg-black/20"
-                      }`}>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className={`text-sm font-semibold ${isLight ? "text-slate-900" : "text-white/82"}`}>
-                            Latest CRM scan
+                    <div className={`mt-5 rounded-lg border px-4 py-3 ${
+                      isLight ? "border-slate-200 bg-white/76" : "border-white/10 bg-black/16"
+                    }`}>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <p className={`truncate text-sm font-semibold ${isLight ? "text-slate-900" : "text-white/84"}`}>
+                            {status.connection.organizationName}
                           </p>
-                          <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>
-                            {new Date(snapshotStatus.snapshot.scanCompletedAt).toLocaleString()}
+                          <p className={`mt-1 truncate text-xs ${isLight ? "text-slate-500" : "text-white/40"}`}>
+                            {snapshotStatus?.snapshot
+                              ? `${snapshotStatus.snapshot.summary.modules.toLocaleString()} modules, ${snapshotStatus.snapshot.summary.fields.toLocaleString()} fields scanned`
+                              : "Connected. Run a scan to prepare CRM documentation."}
                           </p>
                         </div>
-                        <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
-                          <Metric label="Modules" value={snapshotStatus.snapshot.summary.modules} isLight={isLight} />
-                          <Metric label="Fields" value={snapshotStatus.snapshot.summary.fields} isLight={isLight} />
-                          <Metric label="Layouts" value={snapshotStatus.snapshot.summary.layouts} isLight={isLight} />
-                          <Metric label="Relations" value={snapshotStatus.snapshot.summary.relatedLists} isLight={isLight} />
-                          <Metric label="Workflows" value={snapshotStatus.snapshot.summary.workflows} isLight={isLight} />
-                          <Metric label="Functions" value={snapshotStatus.snapshot.summary.customFunctions} isLight={isLight} />
-                          <Metric label="Warnings" value={snapshotStatus.snapshot.summary.warnings} isLight={isLight} />
+                        <button
+                          type="button"
+                          onClick={() => setDetailsOpen((current) => !current)}
+                          className={`inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-all duration-300 ease-out ${
+                            isLight
+                              ? "border-slate-200 bg-white text-slate-600 hover:border-cyan-200 hover:text-cyan-800"
+                              : "border-white/10 bg-white/[0.04] text-white/54 hover:border-cyan-300/20 hover:text-cyan-100"
+                          }`}
+                          aria-expanded={detailsOpen}
+                        >
+                          {detailsOpen ? "Hide details" : "View details"}
+                          <ChevronDown className={`size-3.5 transition-transform duration-300 ease-out ${detailsOpen ? "rotate-180" : ""}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextOpen = !functionPanelOpen;
+                            setFunctionPanelOpen(nextOpen);
+                            if (nextOpen) void loadFunctionSources();
+                          }}
+                          className={`inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-all duration-300 ease-out ${
+                            functionPanelOpen
+                              ? isLight
+                                ? "border-cyan-200 bg-cyan-50 text-cyan-800"
+                                : "border-cyan-300/20 bg-cyan-300/10 text-cyan-100"
+                              : isLight
+                                ? "border-slate-200 bg-white text-slate-600 hover:border-cyan-200 hover:text-cyan-800"
+                                : "border-white/10 bg-white/[0.04] text-white/54 hover:border-cyan-300/20 hover:text-cyan-100"
+                          }`}
+                          aria-expanded={functionPanelOpen}
+                        >
+                          <Code2 className="size-3.5" />
+                          Function source
+                        </button>
+                      </div>
+
+                      <div className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                        detailsOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      }`}>
+                        <div className="min-h-0">
+                          <div className="mt-4 grid gap-3 border-t border-white/10 pt-4 text-sm sm:grid-cols-2">
+                            <Info label="Organization" value={status.connection.organizationName} isLight={isLight} />
+                            <Info
+                              label="Connected user"
+                              value={status.connection.connectedUserEmail || status.connection.connectedUserName || "Zoho user"}
+                              isLight={isLight}
+                            />
+                            <Info
+                              label="Connected on"
+                              value={new Date(status.connection.connectedAt).toLocaleDateString()}
+                              isLight={isLight}
+                            />
+                            <Info label="API domain" value={status.connection.apiDomain} isLight={isLight} />
+                          </div>
+
+                          {snapshotStatus?.snapshot && (
+                            <div className={`mt-4 rounded-lg border p-3 ${
+                              isLight ? "border-slate-200 bg-white/80" : "border-white/10 bg-black/20"
+                            }`}>
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className={`text-sm font-semibold ${isLight ? "text-slate-900" : "text-white/82"}`}>
+                                  Latest CRM scan
+                                </p>
+                                <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>
+                                  {new Date(snapshotStatus.snapshot.scanCompletedAt).toLocaleString()}
+                                </p>
+                              </div>
+                              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                                <Metric label="Modules" value={snapshotStatus.snapshot.summary.modules} isLight={isLight} />
+                                <Metric label="Fields" value={snapshotStatus.snapshot.summary.fields} isLight={isLight} />
+                                <Metric label="Layouts" value={snapshotStatus.snapshot.summary.layouts} isLight={isLight} />
+                                <Metric label="Relations" value={snapshotStatus.snapshot.summary.relatedLists} isLight={isLight} />
+                                <Metric label="Workflows" value={snapshotStatus.snapshot.summary.workflows} isLight={isLight} />
+                                <Metric label="Functions" value={snapshotStatus.snapshot.summary.customFunctions} isLight={isLight} />
+                                <Metric label="Warnings" value={snapshotStatus.snapshot.summary.warnings} isLight={isLight} />
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    )}
+                      <div className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                        functionPanelOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                      }`}>
+                        <div className="min-h-0">
+                          <div className={`mt-4 overflow-hidden rounded-xl border ${
+                            isLight ? "border-slate-200 bg-white/88 shadow-sm" : "border-white/10 bg-[#080b12]"
+                          }`}>
+                            <div className={`border-b px-4 py-4 ${
+                              isLight ? "border-slate-200 bg-slate-50/70" : "border-white/10 bg-white/[0.025]"
+                            }`}>
+                              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                                <div className="flex min-w-0 items-start gap-3">
+                                  <div className={`grid size-9 shrink-0 place-items-center rounded-lg border ${
+                                    isLight ? "border-cyan-200 bg-cyan-50 text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-100"
+                                  }`}>
+                                    <Code2 className="size-4" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className={`text-sm font-semibold ${isLight ? "text-slate-900" : "text-white/86"}`}>
+                                      Function source library
+                                    </p>
+                                    <p className={`mt-1 max-w-2xl text-xs leading-5 ${isLight ? "text-slate-500" : "text-white/44"}`}>
+                                      Add Deluge source for scanned Zoho functions so docs and chat can explain the actual logic.
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                                    isLight ? "border-slate-200 bg-white text-slate-600" : "border-white/10 bg-black/20 text-white/50"
+                                  }`}>
+                                    {functionSources.length.toLocaleString()} functions
+                                  </span>
+                                  <span className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${
+                                    savedFunctionCount
+                                      ? isLight
+                                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                        : "border-emerald-300/20 bg-emerald-300/10 text-emerald-100"
+                                      : isLight
+                                        ? "border-slate-200 bg-white text-slate-500"
+                                        : "border-white/10 bg-black/20 text-white/42"
+                                  }`}>
+                                    {savedFunctionCount.toLocaleString()} with source
+                                  </span>
+                                  {functionSourcesLoading && (
+                                    <span className={`inline-flex items-center gap-2 text-xs ${isLight ? "text-slate-500" : "text-white/42"}`}>
+                                      <Loader2 className="size-3.5 animate-spin" />
+                                      Loading
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {functionSources.length ? (
+                              <div className="grid gap-0 lg:grid-cols-[minmax(18rem,24rem)_minmax(0,1fr)]">
+                                <div className={`border-b p-3 lg:border-b-0 lg:border-r ${
+                                  isLight ? "border-slate-200 bg-slate-50/40" : "border-white/10 bg-black/14"
+                                }`}>
+                                  <label className={`flex h-10 items-center gap-2 rounded-lg border px-3 ${
+                                    isLight ? "border-slate-200 bg-white text-slate-500" : "border-white/10 bg-[#060910] text-white/36"
+                                  }`}>
+                                    <Search className="size-4 shrink-0" />
+                                    <input
+                                      value={functionSearch}
+                                      onChange={(event) => setFunctionSearch(event.target.value)}
+                                      placeholder="Search functions"
+                                      className={`min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:opacity-70 ${
+                                        isLight ? "text-slate-900" : "text-white/80"
+                                      }`}
+                                    />
+                                  </label>
+
+                                  <div className="mt-3 max-h-[30rem] overflow-y-auto pr-1">
+                                    {filteredFunctionSources.map((item) => {
+                                      const isSelected = selectedFunctionKey === item.functionKey;
+                                      const statusLabel = item.savedSourceCode ? "Saved" : item.sourceCodeReturned ? "From Zoho" : "Needed";
+
+                                      return (
+                                        <button
+                                          key={item.functionKey}
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedFunctionKey(item.functionKey);
+                                            setFunctionSourceCode(item.savedSourceCode || "");
+                                          }}
+                                          className={`group mb-1 flex w-full gap-3 rounded-lg border px-3 py-3 text-left transition-all duration-300 ease-out last:mb-0 ${
+                                            isSelected
+                                              ? isLight
+                                                ? "border-cyan-200 bg-cyan-50 text-cyan-950 shadow-sm"
+                                                : "border-cyan-300/25 bg-cyan-300/10 text-cyan-50 shadow-[0_0_0_1px_rgba(103,232,249,0.06)]"
+                                              : isLight
+                                                ? "border-transparent text-slate-600 hover:border-slate-200 hover:bg-white"
+                                                : "border-transparent text-white/50 hover:border-white/10 hover:bg-white/[0.04] hover:text-white/78"
+                                          }`}
+                                        >
+                                          <div className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-md border ${
+                                            isSelected
+                                              ? isLight
+                                                ? "border-cyan-200 bg-white text-cyan-700"
+                                                : "border-cyan-300/25 bg-cyan-300/10 text-cyan-100"
+                                              : isLight
+                                                ? "border-slate-200 bg-white text-slate-400"
+                                                : "border-white/10 bg-black/20 text-white/36"
+                                          }`}>
+                                            <Code2 className="size-3.5" />
+                                          </div>
+                                          <span className="min-w-0 flex-1">
+                                            <span className="line-clamp-2 break-words text-sm font-semibold leading-5">
+                                              {item.functionName}
+                                            </span>
+                                            <span className={`mt-2 inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                                              item.savedSourceCode
+                                                ? isLight
+                                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                                  : "border-emerald-300/20 bg-emerald-300/10 text-emerald-100"
+                                                : item.sourceCodeReturned
+                                                  ? isLight
+                                                    ? "border-cyan-200 bg-cyan-50 text-cyan-700"
+                                                    : "border-cyan-300/20 bg-cyan-300/10 text-cyan-100"
+                                                  : isLight
+                                                    ? "border-slate-200 bg-slate-50 text-slate-500"
+                                                    : "border-white/10 bg-white/[0.03] text-white/42"
+                                            }`}>
+                                              {item.savedSourceCode && <CheckCircle2 className="size-3" />}
+                                              {statusLabel}
+                                            </span>
+                                          </span>
+                                        </button>
+                                      );
+                                    })}
+
+                                    {!filteredFunctionSources.length && (
+                                      <div className={`rounded-lg border border-dashed px-3 py-8 text-center text-sm ${
+                                        isLight ? "border-slate-200 bg-white text-slate-500" : "border-white/10 bg-white/[0.02] text-white/42"
+                                      }`}>
+                                        No functions match that search.
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="min-w-0 p-4">
+                                  <div className={`overflow-hidden rounded-xl border ${
+                                    isLight ? "border-slate-200 bg-white" : "border-white/10 bg-[#050810]"
+                                  }`}>
+                                    <div className={`flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between ${
+                                      isLight ? "border-slate-200 bg-slate-50/70" : "border-white/10 bg-white/[0.025]"
+                                    }`}>
+                                      <div className="min-w-0">
+                                        <p className={`truncate text-sm font-semibold ${isLight ? "text-slate-900" : "text-white/86"}`}>
+                                          {selectedFunction?.functionName || "Select a function"}
+                                        </p>
+                                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                                          <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                                            selectedFunction?.savedSourceCode
+                                              ? isLight
+                                                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                                : "border-emerald-300/20 bg-emerald-300/10 text-emerald-100"
+                                              : isLight
+                                                ? "border-slate-200 bg-white text-slate-500"
+                                                : "border-white/10 bg-black/20 text-white/42"
+                                          }`}>
+                                            {selectedFunction?.savedSourceCode ? "Saved source" : "Manual source"}
+                                          </span>
+                                          {selectedFunction?.apiName && (
+                                            <span className={`max-w-full truncate rounded-md border px-2 py-0.5 font-mono text-[11px] ${
+                                              isLight ? "border-slate-200 bg-white text-slate-500" : "border-white/10 bg-black/20 text-white/42"
+                                            }`}>
+                                              {selectedFunction.apiName}
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={saveFunctionSource}
+                                        disabled={functionSourceSaving || !selectedFunction || !functionSourceCode.trim()}
+                                      >
+                                        {functionSourceSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                                        Save source
+                                      </Button>
+                                    </div>
+
+                                    <textarea
+                                      value={functionSourceCode}
+                                      onChange={(event) => setFunctionSourceCode(event.target.value)}
+                                      disabled={!selectedFunction || functionSourceSaving}
+                                      spellCheck={false}
+                                      placeholder="Paste Deluge function code here..."
+                                      className={`min-h-[30rem] w-full resize-y border-0 px-4 py-4 font-mono text-xs leading-6 outline-none transition disabled:opacity-50 ${
+                                        isLight
+                                          ? "bg-white text-slate-900 placeholder:text-slate-400"
+                                          : "bg-[#050810] text-white/82 placeholder:text-white/28"
+                                      }`}
+                                    />
+                                  </div>
+
+                                  <p className={`mt-3 text-xs leading-5 ${isLight ? "text-slate-500" : "text-white/38"}`}>
+                                    {selectedFunction?.savedSourceUpdatedAt
+                                      ? `Last saved ${new Date(selectedFunction.savedSourceUpdatedAt).toLocaleString()}.`
+                                      : "Copy the function body from Zoho CRM and save it here once. Future docs and chat responses will include it automatically."}
+                                  </p>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className={`mt-4 rounded-lg border border-dashed px-4 py-5 text-sm ${
+                                isLight ? "border-slate-200 bg-slate-50/75 text-slate-500" : "border-white/10 bg-black/16 text-white/42"
+                              }`}>
+                                Scan Zoho CRM first, or make sure workflow function references are available in the scan.
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </>
                 ) : (
-                  <p className={`mt-5 text-sm ${isLight ? "text-slate-500" : "text-white/42"}`}>
-                    Zoho CRM is not connected yet.
-                  </p>
+                  <div className={`mt-5 rounded-lg border border-dashed px-4 py-3 ${
+                    isLight ? "border-slate-200 bg-slate-50/75 text-slate-500" : "border-white/10 bg-black/16 text-white/42"
+                  }`}>
+                    <p className="text-sm">Zoho CRM is ready to connect.</p>
+                  </div>
                 )}
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-wrap gap-3">
+            <div className="flex w-full shrink-0 flex-wrap gap-3">
               <Button type="button" onClick={connectZoho} disabled={Boolean(working) || entitlementLoading}>
                 {working === "connect" ? <Loader2 className="size-4 animate-spin" /> : connected ? <RefreshCcw className="size-4" /> : <Link2 className="size-4" />}
                 {connected ? "Reconnect" : "Connect CRM"}

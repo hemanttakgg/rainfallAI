@@ -37,7 +37,10 @@ export function useWorkflowLayout(data: FlowData | null): WorkflowLayout {
       }
 
       const { nodes: rawNodes, edges: rawEdges } = buildFlowElements(data)
-      const layoutedNodes = await applyDagreLayout(rawNodes, rawEdges)
+      const layoutedNodes = await applyDagreLayout(rawNodes, rawEdges, {
+        graphType: data.graphType,
+        layout: data.layout,
+      })
 
       if (isCurrent) {
         setLayout({ nodes: layoutedNodes, edges: rawEdges, isLayoutReady: true })

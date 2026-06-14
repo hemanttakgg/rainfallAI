@@ -1,6 +1,10 @@
 import type { Types } from "mongoose";
 
 import { getLatestZohoCrmSnapshot } from "@/app/components/lib/zoho/zohoCrmSnapshotRepository";
+import {
+  applySavedFunctionSources,
+  getZohoFunctionSourcesByOrg,
+} from "@/app/components/lib/zoho/zohoFunctionSourceRepository";
 
 type JsonObject = Record<string, unknown>;
 
@@ -42,7 +46,10 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
     modules?: SnapshotModule[];
     workflows?: JsonObject[];
     customFunctionReferences?: JsonObject[];
+    customFunctions?: JsonObject[];
   };
+  const savedFunctionSources = await getZohoFunctionSourcesByOrg(userId, snapshot.organizationId);
+  data.customFunctions = applySavedFunctionSources(data.customFunctions ?? [], savedFunctionSources);
   const relevantModuleScans = selectRelevantModules(data.modules ?? [], latestUserMessage);
   const lines: string[] = [
     "Rainfall CRM context from the user's latest Zoho CRM scan.",
@@ -66,7 +73,7 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
     if (fields.length) {
       lines.push("- Fields:");
       for (const field of fields) {
-        lines.push(`  - ${text(field.field_label) || text(field.display_label) || text(field.api_name) || "Unnamed field"} | API: ${text(field.api_name) || "unknown"} | Type: ${text(field.data_type) || "unknown"} | Required: ${booleanText(field.required)}`);
+        lines.push(`  - ${text(field.field_label) || text(field.display_label) || text(field.api_name) || "Unnamed field"} | API: ${text(field.api_name) || "unknown"} | Type: ${text(field.data_type) || "unknown"} | Required: ${booleanText(field.required)}${formatPickListValues(field.pick_list_values)}`);
       }
     }
 
@@ -88,6 +95,21 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
   }
 
   const functionReferences = data.customFunctionReferences ?? [];
+  const customFunctions = data.customFunctions ?? [];
+  if (customFunctions.length) {
+    lines.push("", "Custom functions returned by Zoho scan:");
+    for (const item of selectRelevantFunctions(customFunctions, latestUserMessage).slice(0, 12)) {
+      lines.push(`- ${text(item.name) || text(item.apiName) || text(item.id) || "Custom function"} | API: ${text(item.apiName) || "unknown"} | Source returned: ${item.sourceCodeReturned === true ? "yes" : "no"}`);
+      const sourceCode = text(item.sourceCode);
+      if (sourceCode) {
+        lines.push("  Deluge source:");
+        for (const line of sourceCode.split("\n").slice(0, 160)) {
+          lines.push(`  ${line}`);
+        }
+      }
+    }
+  }
+
   if (functionReferences.length) {
     lines.push("", "Custom function references returned by Zoho workflow details:");
     for (const reference of functionReferences.slice(0, 80)) {
@@ -139,6 +161,30 @@ function selectRelevantModules(modules: SnapshotModule[], message: string) {
     .slice(0, 20);
 }
 
+function selectRelevantFunctions(functions: JsonObject[], message: string) {
+  const normalized = message.toLowerCase();
+  const scored = functions
+    .map((item) => {
+      const names = [
+        text(item.name),
+        text(item.apiName),
+        text(item.id),
+      ].filter(Boolean);
+      const score = names.reduce((total, name) => {
+        const normalizedName = name.toLowerCase();
+        return total + (normalized.includes(normalizedName) ? 8 : normalizedName.split(/[_\s-]+/).some((part) => part && normalized.includes(part)) ? 2 : 0);
+      }, 0);
+
+      return { item, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const matched = scored.filter((item) => item.score > 0).map((item) => item.item);
+  if (matched.length) return matched;
+
+  return functions.filter((item) => item.sourceCodeReturned === true).slice(0, 8);
+}
+
 function text(value: unknown) {
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
@@ -153,6 +199,33 @@ function textFromApiObject(value: unknown) {
 function booleanText(value: unknown) {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   return "Unknown";
+}
+
+function formatPickListValues(value: unknown) {
+  const values = readPickListValues(value);
+  if (!values.length) return "";
+
+  const shown = values.slice(0, 20).join(", ");
+  const remaining = values.length - 20;
+  return ` | Picklist values: ${shown}${remaining > 0 ? `, +${remaining} more` : ""}`;
+}
+
+function readPickListValues(value: unknown) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((item) => {
+      if (typeof item === "string") return item;
+      if (!isObject(item)) return "";
+
+      return (
+        text(item.display_value) ||
+        text(item.actual_value) ||
+        text(item.api_name) ||
+        text(item.sequence_number)
+      );
+    })
+    .filter(Boolean);
 }
 
 function isObject(value: unknown): value is JsonObject {

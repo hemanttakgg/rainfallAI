@@ -60,6 +60,8 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
     setPending(true);
 
     try {
+      console.log("[Rainfall payment] Starting checkout", { interval });
+
       const res = await fetch("/api/create-order", {
         method: "POST",
         headers: {
@@ -78,6 +80,14 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
       }
 
       const order = await res.json();
+
+      console.log("[Rainfall payment] Razorpay order received", {
+        orderId: order?.id,
+        amount: order?.amount,
+        currency: order?.currency,
+        status: order?.status,
+        receipt: order?.receipt,
+      });
 
       if (!order?.id) {
         throw new Error("Payment order was not created");
@@ -114,6 +124,12 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
 
         handler: async (response: RazorpayCheckoutResponse) => {
           try {
+            console.log("[Rainfall payment] Checkout success callback", {
+              orderId: response.razorpay_order_id,
+              paymentId: response.razorpay_payment_id,
+              hasSignature: Boolean(response.razorpay_signature),
+            });
+
             const verify = await fetch("/api/verify-payment", {
               method: "POST",
               headers: {
@@ -123,6 +139,12 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
             });
 
             const result = await verify.json();
+
+            console.log("[Rainfall payment] Verification response", {
+              ok: verify.ok,
+              status: verify.status,
+              result,
+            });
 
             if (!verify.ok || !result.success) {
               throw new Error(result.error || "Payment verification failed");
@@ -136,6 +158,11 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
         },
         modal: {
           ondismiss: async () => {
+            console.log("[Rainfall payment] Checkout dismissed", {
+              orderId: order.id,
+              interval,
+            });
+
             await recordPaymentAttempt({
               status: "expired",
               reason: "Checkout was closed before payment completion.",
@@ -150,6 +177,15 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
       paymentObject.on("payment.failed", async (response: RazorpayFailureResponse) => {
         const description = response.error?.description || response.error?.reason || "Payment failed. Please try again.";
 
+        console.log("[Rainfall payment] Checkout failed", {
+          orderId: response.error?.metadata?.order_id || order.id,
+          paymentId: response.error?.metadata?.payment_id,
+          code: response.error?.code,
+          reason: response.error?.reason,
+          description,
+          raw: response,
+        });
+
         await recordPaymentAttempt({
           status: "failed",
           reason: description,
@@ -162,6 +198,10 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
 
       paymentObject.open();
     } catch (error) {
+      console.log("[Rainfall payment] Checkout start error", {
+        message: error instanceof Error ? error.message : "Could not start checkout",
+        error,
+      });
       toast.error(error instanceof Error ? error.message : "Could not start checkout");
       setPending(false);
     }

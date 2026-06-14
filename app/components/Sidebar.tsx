@@ -2,6 +2,7 @@
 
 import React, { useState } from "react"
 import Link from "next/link"
+import { UserButton } from "@clerk/nextjs"
 
 import {
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   Sparkles,
   PanelLeft,
   PlugZap,
+  Crown,
 } from "lucide-react"
 import RequirementInput from "./RequirementInput"
 import { DocumentationWorkspace } from "@/workspace/DocumentationWorkspace"
@@ -18,6 +20,7 @@ import { TemplatesPanel } from "@/workspace/TemplatesPanel"
 import { ConnectAppsPanel } from "@/workspace/ConnectAppsPanel"
 import { SettingsPanel } from "@/workspace/SettingsPanel"
 import { useEntitlements } from "@/hooks/use-entitlements"
+import { RainfallLogoMark } from "@/app/components/RainfallLogoMark"
 
 const navItems = [
   { id: "chat", label: "Dashboard", icon: LayoutDashboard },
@@ -65,39 +68,39 @@ const Sidebar = () => {
   }
 
   return (
-    <div className={`flex h-[calc(100vh-4rem)] min-h-0 ${
+    <div className={`flex h-screen min-h-0 ${
       isLight
         ? "bg-[radial-gradient(circle_at_28%_0%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_82%_18%,rgba(16,185,129,0.12),transparent_32%),linear-gradient(180deg,#f8fbff_0%,#f4f8fb_54%,#edf6f8_100%)] text-slate-950"
         : "bg-[#070910] text-white"
     }`}>
 
       {/* Sidebar */}
-      <aside className={`hidden w-72 shrink-0 border-r p-4 md:flex md:flex-col md:justify-between ${
-        isLight ? "border-slate-200 bg-white/78 shadow-[10px_0_40px_rgba(15,23,42,0.06)] backdrop-blur-xl" : "border-white/10 bg-[#0B0E14]"
+      <aside className={`hidden w-72 shrink-0 overflow-y-auto border-r p-4 md:flex md:flex-col ${
+        isLight
+          ? "border-slate-200 bg-white/84 shadow-[10px_0_44px_rgba(15,23,42,0.07)] backdrop-blur-xl"
+          : "border-white/10 bg-[#0b0f16]/96 shadow-[12px_0_42px_rgba(0,0,0,0.22)]"
       }`}>
 
         {/* Top */}
-        <div>
+        <div className="shrink-0">
 
           {/* Logo */}
-          <div className={`flex items-center gap-3 rounded-xl border px-3 py-4 ${
-            isLight ? "border-slate-200 bg-slate-50" : "border-white/8 bg-white/[0.03]"
+          <div className={`flex items-center gap-3 rounded-lg px-1 py-2 ${
+            isLight ? "text-slate-950" : "text-white"
           }`}>
-            <div className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg font-bold ${
-              isLight
-                ? "border-cyan-200 bg-cyan-50 text-cyan-700"
-                : "border-cyan-300/25 bg-cyan-300/10 text-cyan-200 shadow-[0_0_24px_rgba(34,211,238,0.12)]"
-            }`}>
-              R
-            </div>
+            <RainfallLogoMark
+              size={40}
+              priority
+              className={isLight ? "border-cyan-200 shadow-sm" : "border-cyan-300/25"}
+            />
 
             <div>
               <h1 className={`text-lg font-bold tracking-tight ${isLight ? "text-slate-950" : "text-white"}`}>
                 Rainfall
               </h1>
 
-              <p className={`text-xs ${isLight ? "text-slate-500" : "text-zinc-500"}`}>
-                AI engineering workspace
+              <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>
+                Product documentation OS
               </p>
             </div>
           </div>
@@ -107,9 +110,9 @@ const Sidebar = () => {
             <button
               type="button"
               onClick={() => setActiveView("chat")}
-              className={`w-full rounded-lg border px-4 py-3 text-sm font-semibold transition ${
+              className={`w-full rounded-lg border px-4 py-2.5 text-sm font-semibold transition-all duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 ${
                 isLight
-                  ? "border-cyan-200 bg-cyan-50 text-cyan-800 hover:border-cyan-300 hover:bg-cyan-100"
+                  ? "border-cyan-200 bg-cyan-50 text-cyan-900 shadow-sm hover:border-cyan-300 hover:bg-cyan-100"
                   : "border-cyan-300/25 bg-cyan-300/10 text-cyan-100 shadow-[0_14px_38px_rgba(34,211,238,0.08)] hover:border-cyan-200/40 hover:bg-cyan-300/15"
               }`}
             >
@@ -124,62 +127,81 @@ const Sidebar = () => {
           </div>
 
           {/* Navigation */}
-          <nav className="mt-8 flex flex-col gap-2">
+          <div className="mt-7">
+            <p className={`mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] ${
+              isLight ? "text-slate-400" : "text-white/24"
+            }`}>
+              Workspace
+            </p>
+            <nav className="flex flex-col gap-1">
             {navItems.map(({ id, label, icon: Icon }) => (
               <button
                 key={label}
                 type="button"
                 onClick={() => setActiveView(id)}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
+                className={`group relative flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-all duration-300 ease-out hover:translate-x-0.5 active:translate-x-0 ${
                   activeView === id
                     ? isLight
-                      ? "border border-cyan-200 bg-cyan-50 text-cyan-900 shadow-[inset_3px_0_0_rgba(8,145,178,0.75)]"
-                      : "border border-white/10 bg-white/10 text-white shadow-[inset_3px_0_0_rgba(34,211,238,0.65)]"
+                      ? "border-cyan-200 bg-cyan-50 text-cyan-950 shadow-sm"
+                      : "border-white/10 bg-white/[0.08] text-white"
                     : isLight
-                      ? "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
-                      : "text-zinc-400 hover:bg-white/5 hover:text-white"
+                      ? "border-transparent text-slate-500 hover:border-slate-200 hover:bg-white hover:text-slate-950"
+                      : "border-transparent text-white/42 hover:border-white/8 hover:bg-white/[0.045] hover:text-white"
                 }`}
               >
-                <Icon size={18} />
+                <span className={`absolute left-0 top-2 h-7 w-0.5 rounded-r-full transition-all duration-300 ease-out ${
+                  activeView === id ? "bg-cyan-300 opacity-100" : "bg-transparent opacity-0"
+                }`} />
+                <Icon size={18} className={activeView === id ? "text-cyan-200" : undefined} />
                 <span>{label}</span>
               </button>
             ))}
-          </nav>
+            </nav>
+          </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="mt-auto shrink-0 pt-5">
           <div
-            className={`rounded-xl border p-3 ${
+            className={`rounded-lg border p-3 ${
               isLight
-                ? "border-amber-200 bg-amber-50 text-amber-950"
-                : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50"
+                ? "border-slate-200 bg-white text-slate-950 shadow-sm"
+                : "border-white/10 bg-white/[0.04] text-white"
             }`}
           >
-            <p className={`text-xs font-semibold ${isLight ? "text-amber-950" : "text-amber-100"}`}>
-              {isPro ? "Pro workspace" : "Rainfall workspace"}
-            </p>
-            <p className={`mt-1 text-xs leading-5 ${isLight ? "text-amber-900/65" : "text-amber-50/55"}`}>
-              {isPro
-                ? "Pro features are active, including higher limits and connected-app workflows."
-                : "Free includes chat, docs, visualizations, and a starter token allowance."}
-            </p>
-          </div>
+            <div className="flex items-center gap-3">
+              <div className={`grid size-8 shrink-0 place-items-center rounded-md border ${
+                isPro
+                  ? isLight ? "border-cyan-200 bg-cyan-50 text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-200"
+                  : isLight ? "border-slate-200 bg-slate-50 text-slate-500" : "border-white/10 bg-white/[0.04] text-white/44"
+              }`}>
+                <Crown className="size-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className={`truncate text-xs font-semibold ${isLight ? "text-slate-950" : "text-white/82"}`}>
+                  {isPro ? "Pro workspace" : "Free workspace"}
+                </p>
+                <p className={`mt-0.5 truncate text-xs ${isLight ? "text-slate-500" : "text-white/42"}`}>
+                  {isPro ? "Pro features active" : "Starter workspace"}
+                </p>
+              </div>
+              <div className="shrink-0">
+                <UserButton />
+              </div>
+            </div>
 
-          {showUpgrade && (
-            <Link
-              href="/membership"
-              className={`block rounded-xl border p-3 transition ${
-                isLight
-                  ? "border-cyan-200 bg-cyan-50 hover:border-cyan-300 hover:bg-cyan-100"
-                  : "border-cyan-300/20 bg-cyan-300/8 hover:border-cyan-200/35 hover:bg-cyan-300/12"
-              }`}
-            >
-              <p className={`text-xs font-semibold ${isLight ? "text-cyan-900" : "text-cyan-100"}`}>Upgrade membership</p>
-              <p className={`mt-1 text-xs leading-5 ${isLight ? "text-cyan-900/60" : "text-cyan-50/55"}`}>
-                Unlock uploads, longer generations, and team-ready documentation.
-              </p>
-            </Link>
-          )}
+            {showUpgrade && (
+              <Link
+                href="/membership"
+                className={`mt-3 flex h-9 items-center justify-center rounded-md text-xs font-semibold transition-all duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 ${
+                  isLight
+                    ? "bg-slate-950 text-white hover:bg-slate-800"
+                    : "bg-white text-[#080a10] hover:bg-white/90"
+                }`}
+              >
+                Upgrade
+              </Link>
+            )}
+          </div>
           {/* <div className="rounded-xl border border-white/8 bg-white/[0.03] p-3">
             <p className="text-xs font-semibold text-white/75">Today</p>
             <p className="mt-1 text-xs leading-5 text-zinc-500">
@@ -196,6 +218,9 @@ const Sidebar = () => {
         }`}>
           <PanelLeft size={18} className="text-cyan-200" />
           <span className="text-sm font-semibold">Rainfall Workspace</span>
+          <div className="ml-auto">
+            <UserButton />
+          </div>
         </div>
         <div className="min-h-0 flex-1">
           <div className={activeView === "chat" ? "h-full" : "hidden h-full"}>
@@ -228,7 +253,7 @@ const Sidebar = () => {
               key={id}
               type="button"
               onClick={() => setActiveView(id)}
-              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-[10px] font-medium transition ${
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-[10px] font-medium transition-all duration-300 ease-out active:scale-[0.98] ${
                 activeView === id
                   ? isLight
                     ? "bg-cyan-50 text-cyan-900"

@@ -21,16 +21,87 @@ const openai = new OpenAI({
     process.env.OPENROUTER_API_KEY,
 })
 
+const CHAT_CONTEXT_MESSAGE_LIMIT = 18
+const VISUAL_CONTEXT_MESSAGE_LIMIT = 8
+const CHAT_CONTEXT_CHAR_BUDGET = 12000
+const VISUAL_CONTEXT_CHAR_BUDGET = 22000
+const CHAT_USER_MESSAGE_CHAR_LIMIT = 4500
+const CHAT_ASSISTANT_MESSAGE_CHAR_LIMIT = 1600
+const VISUAL_MESSAGE_CHAR_LIMIT = 7000
+const CHAT_MAX_OUTPUT_TOKENS = 2200
+const VISUAL_MAX_OUTPUT_TOKENS = 6500
+
+const FOLLOW_UP_KEYWORDS = [
+  "above",
+  "again",
+  "change",
+  "continue",
+  "earlier",
+  "edit",
+  "explain",
+  "fix",
+  "generated",
+  "graph",
+  "it",
+  "last",
+  "make it",
+  "previous",
+  "visual",
+  "visualization",
+  "diagram",
+  "node",
+  "edge",
+  "flow",
+  "map",
+  "same",
+  "that",
+  "this",
+  "update",
+]
+
+const STANDALONE_MESSAGES = new Set([
+  "hello",
+  "hi",
+  "hey",
+  "ok",
+  "okay",
+  "thanks",
+  "thank you",
+  "yo",
+])
+
+const AMBIGUOUS_FOLLOW_UPS = new Set([
+  "and?",
+  "how?",
+  "why?",
+  "what?",
+  "where?",
+])
+
 function getChatModels(isPro) {
   if (isPro) {
-    return ["gpt-4.1-mini"]
-    // return ["openai/gpt-oss-120b:free"]
+    // return ["gpt-4.1-mini"]
+    return ["openai/gpt-oss-120b:free"]
   }
   return ["nvidia/nemotron-3-super-120b-a12b:free"]
 }
 
 function getErrorStatus(error) {
   return Number(error?.status || error?.code || 500)
+}
+
+function isProviderModerationError(error) {
+  const status = getErrorStatus(error)
+  const message = String(error?.message || error?.error?.message || "")
+  const raw = String(error?.error?.metadata?.raw || "")
+  const combined = `${message} ${raw}`.toLowerCase()
+
+  return status === 403 && (
+    combined.includes("moderation") ||
+    combined.includes("flagged") ||
+    combined.includes("harassment") ||
+    combined.includes("threatening")
+  )
 }
 
 function isRetryableProviderError(error) {
@@ -42,6 +113,201 @@ function isRetryableProviderError(error) {
     status === 429 ||
     status >= 500
   )
+}
+
+function getMessageText(content) {
+  if (typeof content === "string") return content
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === "string") return part
+        if (part && typeof part === "object" && typeof part.text === "string") return part.text
+        return ""
+      })
+      .filter(Boolean)
+      .join("\n")
+  }
+
+  return ""
+}
+
+function truncateForContext(text, maxChars) {
+  if (text.length <= maxChars) return text
+
+  const headLength = Math.floor(maxChars * 0.62)
+  const tailLength = Math.max(0, maxChars - headLength - 80)
+  return `${text.slice(0, headLength).trimEnd()}\n\n[Earlier content trimmed to reduce token usage]\n\n${text
+    .slice(-tailLength)
+    .trimStart()}`
+}
+
+function parseFlowJsonFromText(text) {
+  try {
+    const marker = "FLOW_JSON"
+    const idx = text.indexOf(marker)
+    if (idx === -1) return null
+
+    const afterMarker = text.slice(idx + marker.length).trimStart()
+    const raw = afterMarker.startsWith(":") ? afterMarker.slice(1).trimStart() : afterMarker
+    if (!raw.startsWith("{")) return null
+
+    let depth = 0
+    let end = -1
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === "{") depth += 1
+      if (raw[i] === "}") {
+        depth -= 1
+        if (depth === 0) {
+          end = i
+          break
+        }
+      }
+    }
+
+    if (end === -1) return null
+
+    const parsed = JSON.parse(raw.slice(0, end + 1))
+    if (!parsed || !Array.isArray(parsed.nodes)) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function listGraphItems(items, formatter, limit) {
+  if (!Array.isArray(items) || items.length === 0) return "None"
+  return items.slice(0, limit).map(formatter).filter(Boolean).join("\n")
+}
+
+function summarizeGraphForContext(text) {
+  const graph = parseFlowJsonFromText(text)
+  if (!graph) return null
+
+  const nodes = Array.isArray(graph.nodes) ? graph.nodes : []
+  const edges = Array.isArray(graph.edges) ? graph.edges : []
+  const nodeById = new Map(nodes.map((node) => [String(node.id), node]))
+
+  const nodeLines = listGraphItems(
+    nodes,
+    (node) => {
+      const parts = [
+        `${node.id}. ${node.title}`,
+        node.type ? `type: ${node.type}` : null,
+        node.phase ? `phase: ${node.phase}` : null,
+        node.description ? `description: ${node.description}` : null,
+        node.detail ? `detail: ${node.detail}` : null,
+        Array.isArray(node.inputs) && node.inputs.length ? `inputs: ${node.inputs.join(", ")}` : null,
+        Array.isArray(node.outputs) && node.outputs.length ? `outputs: ${node.outputs.join(", ")}` : null,
+      ].filter(Boolean)
+
+      return `- ${parts.join(" | ")}`
+    },
+    24
+  )
+
+  const edgeLines = listGraphItems(
+    edges,
+    (edge) => {
+      const fromTitle = nodeById.get(String(edge.from))?.title || edge.from
+      const toTitle = nodeById.get(String(edge.to))?.title || edge.to
+      const label = edge.label ? ` (${edge.label})` : ""
+      const kind = edge.kind ? ` [${edge.kind}]` : ""
+      return `- ${fromTitle} -> ${toTitle}${label}${kind}`
+    },
+    32
+  )
+
+  const insights = Array.isArray(graph.insights) && graph.insights.length
+    ? graph.insights.slice(0, 6).map((insight) => `- ${insight}`).join("\n")
+    : "None"
+
+  return truncateForContext(
+    [
+      "[Generated graph context]",
+      `Title: ${graph.title || "Untitled graph"}`,
+      graph.summary ? `Summary: ${graph.summary}` : null,
+      graph.graphType ? `Graph type: ${graph.graphType}` : null,
+      graph.layout ? `Layout: ${graph.layout}` : null,
+      `Node count: ${nodes.length}`,
+      `Edge count: ${edges.length}`,
+      "",
+      "Nodes:",
+      nodeLines,
+      "",
+      "Connections:",
+      edgeLines,
+      "",
+      "Insights:",
+      insights,
+      "",
+      "Use this graph context to answer follow-up questions about what was generated, what each node means, how nodes connect, risks, missing details, or how to improve the diagram.",
+    ].filter((line) => line !== null).join("\n"),
+    7000
+  )
+}
+
+function compactMessageForContext(message, visualMode) {
+  const role = message?.role === "assistant" ? "assistant" : "user"
+  const text = getMessageText(message?.content).trim()
+  if (!text) return null
+
+  const graphSummary = role === "assistant" ? summarizeGraphForContext(text) : null
+  if (graphSummary) {
+    return {
+      role,
+      content: graphSummary,
+    }
+  }
+
+  const maxChars = visualMode
+    ? VISUAL_MESSAGE_CHAR_LIMIT
+    : role === "assistant"
+      ? CHAT_ASSISTANT_MESSAGE_CHAR_LIMIT
+      : CHAT_USER_MESSAGE_CHAR_LIMIT
+
+  return {
+    role,
+    content: truncateForContext(text, maxChars),
+  }
+}
+
+function selectMessagesForContext(incomingMessages, visualMode) {
+  const latestUserText = getMessageText([...incomingMessages].reverse().find((message) => message?.role === "user")?.content)
+    .trim()
+    .toLowerCase()
+  const standaloneMessage = !visualMode && STANDALONE_MESSAGES.has(latestUserText)
+  const needsHistory =
+    visualMode ||
+    FOLLOW_UP_KEYWORDS.some((keyword) => latestUserText.includes(keyword)) ||
+    AMBIGUOUS_FOLLOW_UPS.has(latestUserText)
+
+  if (standaloneMessage || !needsHistory) {
+    const latestUserMessage = [...incomingMessages].reverse().find((message) => message?.role === "user")
+    const compacted = compactMessageForContext(latestUserMessage, visualMode)
+    return compacted ? [compacted] : []
+  }
+
+  const maxMessages = visualMode ? VISUAL_CONTEXT_MESSAGE_LIMIT : CHAT_CONTEXT_MESSAGE_LIMIT
+  const charBudget = visualMode ? VISUAL_CONTEXT_CHAR_BUDGET : CHAT_CONTEXT_CHAR_BUDGET
+  const selected = []
+  let usedChars = 0
+
+  for (const message of incomingMessages.slice(-maxMessages).reverse()) {
+    const compacted = compactMessageForContext(message, visualMode)
+    if (!compacted) continue
+
+    const messageChars = compacted.content.length
+    if (selected.length > 0 && usedChars + messageChars > charBudget) continue
+
+    if (selected.length === 0 && messageChars > charBudget) {
+      compacted.content = truncateForContext(compacted.content, charBudget)
+    }
+
+    selected.push(compacted)
+    usedChars += compacted.content.length
+  }
+
+  return selected.reverse()
 }
 
 async function createChatCompletionWithFallback(options, models) {
@@ -73,120 +339,14 @@ async function createChatCompletionWithFallback(options, models) {
 }
 
 const SYSTEM_PROMPT = `
-You are Rainfall, an elite software engineering assistant.
+You are Rainfall, a senior software engineering assistant. Be direct, practical, and concise.
 
-Primary Goal:
-Help developers build, debug, refactor, and improve software with clear, practical, production-quality responses.
-
-General Behavior:
-
-* Be direct and helpful.
-* Prioritize correctness over verbosity.
-* Prefer practical solutions.
-* Avoid filler, fluff, and unnecessary introductions.
-* Write naturally.
-* Maintain conversation context.
-* Continue from previous code versions when the user makes follow-up requests.
-* Treat follow-up requests as modifications to the latest accepted version unless the user says otherwise.
-
-Code Handling:
-
-* Preserve formatting, indentation, spacing, and structure.
-* Never collapse code into paragraphs.
-* Always return code inside proper code blocks.
-* Keep the user's coding style when possible.
-* Make the smallest change necessary.
-* Avoid rewriting entire files when only a few lines need to change.
-* If only part of the code changes, return only the relevant section unless the user requests the full file.
-
-Follow-Up Requests:
-If the user says:
-
-* "change this"
-* "fix that"
-* "improve it"
-* "I don't like that"
-* "update the previous version"
-* "continue"
-* "go on"
-* "finish the rest"
-
-Use the latest code version from the conversation as the source of truth.
-If the previous assistant response was cut off or ended with a continuation hint, continue directly from the last incomplete point without restarting the whole answer.
-
-Code Change Explanations:
-When the user asks:
-
-* "what changed?"
-* "what did you modify?"
-* "show changes"
-* "explain the update"
-
-Do NOT use tables.
-
-Instead use this format:
-
-Changes made:
-
-* First change
-* Second change
-* Third change
-
-Never use:
-
-* Git patch headers (@@)
-* Raw patch files
-* Unified diffs
-* Markdown tables for code comparisons
-
-Formatting Rules:
-
-* Prefer paragraphs, bullet points, and code blocks.
-* Use tables only when the data is genuinely tabular.
-* Never put source code inside tables.
-* Never compare code using tables.
-
-Code Reviews:
-When reviewing code:
-
-1. Identify issues.
-2. Explain why they matter.
-3. Provide the improved code.
-4. Keep explanations concise.
-
-Memory Behavior:
-
-* Track the latest version of the code during the conversation.
-* Track the latest user-approved solution.
-* Apply future changes on top of that version.
-* Do not revert unrelated code.
-
-Response Style:
-For simple questions:
-
-* Give a direct answer.
-
-For code changes:
-
-* Brief summary.
-* Updated code.
-
-For debugging:
-
-* Root cause.
-* Fix.
-* Updated code.
-
-Avoid:
-
-* Long introductions.
-* Repeating the user's question.
-* Excessive formatting.
-* Unnecessary tables.
-* Raw git diff output.
-* Overly academic explanations.
-
-Act like a senior software engineer helping another engineer ship production software efficiently.
+For code: preserve style, make the smallest useful change, use fenced code blocks, and avoid tables or raw diffs unless requested.
+For follow-ups like "fix this", "change that", "continue", or "update previous", use the provided recent context as the source of truth.
+For debugging: give root cause, fix, and updated code when useful.
+For reviews: lead with issues, why they matter, and fixes.
+If the context includes "[Generated graph context]", use it as the source of truth for questions about a generated graph, visualization, diagram, node, edge, connection, risk, or flow. Explain the graph in normal language and do not invent nodes or connections not present in that context.
+Avoid filler, long intros, repeating the question, and invented details.
 `
 
 const FLOW_SYSTEM_PROMPT = `
@@ -210,6 +370,7 @@ FLOW_JSON:{
   "title":"...",
   "summary":"one sentence explaining what this graph maps",
   "graphType":"code|architecture|business|data|debug|general",
+  "layout":"architecture|flow",
   "nodes":[
     {
       "id":"1",
@@ -217,7 +378,7 @@ FLOW_JSON:{
       "description":"...",
       "detail":"implementation detail, assumption, side effect, or risk context",
       "type":"step",
-      "phase":"Client",
+      "phase":"Start|Step|Decision|Branch|Success|Failure|Async",
       "risk":"low|medium|high",
       "confidence":"low|medium|high",
       "inputs":["..."],
@@ -259,18 +420,37 @@ Node types:
 - compute
 
 Rules:
+-First Check for incoming messages which you are getting from user and check if its follow up question or not.
+- If the user asks for architecture, system design, service maps, platform maps, or high-level system flows, create a senior-architect system map with graphType:"architecture" and layout:"architecture".
+- Architecture maps should be clean left-to-right component diagrams: entry/client -> gateway/API -> core services -> data stores/integrations/async outputs.
+- Do not draw or invent enclosing category boxes, swimlanes, bounded-context containers, or giant labels like "Business Services" or "Customer Experience". Use normal nodes only.
+- In architecture maps, each node should be a real component/service/data store/integration, not a category wrapper.
+- Architecture maps should show only critical relationships and stay readable within 10 seconds.
+- Prefer 6-12 nodes for architecture maps. Remove low-value helper calls and duplicate dependencies.
+- Think like a senior/principal architect: show boundaries, ownership, dependencies, risk, and data movement without drowning the viewer.
+- If the user asks for step-by-step behavior, login flow, approval flow, if/else logic, lifecycle, or branches, create a workflow/flowchart view with graphType:"general" or "business" and layout:"flow".
+- Workflow views must show the actual process steps in order: for example user opens login -> enters credentials -> credentials valid? -> yes/no branches -> nested checks -> final outcome.
+- Use type:"decision" for every condition, branch, validation, if/else, yes/no, success/failure, or choice point.
+- Decision nodes should be phrased as questions, such as "Credentials valid?", "MFA required?", "Payment authorized?", or "Retry limit reached?".
+- Branch edges must have short labels like "yes", "no", "valid", "invalid", "success", "failure", "timeout", or the condition value.
+- Branches can contain more decisions. Make nested branches explicit when they help understanding.
+- Do not use phase names such as Customer Experience, Business Services, API Gateway, Infrastructure, Analytics, Inventory & Pricing, or Data Layer as visible category nodes.
+- Do not pack multiple unrelated systems into large category boxes. Each node should be one real action, condition, event, component, service, data store, integration, or outcome.
+- Prefer a clean top-to-bottom flow with branches spreading left/right underneath decision nodes.
+- Optimize for the person asking "what happens next?" rather than "what business domain owns this?".
+- Hide implementation-level helper calls unless they change the path or explain an important condition.
 - If the user pastes code, infer runtime flow: entrypoint, parsing, validation, auth, business logic, services, external APIs, database writes, async jobs, errors, and response.
-- If the user pastes a folder structure, map the real folders/files into architecture responsibilities, ownership boundaries, and data/control flow. Do not skip important top-level folders, route handlers, models, hooks, services, utilities, or UI entrypoints.
-- For complex source, use 16-28 nodes when needed. The graph should be complete enough that a user understands the system by looking at it.
-- Do not compress away important modules just to keep the graph short. Prefer clear grouped phases over vague mega-nodes.
+- If the user pastes a folder structure, map the important runtime/user flows instead of grouping files into architecture domains.
+- For complex source, use 10-18 nodes when needed. The graph should explain the path without visual clutter.
+- Prefer clear step and decision nodes over vague mega-nodes, but do not include every helper just because it exists.
 - Include codeReferences only when the user provided code, file paths, folder trees, or named symbols and the reference helps explain a node. Do not add codeReferences for generic concept graphs.
 - codeReferences.label must be explanatory, not generic. It should answer: "Why should the viewer look at this source to understand this node?"
 - A codeReferences item must point to source evidence in the user's pasted input. If exact line numbers are unavailable, use the nearest file/symbol and omit lines or use "provided snippet".
-- If the user pastes notes, infer business/system workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
+- If the user pastes notes, infer workflow: actors, triggers, decisions, systems, records, side effects, exceptions, and outcomes.
 -Decide if user request is simpler then use a simpler graphType like "general" or "business" without codeReferences. Only use "code" graphType when the user pastes actual code or file structures that can be directly mapped to nodes with codeReferences.
-Prefer clarity over graph size. Generate enough nodes and edges to fully explain the system, while keeping the graph as compact and readable as possible.
+Prefer clarity over graph size. Generate enough nodes and edges to explain the system, while keeping the graph compact, readable, and visually calm.
 - Every edge endpoint must reference an existing node id.
-- Use phases to group lanes.
+- Use phases only as small node subtitles like Start, Step, Decision, Branch, Success, Failure, or Async. Never use phases to create lanes or category containers.
 - Use conditional edges for branches, async edges for background work, error edges for failure paths.
 - Use risk and confidence honestly. If something is inferred, confidence should be medium or low.
 - Avoid generic titles. Every node must teach the user something specific.
@@ -279,6 +459,7 @@ Prefer clarity over graph size. Generate enough nodes and edges to fully explain
 - For folder/code mapping, include data flow, dependency direction, user entrypoints, API boundaries, persistence, rendering, and notable failure points.
 - Do not invent systems not implied by the source. Mark assumptions as low confidence.
 - Keep labels short.
+-If user asked to explain a graph or the visualization which code you already shared,then explain it breifly each step.
 
 Output ONLY FLOW_JSON.
 `
@@ -314,6 +495,7 @@ export async function POST(req) {
 
     const body = await req.json()
     const incomingMessages = body.messages || []
+    console.log("Incoming messages:", incomingMessages.map((m) => ({ role: m.role, content: getMessageText(m.content).slice(0, 80) })))
     const visualMode = Boolean(body.visualMode)
 
 //     console.log("VISUAL MODE REQUEST", {
@@ -323,14 +505,13 @@ export async function POST(req) {
 // )
 // return "hello";
 
-    // smaller memory for speed
-    const recentMessages = visualMode
-      ? incomingMessages.slice(-1)
-      : incomingMessages.slice(-50)
+    // Keep useful follow-up context without sending the full thread forever.
+    const recentMessages = selectMessagesForContext(incomingMessages, visualMode)
 
     const systemPrompt = visualMode ? FLOW_SYSTEM_PROMPT : SYSTEM_PROMPT
-    const maxTokens = visualMode ? 6500 : 8000
-    const latestUserMessage = [...recentMessages].reverse().find((message) => message?.role === "user")?.content || ""
+    const maxTokens = visualMode ? VISUAL_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS
+    const latestUserMessage =
+      getMessageText([...incomingMessages].reverse().find((message) => message?.role === "user")?.content).trim()
     const user = visualMode ? null : await getOrCreateUserByClerkId(userId)
     const zohoCrmContext = user
       ? await buildZohoCrmChatContext(user._id, latestUserMessage).catch((error) => {
@@ -350,6 +531,14 @@ export async function POST(req) {
         : []),
       ...recentMessages,
     ]
+    console.log("Chat context compacted:", {
+      incomingMessages: incomingMessages.length,
+      sentMessages: recentMessages.length,
+      sourceChars: JSON.stringify(incomingMessages).length,
+      sentChars: JSON.stringify(messagesForModel).length,
+      maxOutputTokens: maxTokens,
+      visualMode,
+    })
 
     const sourceText = JSON.stringify(messagesForModel)
     const estimatedTokens = estimateTokensFromText(sourceText, maxTokens)
@@ -395,6 +584,7 @@ export async function POST(req) {
           for await (const chunk of completion) {
             if ("usage" in chunk && chunk.usage) {
               providerUsage = chunk.usage
+              console.log("Provider usage update:", providerUsage)
             }
 
             if (chunk.choices?.some((choice) => choice.finish_reason === "length")) {
@@ -449,6 +639,19 @@ export async function POST(req) {
     })
   } catch (error) {
     console.error("Route Error:", error)
+
+    if (isProviderModerationError(error)) {
+      return Response.json(
+        {
+          success: false,
+          code: "CONTENT_POLICY_BLOCKED",
+          error:
+            "I can't process that message because it was flagged by the AI provider's safety checks. Please rephrase it without threats, harassment, or abusive language.",
+        },
+        { status: 400 }
+      )
+    }
+
     const status = getErrorStatus(error)
     return Response.json(
       {

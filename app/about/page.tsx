@@ -1,127 +1,145 @@
 import Link from "next/link"
-import { ArrowRight, Bot, FileText, Network, PlugZap, ShieldCheck, Sparkles } from "lucide-react"
+import {
+  ArrowRight,
+  Bot,
+  FileText,
+  GitBranch,
+  Network,
+  PlugZap,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react"
 
 import { Footer } from "../components/Footer"
 
-const pillars = [
-  {
-    icon: PlugZap,
-    title: "Connect the systems your team depends on",
-    body: "Bring structured context from supported business apps into Rainfall, starting with CRM metadata, so documentation reflects how the system is actually configured.",
-  },
-  {
-    icon: Bot,
-    title: "Chat with source-aware context",
-    body: "Ask questions across code, uploaded files, CRM metadata, templates, and architecture notes without rebuilding context from scratch every time.",
-  },
+const beliefs = [
   {
     icon: FileText,
-    title: "Generate documentation that teams can use",
-    body: "Create handovers, READMEs, implementation plans, CRM audits, API notes, and operating documentation in a focused writing workspace.",
+    title: "Documentation should be close to the source",
+    body: "Docs are more useful when they are generated from actual context: code, requirements, templates, connected-app metadata, and the decisions around the work.",
   },
   {
     icon: Network,
-    title: "Visualize complex systems",
-    body: "Turn workflows, services, auth paths, queues, dependencies, and business processes into readable diagrams for planning and review.",
+    title: "Systems need pictures, not only paragraphs",
+    body: "Architecture maps, dependency diagrams, workflow visuals, and CRM relationship maps help teams understand a system faster than long notes alone.",
+  },
+  {
+    icon: Bot,
+    title: "AI should help teams explain work clearly",
+    body: "Rainfall is not built to replace judgment. It is built to turn messy context into drafts, diagrams, and answers that teams can review and improve.",
+  },
+  {
+    icon: PlugZap,
+    title: "Business apps deserve real documentation",
+    body: "CRMs and internal tools often become critical systems without clear docs. Rainfall starts with Zoho CRM to help teams document how those systems are configured.",
   },
 ]
 
-const standards = [
-  "Authenticated workspaces for every user",
-  "Server-side plan and feature enforcement",
-  "Encrypted storage for integration tokens",
-  "Usage limits and billing state managed from the backend",
-  "Reusable templates for repeatable documentation workflows",
-  "Export-ready Markdown documentation",
+const principles = [
+  "Bring scattered context into one workspace.",
+  "Generate docs that are useful after export.",
+  "Make diagrams readable enough for handovers and reviews.",
+  "Keep connected-app workflows controlled and server-side.",
+  "Let templates preserve team-specific documentation style.",
+  "Design for builders, operators, and technical teams doing real work.",
+]
+
+const timeline = [
+  ["Context", "Project notes, files, app metadata, templates, and code snippets."],
+  ["Understanding", "Rainfall structures that context for answers, docs, and diagrams."],
+  ["Output", "Readable documentation, architecture maps, workflow visuals, and handover-ready artifacts."],
 ]
 
 export default function AboutPage() {
   return (
-    <main className="min-h-screen bg-[#05070b] text-white">
-      <section className="relative overflow-hidden border-b border-white/10 px-5 py-20 sm:px-10">
+    <main className="min-h-screen bg-[#040609] text-white antialiased">
+      <section className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="rainfall-grid absolute inset-0 opacity-55" aria-hidden />
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.024) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.024) 1px, transparent 1px)",
-            backgroundSize: "64px 64px",
-          }}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
+          className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(ellipse at 18% 0%, rgba(34,211,238,0.13), transparent 48%), radial-gradient(ellipse at 82% 12%, rgba(16,185,129,0.09), transparent 42%)",
+              "linear-gradient(180deg, rgba(4,6,9,0.76), #040609 94%), radial-gradient(ellipse at 20% 0%, rgba(14,165,233,0.15), transparent 44%), radial-gradient(ellipse at 82% 8%, rgba(16,185,129,0.12), transparent 42%)",
           }}
         />
 
-        <div className="relative mx-auto max-w-6xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3.5 py-1.5 text-xs font-medium text-cyan-100">
-            <Sparkles className="size-3.5" />
-            AI documentation and visualization platform
-          </span>
-          <h1 className="mt-7 max-w-4xl text-4xl font-semibold leading-tight tracking-tight text-white sm:text-6xl">
-            Rainfall helps teams understand, document, and explain the systems they run.
-          </h1>
-          <p className="mt-6 max-w-2xl text-base leading-7 text-white/55 sm:text-lg">
-            Modern teams work across codebases, CRMs, templates, diagrams, and scattered notes. Rainfall brings that
-            context into one workspace so teams can chat with it, generate documentation, and visualize how everything fits together.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href="/dashboard"
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-[#05070b] transition hover:bg-white/90"
-            >
-              Open Rainfall
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/membership#plans"
-              className="inline-flex h-11 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-5 text-sm font-medium text-white/70 transition hover:bg-white/[0.07] hover:text-white"
-            >
-              View membership
-            </Link>
+        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-lg border border-cyan-300/18 bg-cyan-300/[0.08] px-3 py-2 text-xs font-medium text-cyan-100">
+              <Sparkles className="size-3.5" />
+              About Rainfall
+            </div>
+            <h1 className="mt-7 max-w-3xl text-4xl font-semibold leading-[1.06] text-white sm:text-6xl">
+              Rainfall helps teams stop losing knowledge inside messy systems.
+            </h1>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-white/56 sm:text-lg">
+              Modern work is spread across codebases, CRMs, workflows, documents, templates, and memory. Rainfall turns that scattered context into clear docs, visual maps, and answers teams can trust.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link
+                href="/dashboard"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-cyan-200/24 bg-cyan-200/[0.08] px-6 text-sm font-semibold text-cyan-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_34px_rgba(14,165,233,0.10)] transition hover:border-cyan-100/36 hover:bg-cyan-200/[0.12] active:scale-[0.98]"
+              >
+                Open workspace
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href="/features"
+                className="inline-flex h-12 items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.045] px-6 text-sm font-semibold text-white/70 transition hover:bg-white/[0.075] hover:text-white"
+              >
+                Explore features
+              </Link>
+            </div>
           </div>
+
+          <MissionVisual />
         </div>
       </section>
 
-      <section className="border-b border-white/10 px-5 py-16 sm:px-10">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">The product</p>
-            <h2 className="mt-3 max-w-2xl text-3xl font-semibold tracking-tight text-white">
-              Built for the real work around software and business systems.
+      <section className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-7xl">
+          <div className="max-w-3xl">
+            <p className="text-xs font-semibold uppercase text-cyan-200/62">Why it exists</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
+              The hardest part of documentation is not writing. It is finding the truth.
             </h2>
+            <p className="mt-4 text-base leading-7 text-white/52">
+              Teams know how to ship. The problem is that knowledge gets trapped in scattered tools and old conversations. Rainfall exists to make that knowledge visible, reusable, and easier to explain.
+            </p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {pillars.map(({ icon: Icon, title, body }) => (
-              <article key={title} className="rounded-lg border border-white/10 bg-white/[0.035] p-5">
-                <span className="inline-flex size-10 items-center justify-center rounded-lg border border-cyan-300/20 bg-cyan-300/10 text-cyan-200">
+
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            {beliefs.map(({ icon: Icon, title, body }) => (
+              <article key={title} className="rounded-lg border border-white/[0.09] bg-white/[0.032] p-5">
+                <div className="inline-flex size-10 items-center justify-center rounded-lg border border-cyan-300/16 bg-cyan-300/[0.08] text-cyan-100">
                   <Icon className="size-5" />
-                </span>
+                </div>
                 <h3 className="mt-5 text-base font-semibold text-white">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-white/48">{body}</p>
+                <p className="mt-3 text-sm leading-6 text-white/50">{body}</p>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="border-b border-white/10 px-5 py-16 sm:px-10">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+      <section className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="rainfall-fine-grid absolute inset-0 opacity-25" aria-hidden />
+        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">Platform standards</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">Designed with control and clarity.</h2>
-            <p className="mt-4 text-sm leading-7 text-white/45">
-              Rainfall combines flexible AI workflows with account-level controls, feature gates, and integration security.
+            <p className="text-xs font-semibold uppercase text-emerald-200/62">Product principles</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
+              Built for clarity, source context, and practical output.
+            </h2>
+            <p className="mt-5 text-base leading-7 text-white/52">
+              Rainfall should feel useful inside real delivery work, not just impressive in a demo.
             </p>
           </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
-            {standards.map((item) => (
-              <div key={item} className="flex gap-3 rounded-lg border border-white/10 bg-white/[0.03] p-4">
-                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-300" />
+            {principles.map((item) => (
+              <div key={item} className="flex gap-3 rounded-lg border border-white/[0.09] bg-white/[0.032] p-4">
+                <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-200" />
                 <p className="text-sm leading-6 text-white/58">{item}</p>
               </div>
             ))}
@@ -129,23 +147,99 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="px-5 py-16 sm:px-10">
-        <div className="mx-auto max-w-3xl text-center">
-          <h2 className="text-3xl font-semibold tracking-tight text-white">Create clearer docs from the systems you already use.</h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-white/48">
-            Start with chat, docs, visualizations, and connected-app context in one workspace.
-          </p>
-          <Link
-            href="/dashboard"
-            className="mt-8 inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#05070b] transition hover:bg-white/90"
-          >
-            Get started
-            <ArrowRight className="size-4" />
-          </Link>
+      <section className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase text-cyan-200/62">How we think about output</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
+              Rainfall is useful when the next person understands faster.
+            </h2>
+            <p className="mt-5 text-base leading-7 text-white/52">
+              A good Rainfall output should explain what exists, why it exists, how it connects, and what someone should know before changing it.
+            </p>
+          </div>
+
+          <div className="overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.035]">
+            {timeline.map(([title, body], index) => (
+              <div key={title} className="grid gap-3 border-b border-white/[0.07] px-5 py-5 last:border-b-0 md:grid-cols-[12rem_1fr]">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-md border border-cyan-300/18 bg-cyan-300/[0.08] text-xs font-semibold text-cyan-100">
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 text-sm font-semibold text-white">{title}</span>
+                </div>
+                <p className="text-sm leading-6 text-white/52">{body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-6 py-10 lg:grid-cols-[1fr_0.72fr] lg:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase text-cyan-200/62">Start clear</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
+              Create documentation from the systems you already use.
+            </h2>
+            <p className="mt-4 max-w-2xl text-base leading-7 text-white/52">
+              Start with chat, docs, visualizations, uploads, templates, and connected-app context in one workspace.
+            </p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
+            <Link
+              href="/signup"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-cyan-200/24 bg-cyan-200/[0.08] px-6 text-sm font-semibold text-cyan-50 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_14px_34px_rgba(14,165,233,0.10)] transition hover:border-cyan-100/36 hover:bg-cyan-200/[0.12] active:scale-[0.98]"
+            >
+              Start free
+              <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/membership#plans"
+              className="inline-flex h-12 items-center justify-center rounded-lg border border-white/[0.09] bg-white/[0.025] px-6 text-sm font-semibold text-white/58 transition hover:border-white/[0.14] hover:bg-white/[0.05] hover:text-white/82"
+            >
+              View plans
+            </Link>
+          </div>
         </div>
       </section>
 
       <Footer />
     </main>
+  )
+}
+
+function MissionVisual() {
+  return (
+    <div className="rainfall-edge-glow overflow-hidden rounded-lg border border-white/[0.10] bg-[#080c12]/95">
+      <div className="flex h-11 items-center gap-2 border-b border-white/[0.08] bg-white/[0.035] px-4">
+        <span className="size-2.5 rounded-full bg-rose-300/70" />
+        <span className="size-2.5 rounded-full bg-amber-300/70" />
+        <span className="size-2.5 rounded-full bg-emerald-300/70" />
+        <span className="ml-3 text-[11px] text-white/42">Rainfall knowledge flow</span>
+      </div>
+      <div className="relative p-5">
+        <div className="rainfall-fine-grid absolute inset-0 opacity-25" aria-hidden />
+        <div className="relative grid gap-4 sm:grid-cols-3">
+          {[
+            ["Scattered source", "Code, CRM, notes, templates"],
+            ["Rainfall workspace", "Chat, docs, diagrams"],
+            ["Shared clarity", "Handover-ready knowledge"],
+          ].map(([title, body], index) => (
+            <div key={title} className="rainfall-float rounded-lg border border-white/[0.09] bg-white/[0.035] p-4" style={{ animationDelay: `${index * -1.4}s` }}>
+              <div className="mb-5 flex size-10 items-center justify-center rounded-lg border border-cyan-300/16 bg-cyan-300/[0.08] text-cyan-100">
+                {index === 0 ? <GitBranch className="size-5" /> : index === 1 ? <Sparkles className="size-5" /> : <FileText className="size-5" />}
+              </div>
+              <p className="text-sm font-semibold text-white">{title}</p>
+              <p className="mt-2 text-sm leading-6 text-white/48">{body}</p>
+            </div>
+          ))}
+        </div>
+        <svg viewBox="0 0 520 120" className="relative mt-6 w-full">
+          <path className="rainfall-flow" d="M34 60 C130 12, 188 108, 260 60 S386 12, 486 60" fill="none" stroke="rgba(125,211,252,0.45)" strokeWidth="1.5" />
+          <circle className="rainfall-pulse" cx="260" cy="60" r="6" fill="rgba(110,231,183,0.9)" />
+        </svg>
+      </div>
+    </div>
   )
 }

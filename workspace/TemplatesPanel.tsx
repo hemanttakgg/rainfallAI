@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, FileUp, Lock, Sparkles,Trash2 } from "lucide-react";
+import { FileText, FileUp, Lock, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -43,8 +43,6 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
       if (active) setTemplates(data.templates ?? []);
     }
 
-    
-
     void loadTemplates();
 
     return () => {
@@ -53,23 +51,21 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
   }, []);
 
   async function deleteTemplate(id: string) {
-  try {
-    const response = await fetch(`/api/templates/${id}`, {
-      method: "DELETE",
-    });
+    try {
+      const response = await fetch(`/api/templates/${id}`, {
+        method: "DELETE",
+      });
 
-    if (!response.ok) {
-      throw new Error("Failed to delete template");
+      if (!response.ok) {
+        throw new Error("Failed to delete template");
+      }
+
+      setTemplates((current) => current.filter((template) => template.id !== id));
+    } catch (error) {
+      console.error(error);
+      setStatus("Could not delete template");
     }
-
-    setTemplates((current) =>
-      current.filter((template) => template.id !== id)
-    );
-  } catch (error) {
-    console.error(error);
-    setStatus("Could not delete template");
   }
-}
 
   async function saveTemplate() {
     if (!selectedFile) {
@@ -122,14 +118,14 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
   }
 
   return (
-    <div className={`flex h-full p-6 ${
+    <div className={`flex h-full overflow-y-auto p-4 sm:p-6 ${
       isLight
         ? "bg-[radial-gradient(circle_at_18%_0%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_86%_18%,rgba(16,185,129,0.12),transparent_30%),linear-gradient(135deg,#f8fbff_0%,#f4f8fb_52%,#edf6f8_100%)] text-slate-950"
         : "bg-[#080a10] text-white"
     }`}>
-      <div className="grid h-full w-full grid-cols-1 gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
+      <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-[minmax(0,27rem)_1fr]">
         <section className={`rounded-lg border p-6 backdrop-blur-xl ${
-          isLight ? "border-slate-200 bg-white/74 shadow-sm" : "border-white/10 bg-white/[0.03]"
+          isLight ? "border-slate-200 bg-white/82 shadow-sm" : "border-white/10 bg-white/[0.04]"
         }`}>
           <div className="flex items-start gap-4">
             <div className={`grid size-11 shrink-0 place-items-center rounded-lg border ${
@@ -152,7 +148,9 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
             </div>
           </div>
 
-          <div className="mt-6 space-y-4">
+          <div className={`mt-6 rounded-lg border p-4 ${
+            isLight ? "border-slate-200 bg-slate-50/80" : "border-white/10 bg-black/18"
+          }`}>
             <input
               ref={fileInputRef}
               type="file"
@@ -177,7 +175,7 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
               }`}
               placeholder="Template name"
             />
-            <div className="flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-wrap gap-3">
               {loading ? (
                 <Button type="button" variant="secondary" disabled>
                   Checking plan
@@ -206,48 +204,78 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
         </section>
 
         <section className={`min-h-0 rounded-lg border p-6 backdrop-blur-xl ${
-          isLight ? "border-slate-200 bg-white/74 shadow-sm" : "border-white/10 bg-white/[0.03]"
+          isLight ? "border-slate-200 bg-white/82 shadow-sm" : "border-white/10 bg-white/[0.04]"
         }`}>
-          <div className="flex items-center gap-3">
-            <FileText className={`size-5 ${isLight ? "text-cyan-700" : "text-cyan-200"}`} />
-            <h2 className={`text-base font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Saved templates</h2>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`grid size-9 place-items-center rounded-lg border ${
+                isLight ? "border-cyan-200 bg-cyan-50 text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-200"
+              }`}>
+                <FileText className="size-4" />
+              </div>
+              <div>
+                <h2 className={`text-base font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Saved templates</h2>
+                <p className={`mt-1 text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>
+                  Reuse proven document structures across generations.
+                </p>
+              </div>
+            </div>
+            <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${
+              isLight ? "border-slate-200 bg-slate-50 text-slate-500" : "border-white/10 bg-white/[0.04] text-white/42"
+            }`}>
+              {templates.length} saved
+            </span>
           </div>
           <div className="mt-5 max-h-[calc(100vh-12rem)] space-y-2 overflow-y-auto">
             {templates.length ? (
               templates.map((template) => (
                 <div
-  key={template.id}
-  className={`relative rounded-lg border px-4 py-3 ${
-    isLight ? "border-slate-200 bg-white/80" : "border-white/10 bg-black/20"
-  }`}
->
-  <button
-    type="button"
-    onClick={() => {
-  if (confirm(`Delete "${template.name}"?`)) {
-    deleteTemplate(template.id);
-  }
-}}
-    className={`absolute right-3 top-3 rounded-md p-1 transition hover:bg-red-500/10 hover:text-red-400 ${
-      isLight ? "text-slate-400" : "text-white/40"
-    }`}
-    title="Delete template"
-  >
-    <Trash2 className="size-4" />
-  </button>
+                  key={template.id}
+                  className={`relative rounded-lg border px-4 py-3 transition ${
+                    isLight ? "border-slate-200 bg-white/86 hover:border-cyan-200" : "border-white/10 bg-black/20 hover:border-cyan-300/20"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm(`Delete "${template.name}"?`)) {
+                        void deleteTemplate(template.id);
+                      }
+                    }}
+                    className={`absolute right-3 top-3 rounded-md p-1 transition hover:bg-red-500/10 hover:text-red-400 ${
+                      isLight ? "text-slate-400" : "text-white/40"
+                    }`}
+                    title="Delete template"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
 
-  <p className={`truncate pr-8 text-sm font-medium ${isLight ? "text-slate-900" : "text-white"}`}>
-    {template.name}
-  </p>
+                  <p className={`truncate pr-8 text-sm font-semibold ${isLight ? "text-slate-900" : "text-white"}`}>
+                    {template.name}
+                  </p>
 
-  <p className={`mt-1 text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>
-    {template.fileName || "Template"} -{" "}
-    {Math.max(1, Math.round(template.size / 1024)).toLocaleString()} KB
-  </p>
-</div>
+                  <p className={`mt-1 text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>
+                    {template.fileName || "Template"} -{" "}
+                    {Math.max(1, Math.round(template.size / 1024)).toLocaleString()} KB
+                  </p>
+                </div>
               ))
             ) : (
-              <p className={`text-sm ${isLight ? "text-slate-500" : "text-white/42"}`}>No saved templates yet.</p>
+              <div className={`flex min-h-64 flex-col items-center justify-center rounded-lg border border-dashed px-6 py-10 text-center ${
+                isLight ? "border-slate-200 bg-slate-50/70" : "border-white/10 bg-black/16"
+              }`}>
+                <div className={`grid size-12 place-items-center rounded-lg border ${
+                  isLight ? "border-cyan-200 bg-white text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-200"
+                }`}>
+                  <FileText className="size-5" />
+                </div>
+                <p className={`mt-4 text-sm font-semibold ${isLight ? "text-slate-900" : "text-white/82"}`}>
+                  No templates saved yet
+                </p>
+                <p className={`mt-2 max-w-sm text-sm leading-6 ${isLight ? "text-slate-500" : "text-white/42"}`}>
+                  Save a DOCX, Markdown, or text template to keep future generated documents consistent.
+                </p>
+              </div>
             )}
           </div>
         </section>

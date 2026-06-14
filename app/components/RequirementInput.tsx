@@ -1,11 +1,11 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, CloudRain, Plus, Square, User, X } from "lucide-react"
+import { ArrowUp, CloudRain, FileText, Network, Plus, Square, User, Workflow, X } from "lucide-react"
 import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
 import { MessageContent } from "@/app/components/MessageContent"
 import { MentorMenu } from "@/app/components/workflow/MentorMenu"
-import { isDocsTool, isVisualTool } from "@/app/components/lib/tools"
+import { isDocsTool, isVisualTool, TOOLS } from "@/app/components/lib/tools"
 import { parseFlowJSON } from "@/app/components/lib/flowParser"
 import { QuotaNotificationCard } from "@/workspace/QuotaNotificationCard"
 import {
@@ -16,11 +16,13 @@ import {
 
 
 const SUGGESTED_PROMPTS = [
-  "Visualize a JWT auth flow",
-  "Write a Zoho function using my CRM API names",
-  "Which CRM fields are required for Deals?",
-  "Explain middleware chains",
+  { label: "Map a system", prompt: "Visualize a JWT auth flow", icon: Network, toolId: "visualize", requiresCrmScan: false },
+  { label: "Use CRM context", prompt: "Write a Zoho function using my CRM API names", icon: Workflow, requiresCrmScan: true },
+  { label: "Audit fields", prompt: "Which CRM fields are required for Deals?", icon: FileText, requiresCrmScan: true },
+  { label: "Explain code", prompt: "Explain middleware chains", icon: CloudRain, requiresCrmScan: false },
 ]
+
+const availableTools = TOOLS.flatMap((category) => category.items)
 
 type RequirementInputProps = {
   onOpenDocs: (source: string) => void
@@ -37,6 +39,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [classifyingIntent, setClassifyingIntent] = useState(false)
+  const [hasCrmSnapshot, setHasCrmSnapshot] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const plusRef = useRef<HTMLButtonElement>(null)
 
@@ -85,6 +88,27 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     }
   }, [input, textareaRef])
 
+  useEffect(() => {
+    let active = true
+
+    async function loadCrmSnapshotStatus() {
+      try {
+        const response = await fetch("/api/integrations/zoho/snapshot", { cache: "no-store" })
+        const data = (await response.json().catch(() => ({}))) as { hasSnapshot?: boolean }
+
+        if (active) setHasCrmSnapshot(Boolean(response.ok && data.hasSnapshot))
+      } catch {
+        if (active) setHasCrmSnapshot(false)
+      }
+    }
+
+    void loadCrmSnapshotStatus()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   function handleKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
@@ -112,6 +136,16 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     }
 
     send()
+  }
+
+  function handleSuggestionClick(prompt: string, toolId?: string) {
+    const tool = toolId ? availableTools.find((item) => item.id === toolId) : null
+
+    setInput(prompt)
+    if (tool) handleToolSelect(tool)
+    else setActiveTool(null)
+
+    textareaRef.current?.focus()
   }
 
   async function resolveDocumentIntent(text: string): Promise<DocumentIntentDecision> {
@@ -200,39 +234,86 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
       }}>
         {/* Empty state */}
         {messages.length === 0 && (
-          <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, textAlign: "center", padding: "40px 20px" }}>
-            <div style={{
-              width: 56, height: 56, borderRadius: 14,
-              background: isLight ? "linear-gradient(135deg, rgba(14,165,233,0.12), rgba(16,185,129,0.08))" : "linear-gradient(135deg, rgba(34,211,238,0.18), rgba(245,158,11,0.12))",
+          <div className="rfi-empty-state" style={{ minHeight: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 18, textAlign: "center", padding: "40px 20px" }}>
+            <div className="rfi-empty-mark" style={{
+              width: 62, height: 62, borderRadius: 16,
+              background: isLight ? "linear-gradient(135deg, rgba(14,165,233,0.13), rgba(16,185,129,0.1))" : "linear-gradient(135deg, rgba(34,211,238,0.18), rgba(16,185,129,0.1))",
               border: `1px solid ${isLight ? "rgba(14,165,233,0.22)" : "rgba(34,211,238,0.24)"}`,
               display: "flex", alignItems: "center", justifyContent: "center",
-              color: "#67e8f9", boxShadow: "0 0 34px rgba(34,211,238,0.1)",
+              color: "#67e8f9", boxShadow: isLight ? "0 18px 50px rgba(14,165,233,0.12)" : "0 0 42px rgba(34,211,238,0.12)",
             }}>
-              <RainfallAvatar size={28} iconSize={24} dotSize={6} />
+              <RainfallAvatar size={31} iconSize={27} dotSize={6} />
             </div>
-            <div>
-              <h2 style={{ margin: "0 0 6px", fontSize: 24, fontWeight: 700, color: palette.text, letterSpacing: "0" }}>
-                What are we designing?
+            <div className="rfi-empty-copy">
+              <p style={{
+                margin: "0 0 8px",
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: "0.18em",
+                textTransform: "uppercase",
+                color: isLight ? "rgba(8,145,178,0.72)" : "rgba(103,232,249,0.62)",
+              }}>
+                Rainfall workspace
+              </p>
+              <h2 style={{ margin: "0 0 8px", fontSize: 28, fontWeight: 750, color: palette.text, letterSpacing: "0" }}>
+                Ask, map, or document your system
               </h2>
-              <p style={{ margin: 0, fontSize: 14, color: palette.muted, lineHeight: 1.65, maxWidth: 420 }}>
-                Ask a question or use the <strong style={{ color: palette.strongMuted }}>+</strong> tools to visualize graphs or generate developer documentation.
+              <p style={{ margin: 0, fontSize: 14, color: palette.muted, lineHeight: 1.7, maxWidth: 520 }}>
+                Bring code, CRM metadata, process notes, or a rough idea. Rainfall turns it into answers, diagrams, and documentation your team can use.
               </p>
             </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", maxWidth: 480, marginTop: 4 }}>
-              {SUGGESTED_PROMPTS.map((q) => (
+            <div className="rfi-suggestion-grid" style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              gap: 10,
+              width: "100%",
+              maxWidth: 660,
+              marginTop: 4,
+            }}>
+              {SUGGESTED_PROMPTS.filter((item) => !item.requiresCrmScan || hasCrmSnapshot).map(({ label, prompt, icon: Icon, toolId }) => (
                 <button
-                  key={q}
-                  onClick={() => { setInput(q); textareaRef.current?.focus() }}
+                  className="rfi-suggestion-card"
+                  key={prompt}
+                  onClick={() => handleSuggestionClick(prompt, toolId)}
                   style={{
-                    padding: "6px 13px", borderRadius: 20, fontSize: 12.5,
-                    background: palette.buttonBg, border: `1px solid ${palette.border}`,
-                    color: palette.buttonText, cursor: "pointer",
-                    transition: "background 0.15s, border-color 0.15s, color 0.15s",
+                    minHeight: 82,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: "14px 15px",
+                    borderRadius: 12,
+                    fontSize: 12.5,
+                    background: isLight ? "rgba(255,255,255,0.78)" : "rgba(255,255,255,0.026)",
+                    border: `1px solid ${isLight ? "rgba(15,23,42,0.1)" : "rgba(255,255,255,0.075)"}`,
+                    color: palette.buttonText,
+                    cursor: "pointer",
+                    boxShadow: "none",
+                    transition: "background 260ms var(--rfi-ease), border-color 260ms var(--rfi-ease), color 260ms var(--rfi-ease), transform 260ms var(--rfi-ease)",
+                    textAlign: "left",
                   }}
-                  onMouseEnter={(e) => { const el = e.currentTarget; el.style.background = "rgba(34,211,238,0.1)"; el.style.borderColor = "rgba(34,211,238,0.3)"; el.style.color = "#67e8f9" }}
-                  onMouseLeave={(e) => { const el = e.currentTarget; el.style.background = palette.buttonBg; el.style.borderColor = palette.border; el.style.color = palette.buttonText }}
+                  onMouseEnter={(e) => { const el = e.currentTarget; el.style.background = isLight ? "rgba(236,254,255,0.8)" : "rgba(34,211,238,0.055)"; el.style.borderColor = "rgba(34,211,238,0.26)"; el.style.color = "#67e8f9"; el.style.transform = "translateY(-1px)" }}
+                  onMouseLeave={(e) => { const el = e.currentTarget; el.style.background = isLight ? "rgba(255,255,255,0.78)" : "rgba(255,255,255,0.026)"; el.style.borderColor = isLight ? "rgba(15,23,42,0.1)" : "rgba(255,255,255,0.075)"; el.style.color = palette.buttonText; el.style.transform = "translateY(0)" }}
                 >
-                  {q}
+                  <span style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    flexShrink: 0,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: isLight ? "rgba(14,165,233,0.1)" : "rgba(34,211,238,0.075)",
+                    border: `1px solid ${isLight ? "rgba(14,165,233,0.18)" : "rgba(34,211,238,0.16)"}`,
+                    color: "#67e8f9",
+                  }}>
+                    <Icon size={17} strokeWidth={1.9} />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", marginBottom: 4, fontWeight: 700, color: isLight ? "rgba(15,23,42,0.9)" : "rgba(255,255,255,0.9)" }}>
+                      {label}
+                    </span>
+                    <span style={{ display: "block", lineHeight: 1.45, color: isLight ? "rgba(15,23,42,0.58)" : "rgba(255,255,255,0.56)" }}>{prompt}</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -336,6 +417,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
       content={msg.content}
       isStreaming={msg.isStreaming ?? false}
       allowGraph={msg.responseMode === "visual"}
+      theme={theme}
     />
   )}
 </div>
@@ -387,16 +469,16 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
               ref={plusRef}
               onClick={() => setMenuOpen((o) => !o)}
               style={{
-                width: 36, height: 36, borderRadius: "50%",
+                width: 44, height: 44, borderRadius: "50%",
                 background: menuOpen ? "rgba(34,211,238,0.15)" : (isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.07)"),
                 border: `1px solid ${menuOpen ? "rgba(34,211,238,0.4)" : palette.border}`,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 cursor: "pointer",
                 color: menuOpen ? "#67e8f9" : (isLight ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.52)"),
-                transition: "all 0.15s", flexShrink: 0,
+              transition: "background 260ms var(--rfi-ease), border-color 260ms var(--rfi-ease), color 260ms var(--rfi-ease), transform 260ms var(--rfi-ease)", flexShrink: 0,
               }}
             >
-              {menuOpen ? <X size={15} /> : <Plus size={15} />}
+              {menuOpen ? <X size={17} /> : <Plus size={18} />}
             </button>
             <MentorMenu
               open={menuOpen}
@@ -413,7 +495,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
             background: palette.inputBg,
             border: `1px solid ${activeTool ? (isVisual ? "rgba(52,211,153,0.35)" : "rgba(34,211,238,0.35)") : palette.border}`,
             borderRadius: 12, padding: "10px 10px 10px 16px",
-            transition: "border-color 0.2s, box-shadow 0.2s",
+            transition: "border-color 260ms var(--rfi-ease), box-shadow 260ms var(--rfi-ease), background 260ms var(--rfi-ease)",
             boxShadow: activeTool ? "0 0 0 3px rgba(34,211,238,0.05)" : "none",
           }}>
             <textarea
@@ -461,11 +543,54 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
 
       {/* ── Global styles ── */}
       <style>{`
+        .rfi-shell {
+          --rfi-ease: cubic-bezier(0.22, 1, 0.36, 1);
+          --rfi-spring: cubic-bezier(0.16, 1, 0.3, 1);
+        }
         * { box-sizing: border-box; }
         ::-webkit-scrollbar { width: 4px; height: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
 
+        .rfi-empty-mark {
+          animation: rfi-rise 520ms var(--rfi-spring) both;
+        }
+        .rfi-empty-copy {
+          animation: rfi-rise 560ms var(--rfi-spring) 70ms both;
+        }
+        .rfi-suggestion-card {
+          animation: rfi-card-in 560ms var(--rfi-spring) both;
+          will-change: transform, border-color, background;
+        }
+        .rfi-suggestion-card:nth-child(1) { animation-delay: 120ms; }
+        .rfi-suggestion-card:nth-child(2) { animation-delay: 160ms; }
+        .rfi-suggestion-card:nth-child(3) { animation-delay: 200ms; }
+        .rfi-suggestion-card:nth-child(4) { animation-delay: 240ms; }
+        .rfi-suggestion-card:active {
+          transform: translateY(0) scale(0.992) !important;
+        }
+        @keyframes rfi-rise {
+          from {
+            opacity: 0;
+            transform: translateY(10px) scale(0.985);
+            filter: blur(6px);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+            filter: blur(0);
+          }
+        }
+        @keyframes rfi-card-in {
+          from {
+            opacity: 0;
+            transform: translateY(12px) scale(0.985);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+          }
+        }
         .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.78); overflow-wrap: anywhere; }
         .rfi-prose > *:first-child { margin-top: 0; }
         .rfi-prose > *:last-child { margin-bottom: 0; }
@@ -526,6 +651,23 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-light .rfi-codetext,
         .rfi-light .rfi-shiki code { color: #1e293b; }
         .rfi-light .rfi-shiki span { color: var(--shiki-light); }
+        @media (max-width: 760px) {
+          .rfi-suggestion-grid {
+            grid-template-columns: 1fr !important;
+            max-width: 420px !important;
+          }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .rfi-empty-mark,
+          .rfi-empty-copy,
+          .rfi-suggestion-card {
+            animation: none !important;
+          }
+          .rfi-suggestion-card,
+          button {
+            transition-duration: 0.01ms !important;
+          }
+        }
 
         /* React Flow overrides */
         .react-flow__node { cursor: grab; }

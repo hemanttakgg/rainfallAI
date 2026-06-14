@@ -14,7 +14,7 @@ interface ParsedMessage {
  */
 export function useWorkflowParser(content: string): ParsedMessage {
   return useMemo(() => {
-    const hasFlowMarker = content.includes("FLOW_JSON:")
+    const hasFlowMarker = content.includes("FLOW_JSON")
     const flowData = parseFlowJSON(content)
     const prefixText = flowData ? extractPrefixText(content) : ""
     return { flowData, prefixText, hasFlowMarker }

@@ -7,6 +7,7 @@ import type { FlowData } from "@/app/components/workflow/types/workflow"
 
 interface Props {
   data: FlowData
+  theme?: "dark" | "light"
 }
 
 /**
@@ -16,7 +17,7 @@ interface Props {
  * IMPORTANT: ReactFlow needs a parent with a concrete pixel height.
  * The outer div sets the height; the inner div fills it with flex: 1 + minHeight: 0.
  */
-export function FlowRenderer({ data }: Props) {
+export function FlowRenderer({ data, theme = "dark" }: Props) {
   const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
@@ -32,19 +33,19 @@ export function FlowRenderer({ data }: Props) {
 
   return (
     <>
-      <GraphSurface data={data} onOpenFullscreen={() => setIsFullscreen(true)} />
+      <GraphSurface data={data} theme={theme} onOpenFullscreen={() => setIsFullscreen(true)} />
 
       {isFullscreen && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#05070b", padding: 14 }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 1000, background: theme === "light" ? "#f8fafc" : "#05070b", padding: 14 }}>
           <div
             style={{
               width: "100%",
               height: "100%",
               overflow: "hidden",
-              border: "1px solid rgba(255,255,255,0.1)",
+              border: theme === "light" ? "1px solid #dbe3ee" : "1px solid rgba(255,255,255,0.1)",
               borderRadius: 12,
-              background: "#07070d",
-              boxShadow: "0 30px 90px rgba(0,0,0,0.72)",
+              background: theme === "light" ? "#ffffff" : "#07070d",
+              boxShadow: theme === "light" ? "0 30px 90px rgba(15,23,42,0.16)" : "0 30px 90px rgba(0,0,0,0.72)",
             }}
           >
             <ReactFlowProvider>
@@ -52,6 +53,7 @@ export function FlowRenderer({ data }: Props) {
                 <WorkflowCanvas
                   data={data}
                   title={data.title || "Flow Diagram"}
+                  theme={theme}
                   fullscreen
                   minimapDefault
                   onCloseFullscreen={() => setIsFullscreen(false)}
@@ -65,22 +67,24 @@ export function FlowRenderer({ data }: Props) {
   )
 }
 
-function GraphSurface({ data, onOpenFullscreen }: Props & { onOpenFullscreen: () => void }) {
+function GraphSurface({ data, theme = "dark", onOpenFullscreen }: Props & { onOpenFullscreen: () => void }) {
+  const isLight = theme === "light"
+
   return (
     <div
       style={{
         height: "min(74vh, 720px)",
         minHeight: 540,
         width: "100%",
-        background: "#08080f",
-        border: "1px solid rgba(148,163,184,0.14)",
+        background: isLight ? "#f8fafc" : "#08080f",
+        border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(148,163,184,0.14)",
         borderRadius: 8,
         overflow: "hidden",
         margin: "8px 0",
         display: "flex",
         flexDirection: "column",
         fontFamily: "'Geist', 'SF Pro Text', system-ui, sans-serif",
-        boxShadow: "0 18px 54px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04)",
+        boxShadow: isLight ? "0 18px 54px rgba(15,23,42,0.1)" : "0 18px 54px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.04)",
       }}
     >
       <ReactFlowProvider>
@@ -88,6 +92,7 @@ function GraphSurface({ data, onOpenFullscreen }: Props & { onOpenFullscreen: ()
           <WorkflowCanvas
             data={data}
             title={data.title || "Flow Diagram"}
+            theme={theme}
             minimapDefault={false}
             onOpenFullscreen={onOpenFullscreen}
           />

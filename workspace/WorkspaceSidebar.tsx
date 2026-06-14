@@ -1,12 +1,13 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { Blocks, ChevronLeft, ChevronRight, FileText, Sparkles } from "lucide-react"
+import { Blocks, ChevronLeft, ChevronRight, FileText } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { RainfallLogoMark } from "@/app/components/RainfallLogoMark"
 
 type WorkspaceSidebarProps = {
   collapsed: boolean
@@ -25,9 +26,7 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
       <div className="flex h-full flex-col">
         <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="grid size-9 shrink-0 place-items-center rounded-lg border border-cyan-300/20 bg-cyan-300/10">
-              <Sparkles className="size-4 text-cyan-200" />
-            </div>
+            <RainfallLogoMark size={36} />
             <AnimatePresence>
               {!collapsed && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="min-w-0">

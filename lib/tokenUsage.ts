@@ -12,6 +12,9 @@ type ProviderUsageShape = {
   promptTokens?: unknown
   completionTokens?: unknown
   totalTokens?: unknown
+  prompt_tokens_details?: {
+    cached_tokens?: unknown
+  }
   usage?: unknown
 }
 
@@ -50,13 +53,14 @@ export function extractProviderUsage(providerUsage?: unknown): NormalizedTokenUs
 
   const promptTokens = readNumber(usage.prompt_tokens ?? usage.promptTokens)
   const completionTokens = readNumber(usage.completion_tokens ?? usage.completionTokens)
-  const explicitTotalTokens = readNumber(usage.total_tokens ?? usage.totalTokens)
-  const totalTokens = explicitTotalTokens ?? sumKnownTokens(promptTokens, completionTokens)
+  const cachedPromptTokens = readNumber(usage.prompt_tokens_details?.cached_tokens) ?? 0
+  const billablePromptTokens = Math.max(0, (promptTokens ?? 0) - cachedPromptTokens)
+  const totalTokens = sumKnownTokens(billablePromptTokens, completionTokens)
 
   if (!totalTokens || totalTokens <= 0) return null
 
   return {
-    promptTokens: promptTokens ?? 0,
+    promptTokens: billablePromptTokens,
     completionTokens: completionTokens ?? 0,
     totalTokens,
     source: "provider",

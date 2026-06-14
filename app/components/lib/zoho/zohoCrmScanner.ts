@@ -30,6 +30,7 @@ type ZohoCrmScanData = {
   workflows: JsonObject[];
   workflowConfigurations: JsonObject[];
   customFunctionReferences: JsonObject[];
+  customFunctions: JsonObject[];
   automationActions: Record<string, JsonObject[]>;
   apiDirectory: JsonObject[];
 };
@@ -40,6 +41,12 @@ const AUTOMATION_ACTION_ENDPOINTS = {
   tasks: "/crm/v8/settings/automation/tasks",
   webhooks: "/crm/v8/settings/automation/webhooks",
 } as const;
+
+const CUSTOM_FUNCTION_LIST_ENDPOINTS = [
+  { path: "/crm/v8/settings/functions", responseKey: "functions", label: "settings functions" },
+  { path: "/crm/v8/settings/custom_functions", responseKey: "custom_functions", label: "custom functions" },
+  { path: "/crm/v8/settings/automation/custom_functions", responseKey: "custom_functions", label: "automation custom functions" },
+] as const;
 
 export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnapshotDocument> {
   const scanStartedAt = new Date();
@@ -114,12 +121,14 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     readAutomationActions(userId, warnings),
   ]);
   const customFunctionReferences = extractCustomFunctionReferences(workflows);
+  const customFunctions = await readCustomFunctions(userId, customFunctionReferences, warnings);
 
   const data: ZohoCrmScanData = {
     modules: moduleScans,
     workflows,
     workflowConfigurations,
     customFunctionReferences,
+    customFunctions,
     automationActions,
     apiDirectory,
   };
@@ -130,7 +139,7 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     layouts: moduleScans.reduce((total, item) => total + item.layouts.length, 0),
     relatedLists: moduleScans.reduce((total, item) => total + item.relatedLists.length, 0),
     workflows: workflows.length,
-    customFunctions: customFunctionReferences.length,
+    customFunctions: Math.max(customFunctionReferences.length, customFunctions.length),
     automationActions: Object.values(automationActions).reduce((total, item) => total + item.length, 0),
     warnings: warnings.length,
   };
@@ -256,6 +265,150 @@ async function readAutomationActions(userId: Types.ObjectId, warnings: string[])
   return result;
 }
 
+async function readCustomFunctions(
+  userId: Types.ObjectId,
+  references: JsonObject[],
+  warnings: string[]
+) {
+  const discovered = new Map<string, JsonObject>();
+  const endpointWarnings: string[] = [];
+
+  for (const endpoint of CUSTOM_FUNCTION_LIST_ENDPOINTS) {
+    const list = await readZohoList<JsonObject>({
+      userId,
+      path: endpoint.path,
+      responseKey: endpoint.responseKey,
+      label: endpoint.label,
+      warnings: endpointWarnings,
+    });
+
+    for (const item of list) mergeFunction(discovered, item, { source: endpoint.path });
+
+    if (list.length) break;
+  }
+
+  for (const reference of references) {
+    const action = isObject(reference.action) ? reference.action : {};
+    mergeFunction(discovered, action, {
+      source: "workflow_action",
+      workflowId: reference.workflowId,
+      workflowName: reference.workflowName,
+      module: reference.module,
+    });
+  }
+
+  if (!discovered.size && endpointWarnings.length) {
+    warnings.push(
+      `Custom function source code was not returned by Zoho CRM API. Tried read-only function endpoints; latest result: ${endpointWarnings.at(-1)}`
+    );
+  }
+
+  return [...discovered.values()].map((item) => enrichFunctionCodeMetadata(item));
+}
+
+function mergeFunction(
+  discovered: Map<string, JsonObject>,
+  rawFunction: JsonObject,
+  context: JsonObject
+) {
+  const id = readText(rawFunction.id) || readText(rawFunction.function_id);
+  const apiName = readText(rawFunction.api_name) || readText(rawFunction.name);
+  const key = id || apiName || stableObjectKey(rawFunction);
+  const current = discovered.get(key);
+  const nextContext = {
+    ...context,
+    capturedAt: new Date().toISOString(),
+  };
+
+  if (!current) {
+    discovered.set(key, {
+      id,
+      apiName,
+      name: readText(rawFunction.name) || readText(rawFunction.display_label) || apiName || id,
+      raw: rawFunction,
+      references: [nextContext],
+    });
+    return;
+  }
+
+  const references = Array.isArray(current.references) ? current.references : [];
+  discovered.set(key, {
+    ...current,
+    id: readText(current.id) || id,
+    apiName: readText(current.apiName) || apiName,
+    name: readText(current.name) || readText(rawFunction.name) || readText(rawFunction.display_label),
+    raw: mergeObjects(isObject(current.raw) ? current.raw : {}, rawFunction),
+    references: [...references, nextContext],
+  });
+}
+
+function enrichFunctionCodeMetadata(item: JsonObject) {
+  const raw = isObject(item.raw) ? item.raw : {};
+  const codeMatch = findFunctionCode(raw);
+
+  if (!codeMatch) {
+    return {
+      ...item,
+      sourceCodeReturned: false,
+    };
+  }
+
+  return {
+    ...item,
+    sourceCodeReturned: true,
+    sourceCodeKey: codeMatch.path,
+    sourceCode: codeMatch.code,
+    sourceCodeLength: codeMatch.code.length,
+  };
+}
+
+function findFunctionCode(value: unknown, path = ""): { path: string; code: string } | null {
+  if (typeof value === "string") {
+    if (looksLikeDelugeCode(path, value)) return { path, code: value };
+    return null;
+  }
+
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      const found = findFunctionCode(value[index], `${path}[${index}]`);
+      if (found) return found;
+    }
+    return null;
+  }
+
+  if (!isObject(value)) return null;
+
+  for (const [key, nestedValue] of Object.entries(value)) {
+    const nextPath = path ? `${path}.${key}` : key;
+    const found = findFunctionCode(nestedValue, nextPath);
+    if (found) return found;
+  }
+
+  return null;
+}
+
+function looksLikeDelugeCode(path: string, value: string) {
+  const normalizedPath = path.toLowerCase();
+  const normalizedValue = value.toLowerCase();
+  const keyLooksRelevant =
+    normalizedPath.includes("script") ||
+    normalizedPath.includes("code") ||
+    normalizedPath.includes("source") ||
+    normalizedPath.includes("function_body") ||
+    normalizedPath.includes("deluge");
+
+  const valueLooksLikeCode =
+    value.includes("\n") ||
+    value.includes(";") ||
+    normalizedValue.includes("zoho.") ||
+    normalizedValue.includes("invokeurl") ||
+    normalizedValue.includes("return ") ||
+    normalizedValue.includes("if(") ||
+    normalizedValue.includes("for each");
+
+  return keyLooksRelevant && value.trim().length > 20 && valueLooksLikeCode;
+}
+
 function extractCustomFunctionReferences(workflows: JsonObject[]) {
   const references: JsonObject[] = [];
 
@@ -336,6 +489,14 @@ function readText(value: unknown) {
 function readNestedApiName(value: unknown) {
   if (isObject(value)) return readText(value.api_name);
   return "";
+}
+
+function mergeObjects(first: JsonObject, second: JsonObject): JsonObject {
+  return { ...first, ...second };
+}
+
+function stableObjectKey(value: JsonObject) {
+  return JSON.stringify(value).slice(0, 200);
 }
 
 function formatZohoScanError(error: unknown) {

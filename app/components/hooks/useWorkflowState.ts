@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react"
+import { useState, useRef, useCallback, useEffect } from "react"
 import type { ChatMessage, Tool } from "@/app/components/workflow/types/workflow"
 import { isVisualTool } from "@/app/components/lib/tools"
 
@@ -10,6 +10,9 @@ type QuotaNoticeState = {
   open: boolean
   resetsAt?: string | null
 }
+
+const MAX_CHAT_MEMORY_MESSAGES = 40
+const MAX_VISUAL_MEMORY_MESSAGES = 8
 
 /**
  * Manages chat messages, streaming API calls, and tool selection.
@@ -38,9 +41,11 @@ export function useWorkflowState() {
     const userContent = tool ? tool.prompt(text) : text
     const displayContent = text
 
+    const memoryWindow = tool && isVisualTool(tool.id) ? MAX_VISUAL_MEMORY_MESSAGES : MAX_CHAT_MEMORY_MESSAGES
     const historyMessages = messages
       .filter((m) => m.role === "user" || m.role === "assistant")
-      .slice(-12)
+      .filter((m) => m.content.trim() && !m.isStreaming)
+      .slice(-memoryWindow)
       .map((m) => ({ role: m.role, content: m.content }))
 
     const visualMode = tool ? isVisualTool(tool.id) : false
@@ -70,6 +75,28 @@ export function useWorkflowState() {
         if (error.code === "TOKEN_LIMIT_REACHED") {
           setQuotaNotice({ open: true, resetsAt: error.quota?.resetsAt ?? null })
           setMessages((m) => m.filter((_, i) => i !== m.length - 1))
+          return
+        }
+
+        if (error.code === "CONTENT_POLICY_BLOCKED") {
+          const message = typeof error.error === "string"
+            ? error.error
+            : "I can't process that message because it was flagged by the AI provider's safety checks. Please rephrase it and try again."
+
+          setMessages((current) => {
+            const withoutAssistantPlaceholder = current.slice(0, -1)
+            const withoutBlockedUser = withoutAssistantPlaceholder.slice(0, -1)
+
+            return [
+              ...withoutBlockedUser,
+              {
+                role: "assistant",
+                content: message,
+                isStreaming: false,
+                responseMode: "chat",
+              },
+            ]
+          })
           return
         }
 
@@ -143,6 +170,12 @@ export function useWorkflowState() {
 
   const dismissQuotaNotice = useCallback(() => {
     setQuotaNotice((current) => ({ ...current, open: false }))
+  }, [])
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+
+    window.localStorage.removeItem("rainfall-chat-history-v1")
   }, [])
 
   return {

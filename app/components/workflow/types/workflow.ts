@@ -47,6 +47,7 @@ export interface FlowData {
   title: string
   summary?: string
   graphType?: "code" | "architecture" | "business" | "data" | "debug" | "general"
+  layout?: "architecture" | "flow"
   nodes: WorkflowNode[]
   edges: WorkflowEdge[]
   insights?: string[]

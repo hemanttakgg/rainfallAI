@@ -21,7 +21,7 @@ export async function GET() {
     Subscription.findOne({ userId: user._id })
       .sort({ updatedAt: -1 })
       .lean(),
-    Payment.find({ userId: user._id })
+    Payment.find({ userId: user._id, status: { $in: ["captured", "failed", "refunded", "partially_refunded"] } })
       .sort({ createdAt: -1 })
       .limit(5)
       .lean(),

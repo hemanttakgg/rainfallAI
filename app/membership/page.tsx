@@ -1,179 +1,221 @@
-import Link from "next/link";
-import { ArrowRight, Check, Gauge, ShieldCheck, Sparkles, Upload, Users } from "lucide-react";
+import Link from "next/link"
+import {
+  ArrowRight,
+  BadgeCheck,
+  Check,
+  Gauge,
+  Layers3,
+  PlugZap,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud,
+} from "lucide-react"
 
-import UpgradeButton from "../components/UpgradeButton";
-import { Footer } from "../components/Footer";
-import { PromoCodeForm } from "../components/PromoCodeForm";
+import { Footer } from "../components/Footer"
+import { MembershipPlanAction } from "../components/MembershipPlanAction"
 
-const plans = [
+type PlanCard = {
+  name: "Free" | "Pro" | "Pro Yearly"
+  price: string
+  period: string
+  note: string
+  cta: string
+  href?: string
+  highlighted: boolean
+  badge?: string
+  features: readonly string[]
+}
+
+const plans: readonly PlanCard[] = [
   {
     name: "Free",
     price: "$0",
     period: "",
-    note: "For trying Rainfall with chat, docs, visuals, and a starter workspace.",
+    note: "For exploring Rainfall with AI chat, docs, and basic system visualization.",
     cta: "Start free",
     href: "/signup",
     highlighted: false,
     features: [
-      "Lower generation limit",
-      "AI chat, docs, and visual mode",
-      "Connected app preview",
+      "AI chat",
+      "Generate docs",
+      "Basic visualization",
+      "Lower usage limit",
       "Markdown export",
-      "Up to 3 projects",
+      "Best for trying Rainfall",
     ],
   },
   {
     name: "Pro",
     price: "INR 2,900",
     period: "/mo",
-    note: "For builders using Rainfall as a daily documentation and CRM handover workspace.",
+    note: "For builders using Rainfall as a daily documentation and visualization workspace.",
     cta: "Go Pro",
     highlighted: true,
     badge: "Most popular",
     features: [
-      "Higher generation limit",
-      "Full CRM documentation generation",
-      "File uploads for docs and code",
-      "Saved template uploads",
+      "Higher limits",
+      "Advanced models",
+      "File uploads",
+      "Saved templates",
       "Connected app scans",
+      "Zoho CRM documentation workflow",
     ],
   },
   {
     name: "Pro Yearly",
     price: "INR 29,000",
     period: "/yr",
-    note: "The same Pro workspace with yearly billing.",
+    note: "The full Pro workspace with yearly billing and better long-term value.",
     cta: "Go Yearly",
     highlighted: false,
     badge: "Best value",
     features: [
       "Everything in Pro monthly",
-      "Higher generation limit",
-      "Uploads, templates, and connected app scans",
-      "Full CRM documentation generation",
+      "Yearly billing",
+      "Advanced models",
+      "Uploads and templates",
+      "Connected app documentation",
       "Save compared with monthly billing",
     ],
   },
-];
+]
 
 const benefits = [
   {
     icon: Gauge,
-    title: "Higher generation limits",
-    body: "Pro gives more room for long docs, connected-app snapshots, and bigger technical context.",
+    title: "Higher limits",
+    body: "More room for long documentation, bigger prompts, deeper diagrams, and connected-app snapshots.",
   },
   {
-    icon: Upload,
-    title: "Uploads and templates",
-    body: "Bring files into docs mode and reuse saved templates for repeatable client or internal documentation.",
+    icon: UploadCloud,
+    title: "Uploads",
+    body: "Bring files, code snippets, requirements, and source material into the docs workflow.",
   },
   {
-    icon: ShieldCheck,
-    title: "Secure integrations",
-    body: "Zoho CRM tokens stay encrypted server-side, and disconnect removes stored CRM snapshots.",
+    icon: Layers3,
+    title: "Saved templates",
+    body: "Reuse team-ready structures for handovers, CRM audits, implementation plans, and delivery docs.",
   },
   {
-    icon: Users,
-    title: "Workspace-ready",
-    body: "File uploads, saved templates, connected-app scans, and CRM documentation workflows for serious usage.",
+    icon: PlugZap,
+    title: "Connected app scans",
+    body: "Use Zoho CRM metadata to document modules, fields, layouts, workflows, functions, and relationships.",
   },
-];
+]
+
+const rows = [
+  ["AI chat", "Included", "Higher limits"],
+  ["Generate docs", "Starter", "Long-form output"],
+  ["Visualization", "Basic diagrams", "Larger system maps"],
+  ["File uploads", "Limited", "Unlocked"],
+  ["Saved templates", "Preview", "Unlocked"],
+  ["Connected apps", "Preview", "Zoho CRM workflow"],
+  ["Security controls", "Authenticated workspace", "Encrypted integration tokens"],
+]
 
 const faqs = [
   {
     q: "Can I use Rainfall without paying?",
-    a: "Yes. Free includes chat, docs, visual mode, Markdown export, and a lower generation limit.",
+    a: "Yes. Free includes AI chat, docs, basic visualization, Markdown export, and a lower usage limit.",
   },
   {
-    q: "What does Pro unlock?",
-    a: "Pro raises your generation limit and unlocks uploads, saved templates, connected-app scans, and full CRM documentation workflows.",
+    q: "When should I upgrade to Pro?",
+    a: "Upgrade when you need higher limits, file uploads, saved templates, advanced models, connected-app scans, or the full Zoho CRM documentation workflow.",
   },
   {
-    q: "Can I connect Zoho CRM on Free?",
-    a: "Free can preview connected-app workflows. Pro is required for CRM connection, scans, and full CRM documentation generation.",
+    q: "What does the Zoho CRM workflow do?",
+    a: "It lets Pro users connect Zoho CRM with read-only access, scan metadata, and generate documentation from modules, fields, layouts, workflows, functions, webhooks, and relationships.",
   },
   {
-    q: "Do I need to create my own Zoho app?",
-    a: "No. Users only click Connect CRM. The Zoho client configuration is managed by Rainfall on the server.",
+    q: "Is yearly different from monthly?",
+    a: "Pro Yearly includes the same product access as Pro monthly, billed yearly for better value.",
   },
-];
+]
 
 export default function MembershipPage() {
   return (
     <main className="min-h-screen bg-[#040609] text-white antialiased">
-      <section className="border-b border-white/[0.06] px-5 py-12 sm:px-10">
-        <div className="mx-auto max-w-7xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">Membership</p>
-          <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h1 className="max-w-3xl text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-                Choose the Rainfall plan that fits your workspace.
-              </h1>
-              <p className="mt-4 max-w-2xl text-sm leading-6 text-white/45 sm:text-base">
-                Start free, then upgrade when you need file uploads, saved templates, connected-app scans, and larger CRM documentation runs.
-              </p>
+      <section className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="rainfall-grid absolute inset-0 opacity-55" aria-hidden />
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(4,6,9,0.78), #040609 92%), radial-gradient(ellipse at 20% 0%, rgba(14,165,233,0.16), transparent 44%), radial-gradient(ellipse at 82% 10%, rgba(245,158,11,0.10), transparent 40%)",
+          }}
+        />
+        <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-lg border border-cyan-300/18 bg-cyan-300/[0.08] px-3 py-2 text-xs font-medium text-cyan-100">
+              <Sparkles className="size-3.5" />
+              Membership
             </div>
-            <Link
-              href="/signup"
-              className="inline-flex h-11 w-fit items-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-[#040609] transition hover:bg-white/90"
-            >
-              Start free
-              <ArrowRight className="size-4" />
-            </Link>
+            <h1 className="mt-7 max-w-3xl text-4xl font-semibold leading-[1.06] text-white sm:text-6xl">
+              Choose the workspace depth your team needs.
+            </h1>
+            <p className="mt-6 max-w-2xl text-base leading-8 text-white/56 sm:text-lg">
+              Start with chat, docs, and basic visualization. Upgrade when Rainfall becomes the place where you document apps, upload source, save templates, and map bigger systems.
+            </p>
+          </div>
+
+          <div className="rainfall-edge-glow rounded-lg border border-white/[0.10] bg-white/[0.035] p-5">
+            <p className="text-xs font-semibold uppercase text-emerald-200/62">Pro unlocks</p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              {benefits.map(({ icon: Icon, title, body }) => (
+                <div key={title} className="rounded-lg border border-white/[0.08] bg-black/18 p-4">
+                  <Icon className="size-5 text-cyan-100" />
+                  <h2 className="mt-4 text-sm font-semibold text-white">{title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-white/46">{body}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="plans" className="px-5 py-14 sm:px-10">
+      <section id="plans" className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
         <div className="mx-auto max-w-7xl">
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="max-w-3xl">
+            <p className="text-xs font-semibold uppercase text-cyan-200/62">Plans</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">Simple plans for real product work.</h2>
+            <p className="mt-4 text-base leading-7 text-white/52">
+              Every plan starts with the core Rainfall workspace. Pro expands limits and unlocks the deeper workflows.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 lg:grid-cols-3">
             {plans.map((plan) => (
               <article
                 key={plan.name}
-                className={`relative rounded-lg border p-6 transition ${
+                className={`relative rounded-lg border p-6 ${
                   plan.highlighted
-                    ? "border-cyan-300/30 bg-cyan-300/[0.07] shadow-2xl shadow-cyan-950/20"
-                    : "border-white/[0.08] bg-white/[0.03] hover:border-white/[0.14]"
+                    ? "border-cyan-300/28 bg-cyan-300/[0.07] shadow-[0_24px_80px_rgba(8,145,178,0.12)]"
+                    : "border-white/[0.09] bg-white/[0.032]"
                 }`}
               >
                 {plan.badge && (
-                  <span className="absolute -top-3 left-5 rounded-full border border-cyan-300/25 bg-cyan-300/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-cyan-100">
+                  <span className="absolute -top-3 left-5 rounded-md border border-white/[0.10] bg-[#08131a] px-3 py-1 text-[11px] font-semibold uppercase text-cyan-100">
                     {plan.badge}
                   </span>
                 )}
 
-                <h2 className="text-base font-semibold text-white">{plan.name}</h2>
-                <p className="mt-2 min-h-[4.5rem] text-sm leading-6 text-white/45">{plan.note}</p>
-
+                <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
+                <p className="mt-3 min-h-[4.5rem] text-sm leading-6 text-white/50">{plan.note}</p>
                 <div className="mt-5 flex items-baseline gap-1">
-                  <span className="text-4xl font-semibold tracking-tight text-white">{plan.price}</span>
-                  {plan.period && <span className="text-sm text-white/35">{plan.period}</span>}
+                  <span className="text-4xl font-semibold text-white">{plan.price}</span>
+                  {plan.period && <span className="text-sm text-white/38">{plan.period}</span>}
                 </div>
 
-                {plan.name === "Pro" ? (
-                  <>
-                    <UpgradeButton />
-                    <PromoCodeForm />
-                  </>
-                ) : plan.name === "Pro Yearly" ? (
-                  <UpgradeButton interval="year" label={plan.cta} />
-                ) : (
-                  <Link
-                    href={plan.href || "/signup"}
-                    className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.05] text-sm font-semibold text-white transition hover:bg-white/[0.09]"
-                  >
-                    {plan.cta}
-                    <ArrowRight className="size-4" />
-                  </Link>
-                )}
+                <MembershipPlanAction planName={plan.name} cta={plan.cta} href={plan.href} />
 
                 <ul className="mt-7 space-y-3">
                   {plan.features.map((feature) => (
                     <li key={feature} className="flex items-start gap-3 text-sm">
-                      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-400/12 text-emerald-300">
+                      <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-300/14 text-emerald-200">
                         <Check className="size-2.5" strokeWidth={3} />
                       </span>
-                      <span className="text-white/58">{feature}</span>
+                      <span className="text-white/62">{feature}</span>
                     </li>
                   ))}
                 </ul>
@@ -183,42 +225,82 @@ export default function MembershipPage() {
         </div>
       </section>
 
-      <section className="border-y border-white/[0.06] bg-white/[0.015] px-5 py-14 sm:px-10">
-        <div className="mx-auto max-w-7xl">
-          <div className="mb-8 flex items-center gap-3">
-            <Sparkles className="size-5 text-cyan-200" />
-            <h2 className="text-xl font-semibold text-white">What membership improves</h2>
+      <section className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+          <div>
+            <p className="text-xs font-semibold uppercase text-emerald-200/62">Compare</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
+              Free shows the workflow. Pro removes the ceiling.
+            </h2>
+            <p className="mt-5 text-base leading-7 text-white/52">
+              Use Free to understand the product. Move to Pro when your docs, diagrams, uploads, and connected-app work become part of delivery.
+            </p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {benefits.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="rounded-lg border border-white/[0.08] bg-white/[0.03] p-5">
-                <Icon className="size-5 text-cyan-200" />
-                <h3 className="mt-4 text-sm font-semibold text-white">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-white/45">{body}</p>
+          <div className="overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.035]">
+            <div className="grid grid-cols-[1fr_0.8fr_0.95fr] border-b border-white/[0.08] bg-white/[0.035] px-5 py-3 text-xs font-semibold text-white/52">
+              <span>Capability</span>
+              <span>Free</span>
+              <span>Pro</span>
+            </div>
+            {rows.map(([capability, free, pro]) => (
+              <div key={capability} className="grid grid-cols-[1fr_0.8fr_0.95fr] border-b border-white/[0.06] px-5 py-4 text-sm last:border-b-0">
+                <span className="font-medium text-white/82">{capability}</span>
+                <span className="text-white/48">{free}</span>
+                <span className="text-cyan-100/82">{pro}</span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="px-5 py-14 sm:px-10">
-        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[20rem_1fr]">
+      <section className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.75fr_1.25fr]">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/30">FAQ</p>
-            <h2 className="mt-3 text-2xl font-semibold text-white">Plan questions</h2>
+            <p className="text-xs font-semibold uppercase text-cyan-200/62">FAQ</p>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white">Plan questions.</h2>
           </div>
-          <div className="divide-y divide-white/[0.06] overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.03]">
+          <div className="divide-y divide-white/[0.07] overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.032]">
             {faqs.map((item) => (
               <div key={item.q} className="px-5 py-5">
                 <p className="text-sm font-semibold text-white">{item.q}</p>
-                <p className="mt-2 text-sm leading-6 text-white/45">{item.a}</p>
+                <p className="mt-2 text-sm leading-6 text-white/50">{item.a}</p>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-6  py-10 lg:grid-cols-[1fr_0.78fr] lg:items-center">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-medium text-emerald-100/80">
+              <BadgeCheck className="size-4" />
+              Authenticated workspace, encrypted integration tokens, and server-side gates.
+            </div>
+            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
+              Build docs from real context without losing control.
+            </h2>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
+            <Link
+              href="/signup"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#040609] transition hover:bg-white/90 active:scale-[0.98]"
+            >
+              Start free
+              <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              href="/security"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/[0.10] bg-white/[0.04] px-6 text-sm font-semibold text-white/68 transition hover:bg-white/[0.075] hover:text-white"
+            >
+              Security
+              <ShieldCheck className="size-4" />
+            </Link>
           </div>
         </div>
       </section>
 
       <Footer />
     </main>
-  );
+  )
 }

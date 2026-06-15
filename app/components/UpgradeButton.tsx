@@ -43,6 +43,7 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
   const router = useRouter();
   const { isLoaded, isSignedIn } = useUser();
   const [pending, setPending] = useState(false);
+  const checkoutKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
 
   const handlePayment = async () => {
     if (!isLoaded || pending) return;
@@ -54,6 +55,11 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
 
     if (!window.Razorpay) {
       toast.error("Payment checkout is still loading. Please try again in a moment.");
+      return;
+    }
+
+    if (!checkoutKey) {
+      toast.error("Payment checkout is not configured yet.");
       return;
     }
 
@@ -115,7 +121,7 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
       }
 
       const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+        key: checkoutKey,
         amount: order.amount,
         currency: order.currency,
         name: "Rainfall AI",
@@ -145,6 +151,12 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
               status: verify.status,
               result,
             });
+
+            if (verify.status === 202 && result.status === "authorized") {
+              toast.info(result.error || "Payment is processing. Access will unlock once Razorpay confirms capture.");
+              window.location.href = "/payment-processing";
+              return;
+            }
 
             if (!verify.ok || !result.success) {
               throw new Error(result.error || "Payment verification failed");

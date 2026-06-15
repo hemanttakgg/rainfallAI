@@ -11,8 +11,8 @@ const footerSections = [
     links: [
       { label: "Features", href: "/features" },
       { label: "Membership", href: "/membership" },
+      { label: "Payments", href: "/payments" },
       { label: "Security", href: "/security" },
-      { label: "About", href: "/about" },
     ],
   },
   {
@@ -32,6 +32,16 @@ const footerSections = [
       { label: "Start free", href: "/signup" },
       { label: "Report an issue", href: "/report-issue" },
       { label: "Contact", href: "mailto:hello@rainfall.dev" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Terms", href: "/terms" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Refunds", href: "/refunds" },
+      { label: "Digital delivery", href: "/delivery" },
+      { label: "About", href: "/about" },
     ],
   },
 ]
@@ -91,7 +101,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="grid gap-8 sm:grid-cols-3">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {footerSections.map((section) => (
             <div key={section.title}>
               <p className="text-xs font-semibold uppercase text-white/32">{section.title}</p>

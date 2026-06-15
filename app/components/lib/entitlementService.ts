@@ -227,6 +227,7 @@ export async function activateProSubscriptionFromPayment(input: {
   amount: number;
   currency: string;
   billingInterval?: "month" | "year";
+  method?: string | null;
   gatewayResponse: Record<string, unknown>;
 }) {
   const user = await getOrCreateUserByClerkId(input.clerkId);
@@ -242,6 +243,19 @@ export async function activateProSubscriptionFromPayment(input: {
   const existingPayment = await Payment.findOne({ razorpayOrderId: input.razorpayOrderId });
   const metadataInterval = existingPayment?.metadata?.billingInterval;
   const billingInterval = input.billingInterval || (metadataInterval === "year" ? "year" : "month");
+
+  if (
+    existingPayment?.status === "captured" &&
+    existingPayment.razorpayPaymentId === input.razorpayPaymentId &&
+    existingPayment.subscriptionId
+  ) {
+    const existingSubscription = await Subscription.findById(existingPayment.subscriptionId);
+
+    if (existingSubscription) {
+      return { user, plan: proPlan, subscription: existingSubscription, payment: existingPayment };
+    }
+  }
+
   const now = new Date();
   const currentPeriodEnd = new Date(now);
   if (billingInterval === "year") {
@@ -292,6 +306,7 @@ export async function activateProSubscriptionFromPayment(input: {
         razorpaySignatureVerified: true,
         amount,
         currency,
+        method: input.method ?? existingPayment?.method ?? null,
         status: "captured",
         metadata: {
           ...(existingPayment?.metadata ?? {}),

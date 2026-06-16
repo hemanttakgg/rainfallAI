@@ -2,7 +2,9 @@ export function cleanMarkdown(value: string) {
   return normalizeLooseTables(
     value
       .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/&nbsp;/gi, " "),
+      .replace(/&nbsp;/gi, " ")
+      .replace(/^\s*\\?\*\s+/gm, "- ")
+      .replace(/^(#{1,6})\s+`([^`\n]{1,140})`\s*([-:\u2013\u2014])\s*/gm, "$1 $2 $3 "),
   )
     .replace(/\n{4,}/g, "\n\n\n")
 }
@@ -52,6 +54,10 @@ function repairTable(rows: string[]) {
   const header = removeEmptyCells(parsedRows[0] ?? [])
   const width = Math.max(1, header.length)
 
+  if (shouldDemoteTable(parsedRows, header)) {
+    return demoteTableToBullets(parsedRows, header, width)
+  }
+
   return parsedRows.map((cells, index) => {
     if (isDividerCells(cells)) return buildDivider(width)
 
@@ -62,11 +68,32 @@ function repairTable(rows: string[]) {
 
 function parseCells(line: string) {
   const normalized = line.trim().endsWith("|") ? line.trim() : `${line.trim()} |`
+  const body = normalized.slice(1, -1)
+  const cells: string[] = []
+  let current = ""
+  let inInlineCode = false
 
-  return normalized
-    .split("|")
-    .slice(1, -1)
-    .map((cell) => cell.trim())
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index]
+
+    if (char === "`") {
+      inInlineCode = !inInlineCode
+      current += char
+      continue
+    }
+
+    if (char === "|" && !inInlineCode && isLikelyCellBoundary(body, index)) {
+      cells.push(current.trim())
+      current = ""
+      continue
+    }
+
+    current += char
+  }
+
+  cells.push(current.trim())
+
+  return cells
 }
 
 function removeEmptyCells(cells: string[]) {
@@ -195,6 +222,66 @@ function isDividerCells(cells: string[]) {
 
 function buildDivider(width: number) {
   return `| ${Array.from({ length: width }, () => "---").join(" | ")} |`
+}
+
+function shouldDemoteTable(parsedRows: string[][], header: string[]) {
+  const width = header.length
+  if (width === 0) return false
+  if (width > 4) return true
+
+  const headerText = header.join(" ").toLowerCase()
+  if (/\b(json|response body|payload|example response|error response)\b/.test(headerText)) {
+    return true
+  }
+
+  return parsedRows.some((cells) => {
+    if (isDividerCells(cells)) return false
+
+    const cleanedCells = removeEmptyCells(cells)
+    return cleanedCells.length > width + 1 || cleanedCells.some(isComplexTableCell)
+  })
+}
+
+function demoteTableToBullets(parsedRows: string[][], header: string[], width: number) {
+  const rows = parsedRows
+    .filter((cells) => !isDividerCells(cells))
+    .slice(1)
+
+  if (rows.length === 0) {
+    return [joinCellText(header)]
+  }
+
+  const normalizedHeader = header.map((cell, index) => cell || `Detail ${index + 1}`)
+  const output: string[] = []
+
+  rows.forEach((cells, rowIndex) => {
+    const fitted = fitCellsToWidth(normalizeTableCells(cells, header), width, false)
+    const title = fitted[0] || `Item ${rowIndex + 1}`
+    output.push(`- **${cleanCellText(title)}**`)
+
+    fitted.slice(1).forEach((cell, cellIndex) => {
+      if (!cell) return
+      output.push(`  - **${cleanCellText(normalizedHeader[cellIndex + 1] || `Detail ${cellIndex + 2}`)}:** ${cleanCellText(cell)}`)
+    })
+  })
+
+  return output
+}
+
+function isComplexTableCell(cell: string) {
+  const text = cell.trim()
+  if (text.length > 140) return true
+  if (/[{}]/.test(text)) return true
+  if (/"[^"]*"\s*\|\s*"[^"]*"/.test(text)) return true
+  if (/\b(user|assistant|system)\s*\|\s*\b/.test(text)) return true
+  return false
+}
+
+function isLikelyCellBoundary(value: string, index: number) {
+  const before = value[index - 1] ?? ""
+  const after = value[index + 1] ?? ""
+
+  return /\s/.test(before) || /\s/.test(after)
 }
 
 function isLooseTableRow(line: string) {

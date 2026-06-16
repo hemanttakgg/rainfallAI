@@ -591,7 +591,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
             transform: none;
           }
         }
-        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.78); overflow-wrap: anywhere; }
+        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.78); overflow-wrap: break-word; }
         .rfi-prose > *:first-child { margin-top: 0; }
         .rfi-prose > *:last-child { margin-bottom: 0; }
         .rfi-flow-prefix { margin-bottom: 12px; }
@@ -601,6 +601,9 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-prose h1 { font-size: 18px; }
         .rfi-prose h2 { font-size: 16px; }
         .rfi-prose h3 { font-size: 14px; }
+        .rfi-prose h1 .rfi-icode,
+        .rfi-prose h2 .rfi-icode,
+        .rfi-prose h3 .rfi-icode { font-size: 0.72em; vertical-align: 0.06em; }
         .rfi-prose ul,.rfi-prose ol { padding-left: 22px; margin: 7px 0 12px; }
         .rfi-prose li { margin: 4px 0; padding-left: 2px; }
         .rfi-prose li > ul,.rfi-prose li > ol { margin: 4px 0 4px; }
@@ -610,10 +613,10 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-prose a:hover { color: #a5f3fc; border-bottom-color: rgba(165,243,252,0.72); }
         .rfi-blockquote { border-left: 3px solid rgba(34,211,238,0.55); border-radius: 0 8px 8px 0; background: rgba(34,211,238,0.07); padding: 10px 13px; color: rgba(255,255,255,0.68); margin: 11px 0; }
 
-        .rfi-icode { background: rgba(34,211,238,0.11); border: 1px solid rgba(34,211,238,0.16); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 0.88em; }
+        .rfi-icode { background: rgba(34,211,238,0.11); border: 1px solid rgba(34,211,238,0.16); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 0.88em; white-space: break-spaces; overflow-wrap: break-word; word-break: normal; }
         .rfi-tablewrap { width: 100%; max-width: 100%; overflow-x: auto; margin: 12px 0; border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; }
-        .rfi-tablewrap table { width: 100%; min-width: 520px; border-collapse: collapse; margin: 0; }
-        .rfi-prose th,.rfi-prose td { border-bottom: 1px solid rgba(255,255,255,0.08); border-right: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; vertical-align: top; white-space: normal; }
+        .rfi-tablewrap table { width: max-content; min-width: 100%; border-collapse: collapse; margin: 0; }
+        .rfi-prose th,.rfi-prose td { border-bottom: 1px solid rgba(255,255,255,0.08); border-right: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; vertical-align: top; white-space: normal; min-width: 140px; max-width: 420px; overflow-wrap: break-word; word-break: normal; }
         .rfi-prose th:last-child,.rfi-prose td:last-child { border-right: 0; }
         .rfi-prose tr:last-child td { border-bottom: 0; }
         .rfi-prose th { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); font-weight: 600; }

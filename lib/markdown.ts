@@ -199,8 +199,7 @@ export function markdownToHtml(markdown: string) {
 /* ---------------- HELPERS ---------------- */
 
 function isTableRow(line: string) {
-  return line.startsWith("|") &&
-    (line.match(/\|/g) ?? []).length >= 2
+  return line.startsWith("|") && getTableCells(line).length >= 2
 }
 
 function isTableDivider(line: string) {
@@ -215,11 +214,39 @@ function getTableCells(line: string) {
   const normalized = line.endsWith("|")
     ? line
     : `${line}|`
+  const body = normalized.slice(1, -1)
+  const cells: string[] = []
+  let current = ""
+  let inInlineCode = false
 
-  return normalized
-    .split("|")
-    .slice(1, -1)
-    .map((cell) => cell.trim())
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index]
+
+    if (char === "`") {
+      inInlineCode = !inInlineCode
+      current += char
+      continue
+    }
+
+    if (char === "|" && !inInlineCode && isLikelyCellBoundary(body, index)) {
+      cells.push(current.trim())
+      current = ""
+      continue
+    }
+
+    current += char
+  }
+
+  cells.push(current.trim())
+
+  return cells
+}
+
+function isLikelyCellBoundary(value: string, index: number) {
+  const before = value[index - 1] ?? ""
+  const after = value[index + 1] ?? ""
+
+  return /\s/.test(before) || /\s/.test(after)
 }
 
 function parseMarkdownHeading(line: string) {

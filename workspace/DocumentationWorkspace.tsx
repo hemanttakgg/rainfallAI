@@ -93,6 +93,7 @@ export function DocumentationWorkspace({ initialSource, initialMarkdown, manualG
         key={initialMarkdown ? "generated-crm-doc" : initialSource || "default-doc-source"}
         open={aiPanelOpen}
         initialSource={initialMarkdown ? "" : initialSource}
+        currentMarkdown={document.markdown}
         generatedDocumentMode={Boolean(initialMarkdown)}
         largeSourceMode={manualGenerationMode}
         generation={generation}

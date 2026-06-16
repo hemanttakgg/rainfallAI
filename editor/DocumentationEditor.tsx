@@ -1,12 +1,12 @@
 "use client"
 
 import { EditorContent } from "@tiptap/react"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import { EditorToolbar } from "@/editor/EditorToolbar"
 import { SlashCommandMenu } from "@/editor/SlashCommandMenu"
 import { useDocEditor } from "@/editor/use-doc-editor"
-import { markdownToHtml } from "@/lib/markdown"
+import { htmlToMarkdown, markdownToHtml } from "@/lib/markdown"
 
 type DocumentationEditorProps = {
   markdown: string
@@ -17,14 +17,28 @@ type DocumentationEditorProps = {
 
 export function DocumentationEditor({ markdown, isStreaming, onHtmlChange, theme = "dark" }: DocumentationEditorProps) {
   const [slashOpen, setSlashOpen] = useState(false)
-  const editor = useDocEditor({ markdown, editable: !isStreaming, onUpdate: onHtmlChange })
+  const lastAppliedMarkdownRef = useRef(markdown)
+  const lastLocalMarkdownRef = useRef(markdown)
+  const handleHtmlChange = useCallback((html: string) => {
+    lastLocalMarkdownRef.current = htmlToMarkdown(html)
+    onHtmlChange(html)
+  }, [onHtmlChange])
+  const editor = useDocEditor({ markdown, editable: !isStreaming, onUpdate: handleHtmlChange })
   const isLight = theme === "light"
 
   useEffect(() => {
     if (!editor) return
-    if (isStreaming) {
-      editor.commands.setContent(markdownToHtml(markdown), { emitUpdate: false })
+
+    if (markdown === lastAppliedMarkdownRef.current) return
+
+    if (!isStreaming && markdown === lastLocalMarkdownRef.current) {
+      lastAppliedMarkdownRef.current = markdown
+      return
     }
+
+    editor.commands.setContent(markdownToHtml(markdown), { emitUpdate: false })
+    lastAppliedMarkdownRef.current = markdown
+    lastLocalMarkdownRef.current = markdown
   }, [editor, isStreaming, markdown])
 
   useEffect(() => {

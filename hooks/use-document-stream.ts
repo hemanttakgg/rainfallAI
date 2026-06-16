@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react"
 
 import { inferSourceKind } from "@/ai/documentation-generator"
+import { shouldEditCurrentDocument } from "@/lib/document-action"
 import { cleanMarkdown } from "@/lib/clean-markdown"
 import type { DocumentationGenerateInput, GenerationState, WorkspaceDocument } from "@/types/documentation"
 
@@ -14,6 +15,7 @@ type QuotaNoticeState = {
 export function useDocumentStream() {
   const abortRef = useRef<AbortController | null>(null)
   const streamedRef = useRef("")
+  const streamModeRef = useRef<"idle" | "generate" | "edit">("idle")
   const [document, setDocument] = useState<WorkspaceDocument>({
     id: "doc-current",
     title: "Untitled Technical Documentation",
@@ -29,16 +31,133 @@ export function useDocumentStream() {
   })
   const [quotaNotice, setQuotaNotice] = useState<QuotaNoticeState>({ open: false })
 
+  const editCurrentDocument = useCallback(async (input: {
+    instruction: string
+    currentMarkdown: string
+    source: string
+    kind: WorkspaceDocument["kind"]
+    title: string
+    abortController: AbortController
+  }) => {
+    setGeneration({ isStreaming: true, progress: 12, activeSection: "Editing current document" })
+    streamModeRef.current = "edit"
+
+    try {
+      const response = await fetch("/api/docs/edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          instruction: input.instruction,
+          markdown: input.currentMarkdown,
+          source: input.source,
+          kind: input.kind,
+        }),
+        signal: input.abortController.signal,
+      })
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({
+          error: "Documentation edit failed",
+        }))
+
+        if (error.code === "TOKEN_LIMIT_REACHED") {
+          setQuotaNotice({ open: true, resetsAt: error.quota?.resetsAt ?? null })
+          setGeneration({
+            isStreaming: false,
+            progress: 0,
+            activeSection: "Generation credits unavailable",
+          })
+          streamModeRef.current = "idle"
+          return
+        }
+
+        throw new Error(error.error || "Documentation edit failed")
+      }
+
+      const reader = response.body?.getReader()
+      if (!reader) throw new Error("No documentation edit stream returned")
+
+      const decoder = new TextDecoder()
+      let chunkCount = 0
+      streamedRef.current = ""
+      setQuotaNotice({ open: false })
+
+      while (true) {
+        const { done, value } = await reader.read()
+
+        if (done) {
+          const finalChunk = decoder.decode()
+          if (finalChunk) {
+            streamedRef.current = cleanMarkdown(streamedRef.current + finalChunk)
+          }
+          break
+        }
+
+        streamedRef.current = cleanMarkdown(streamedRef.current + decoder.decode(value, { stream: true }))
+        chunkCount += 1
+        const progress = Math.min(96, 16 + chunkCount * 4)
+        const activeSection = inferEditActiveSection(progress)
+
+        setGeneration((current) => {
+          if (current.progress === progress && current.activeSection === activeSection) return current
+          return { isStreaming: true, progress, activeSection }
+        })
+      }
+
+      const finalMarkdown = streamedRef.current || input.currentMarkdown
+      setDocument((current) => ({
+        ...current,
+        title: input.title,
+        markdown: finalMarkdown,
+        sections: extractSections(finalMarkdown, false),
+      }))
+      setGeneration({
+        isStreaming: false,
+        progress: 100,
+        activeSection: "Edit applied",
+      })
+      streamModeRef.current = "idle"
+    } catch (error) {
+      if (input.abortController.signal.aborted) return
+
+      const message = error instanceof Error ? error.message : "Documentation edit failed"
+      console.error(message)
+      setGeneration({ isStreaming: false, progress: 0, activeSection: "Edit failed" })
+      streamModeRef.current = "idle"
+    }
+  }, [])
+
   const generate = useCallback(async (input: string | DocumentationGenerateInput) => {
     abortRef.current?.abort()
     const abortController = new AbortController()
     abortRef.current = abortController
     streamedRef.current = ""
+    streamModeRef.current = "generate"
 
     const payload =
       typeof input === "string"
         ? { source: input, files: [], templateId: null }
         : { source: input.source, files: input.files ?? [], templateId: input.templateId ?? null }
+
+    if (
+      shouldEditCurrentDocument({
+        instruction: payload.source,
+        currentMarkdown: document.markdown,
+        hasFiles: Boolean(payload.files.length),
+        templateId: payload.templateId,
+      })
+    ) {
+      await editCurrentDocument({
+        instruction: payload.source,
+        currentMarkdown: document.markdown,
+        source: document.source,
+        kind: document.kind,
+        title: document.title,
+        abortController,
+      })
+      return
+    }
+
     const sourceForAnalysis = buildSourceForAnalysis(payload.source, payload.files)
     const kind = inferSourceKind(sourceForAnalysis)
     const title = buildTitle(kind, sourceForAnalysis)
@@ -66,6 +185,7 @@ export function useDocumentStream() {
             progress: 0,
             activeSection: "Generation credits unavailable",
           })
+          streamModeRef.current = "idle"
           return
         }
 
@@ -75,6 +195,7 @@ export function useDocumentStream() {
             progress: 0,
             activeSection: error.error || "Too many attached files",
           })
+          streamModeRef.current = "idle"
           return
         }
 
@@ -133,25 +254,28 @@ export function useDocumentStream() {
         progress: 100,
         activeSection: "Ready",
       })
+      streamModeRef.current = "idle"
     } catch (error) {
       if (abortController.signal.aborted) return
 
       const message = error instanceof Error ? error.message : "Documentation generation failed"
       console.error(message)
       setGeneration({ isStreaming: false, progress: 0, activeSection: "Generation failed" })
+      streamModeRef.current = "idle"
     }
-  }, [])
+  }, [document.kind, document.markdown, document.source, document.title, editCurrentDocument])
 
   const stop = useCallback(() => {
     abortRef.current?.abort()
     const finalMarkdown = streamedRef.current
-    if (finalMarkdown) {
+    if (finalMarkdown && streamModeRef.current === "generate") {
       setDocument((current) => ({
         ...current,
         markdown: finalMarkdown,
         sections: extractSections(finalMarkdown, false),
       }))
     }
+    streamModeRef.current = "idle"
     setGeneration((current) => ({ ...current, isStreaming: false, activeSection: "Paused" }))
   }, [])
 
@@ -202,6 +326,13 @@ function inferActiveSection(progress: number) {
   if (progress < 68) return "Building reference"
   if (progress < 88) return "Adding examples"
   return "Polishing"
+}
+
+function inferEditActiveSection(progress: number) {
+  if (progress < 30) return "Reading current document"
+  if (progress < 62) return "Applying requested edit"
+  if (progress < 88) return "Preserving structure"
+  return "Polishing edit"
 }
 
 function buildTitle(kind: WorkspaceDocument["kind"], input: string) {

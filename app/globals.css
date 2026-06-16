@@ -185,8 +185,8 @@ button {
 
 .ProseMirror h1 {
   margin: 0 0 1.25rem;
-  font-size: clamp(2rem, 4vw, 3.5rem);
-  line-height: 1;
+  font-size: clamp(2rem, 3.2vw, 2.8rem);
+  line-height: 1.08;
   letter-spacing: 0;
   color: #ffffff;
 }
@@ -239,6 +239,16 @@ button {
   padding: 0.12rem 0.32rem;
   color: #b8f4ff;
   font-size: 0.9em;
+  white-space: break-spaces;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.ProseMirror h1 code,
+.ProseMirror h2 code,
+.ProseMirror h3 code {
+  font-size: 0.72em;
+  vertical-align: 0.06em;
 }
 
 .ProseMirror pre {
@@ -262,7 +272,8 @@ button {
   display: block;
   max-width: 100%;
   margin: 1.25rem 0;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   border-collapse: collapse;
   overflow-x: auto;
   border-radius: 0.5rem;
@@ -274,6 +285,10 @@ button {
   padding: 0.7rem 0.8rem;
   color: rgba(255, 255, 255, 0.72);
   vertical-align: top;
+  min-width: 10rem;
+  max-width: 28rem;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .ProseMirror th {

@@ -1,11 +1,12 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { BrainCircuit, FileUp, Sparkles, X } from "lucide-react"
+import { BrainCircuit, Check, ChevronDown, FileUp, Sparkles, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { shouldEditCurrentDocument } from "@/lib/document-action"
 import type { DocumentationGenerateInput, GenerationState, SourceAttachment } from "@/types/documentation"
 import { useEntitlements } from "@/hooks/use-entitlements"
 
@@ -19,6 +20,7 @@ type SavedTemplate = {
 type AIPanelProps = {
   open: boolean
   initialSource?: string
+  currentMarkdown?: string
   generatedDocumentMode?: boolean
   largeSourceMode?: boolean
   generation: GenerationState
@@ -26,17 +28,26 @@ type AIPanelProps = {
   theme?: "dark" | "light"
 }
 
-export function AIPanel({ open, initialSource, generatedDocumentMode = false, largeSourceMode = false, generation, onGenerate, theme = "dark" }: AIPanelProps) {
+export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDocumentMode = false, largeSourceMode = false, generation, onGenerate, theme = "dark" }: AIPanelProps) {
   const [prompt, setPrompt] = useState(initialSource || "")
   const [files, setFiles] = useState<SourceAttachment[]>([])
   const [templates, setTemplates] = useState<SavedTemplate[]>([])
   const [selectedTemplateId, setSelectedTemplateId] = useState("")
+  const [templateOpen, setTemplateOpen] = useState(false)
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const templatePickerRef = useRef<HTMLDivElement>(null)
   const canGenerate = Boolean(prompt.trim() || files.length)
   const showLargeSourceWarning = largeSourceMode && Boolean(prompt.trim())
   const isLight = theme === "light"
   const { canUploadTemplates } = useEntitlements();
+  const selectedTemplate = templates.find((template) => template.id === selectedTemplateId)
+  const isEditRequest = shouldEditCurrentDocument({
+    instruction: prompt,
+    currentMarkdown,
+    hasFiles: Boolean(files.length),
+    templateId: selectedTemplateId,
+  })
 
   const MAX_SOURCE_FILES = canUploadTemplates ? 5 : 1;
 
@@ -62,6 +73,18 @@ export function AIPanel({ open, initialSource, generatedDocumentMode = false, la
     return () => {
       active = false
     }
+  }, [])
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (!templatePickerRef.current?.contains(event.target as Node)) {
+        setTemplateOpen(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown)
+
+    return () => document.removeEventListener("mousedown", handlePointerDown)
   }, [])
 
   async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
@@ -117,7 +140,7 @@ export function AIPanel({ open, initialSource, generatedDocumentMode = false, la
                 </div>
                 <div>
                   <p className={`text-sm font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Documentation Agent</p>
-                  <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>Generates structured engineering docs</p>
+                  <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>Generates and edits engineering docs</p>
                 </div>
               </div>
             </div>
@@ -177,20 +200,69 @@ export function AIPanel({ open, initialSource, generatedDocumentMode = false, la
 
               <div>
                 <p className={`mb-2 text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/30"}`}>Saved template</p>
-                <select
-                  value={selectedTemplateId}
-                  onChange={(event) => setSelectedTemplateId(event.target.value)}
-                  className={`h-10 w-full rounded-lg border px-3 text-sm outline-none transition focus:border-cyan-300/35 focus:ring-2 focus:ring-cyan-300/10 ${
-                    isLight ? "border-slate-200 bg-white/80 text-slate-900" : "border-white/10 bg-black/20 text-white/80"
-                  }`}
-                >
-                  <option value="">No template</option>
-                  {templates.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.name}
-                    </option>
-                  ))}
-                </select>
+                <div ref={templatePickerRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setTemplateOpen((current) => !current)}
+                    className={`flex h-11 w-full items-center justify-between gap-3 rounded-lg border px-3.5 text-left text-sm outline-none transition focus:border-cyan-300/35 focus:ring-2 focus:ring-cyan-300/10 ${
+                      isLight
+                        ? "border-slate-200 bg-white/86 text-slate-900 shadow-sm"
+                        : "border-white/10 bg-black/24 text-white/86 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:border-cyan-300/24"
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">
+                        {selectedTemplate?.name || "No template"}
+                      </span>
+                      <span className={`block truncate text-[11px] ${isLight ? "text-slate-500" : "text-white/34"}`}>
+                        {selectedTemplate ? "Use this saved structure" : "Let Rainfall adapt to the source"}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={`size-4 shrink-0 transition ${templateOpen ? "rotate-180" : ""} ${isLight ? "text-slate-500" : "text-white/45"}`}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {templateOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                        transition={{ duration: 0.16, ease: "easeOut" }}
+                        className={`absolute left-0 right-0 top-full z-50 mt-2 max-h-64 overflow-y-auto rounded-lg border p-1.5 shadow-2xl ${
+                          isLight
+                            ? "border-slate-200 bg-white text-slate-900 shadow-slate-900/12"
+                            : "border-white/10 bg-[#0d1119] text-white shadow-black/45"
+                        }`}
+                      >
+                        <TemplateOption
+                          label="No template"
+                          description="Adaptive structure"
+                          selected={!selectedTemplateId}
+                          isLight={isLight}
+                          onSelect={() => {
+                            setSelectedTemplateId("")
+                            setTemplateOpen(false)
+                          }}
+                        />
+                        {templates.map((template) => (
+                          <TemplateOption
+                            key={template.id}
+                            label={template.name}
+                            description="Saved template"
+                            selected={selectedTemplateId === template.id}
+                            isLight={isLight}
+                            onSelect={() => {
+                              setSelectedTemplateId(template.id)
+                              setTemplateOpen(false)
+                            }}
+                          />
+                        ))}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               </div>
 
               <div>
@@ -213,7 +285,7 @@ export function AIPanel({ open, initialSource, generatedDocumentMode = false, la
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   className={`min-h-64 ${isLight ? "border-slate-200 bg-white/80 text-slate-900 placeholder:text-slate-400" : ""}`}
-                  placeholder={generatedDocumentMode ? "Optional: write instructions to regenerate or improve this CRM document." : "Ask for the document you want, then attach source files if needed."}
+                  placeholder={currentMarkdown.trim() ? "Tell Rainfall what to change, or paste new source to regenerate." : generatedDocumentMode ? "Optional: write instructions to regenerate or improve this CRM document." : "Ask for the document you want, then attach source files if needed."}
                 />
               </div>
             </div>
@@ -226,12 +298,56 @@ export function AIPanel({ open, initialSource, generatedDocumentMode = false, la
                 onClick={handleGenerate}
               >
                 <Sparkles className="size-4" />
-                Generate Documentation
+                {isEditRequest ? "Apply Edit" : "Generate Documentation"}
               </Button>
             </div>
           </div>
         </motion.aside>
       )}
     </AnimatePresence>
+  )
+}
+
+function TemplateOption({
+  label,
+  description,
+  selected,
+  isLight,
+  onSelect,
+}: {
+  label: string
+  description: string
+  selected: boolean
+  isLight: boolean
+  onSelect: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition ${
+        selected
+          ? isLight
+            ? "bg-cyan-50 text-cyan-950"
+            : "bg-cyan-300/12 text-cyan-50"
+          : isLight
+            ? "text-slate-600 hover:bg-slate-100 hover:text-slate-950"
+            : "text-white/68 hover:bg-white/[0.06] hover:text-white"
+      }`}
+    >
+      <span className={`grid size-5 shrink-0 place-items-center rounded border ${
+        selected
+          ? "border-cyan-300/40 bg-cyan-300/15 text-cyan-200"
+          : isLight
+            ? "border-slate-200 text-transparent"
+            : "border-white/10 text-transparent"
+      }`}>
+        <Check className="size-3.5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium">{label}</span>
+        <span className={`block truncate text-[11px] ${isLight ? "text-slate-500" : "text-white/34"}`}>{description}</span>
+      </span>
+    </button>
   )
 }

@@ -1,19 +1,29 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { ArrowUp, CloudRain, FileText, Network, Plus, Square, User, Workflow, X } from "lucide-react"
+import dynamic from "next/dynamic"
+import { ArrowUp, CloudRain, FileText, Network, Plus, Square, Workflow, X } from "lucide-react"
 import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
-import { MessageContent } from "@/app/components/MessageContent"
-import { MentorMenu } from "@/app/components/workflow/MentorMenu"
 import { isDocsTool, isVisualTool, TOOLS } from "@/app/components/lib/tools"
 import { parseFlowJSON } from "@/app/components/lib/flowParser"
-import { QuotaNotificationCard } from "@/workspace/QuotaNotificationCard"
 import {
   classifyDocumentIntentLocally,
   shouldUseLocalDecision,
   type DocumentIntentDecision,
 } from "@/app/components/lib/documentIntent"
 
+const MessageContent = dynamic(
+  () => import("@/app/components/MessageContent").then((module) => module.MessageContent),
+  { ssr: false },
+)
+const MentorMenu = dynamic(
+  () => import("@/app/components/workflow/MentorMenu").then((module) => module.MentorMenu),
+  { ssr: false },
+)
+const QuotaNotificationCard = dynamic(
+  () => import("@/workspace/QuotaNotificationCard").then((module) => module.QuotaNotificationCard),
+  { ssr: false },
+)
 
 const SUGGESTED_PROMPTS = [
   { label: "Map a system", prompt: "Visualize a JWT auth flow", icon: Network, toolId: "visualize", requiresCrmScan: false },
@@ -228,7 +238,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
       </header> */}
 
       {/* ── Messages ── */}
-      <div ref={scrollRef} style={{
+      <div ref={scrollRef} className="rfi-scroll" style={{
         flex: 1, overflowY: "auto", padding: "24px 24px 10px",
         scrollbarWidth: "thin", scrollbarColor: "rgba(255,255,255,0.08) transparent",
       }}>
@@ -322,31 +332,27 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
 
         {/* Message list */}
         {messages.map((msg, i) => (
-          <div key={i} style={{
+          <div key={i} className="rfi-message-row" style={{
             display: "flex", gap: 10, marginBottom: 20,
             flexDirection: msg.role === "user" ? "row-reverse" : "row",
             alignItems: "flex-start",
+            minWidth: 0,
           }}>
-            {/* Avatar */}
-            <div style={{
-              width: 28, height: 28, borderRadius: 8, flexShrink: 0,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              background: msg.role === "user" ? (isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.08)") : "rgba(34,211,238,0.11)",
-              border: msg.role === "user" ? `1px solid ${palette.border}` : "1px solid rgba(34,211,238,0.24)",
-              color: msg.role === "user" ? (isLight ? "rgba(15,23,42,0.5)" : "rgba(255,255,255,0.5)") : "#67e8f9",
-            }}>
-              {msg.role === "user" ? <User size={14} strokeWidth={1.8} /> : <RainfallAvatar />}
-            </div>
-
             {/* Bubble */}
           <div
+  className={msg.role === "user" ? "rfi-user-bubble" : "rfi-assistant-bubble"}
   style={{
-    width: msg.role === "user" ? "fit-content" : "88%",
-    maxWidth: msg.role === "user" ? "72%" : "88%",
-    background: msg.role === "user" ? palette.userBubble : "transparent",
-    border: msg.role === "user" ? `1px solid ${palette.border}` : "none",
-    borderRadius: msg.role === "user" ? 14 : 0,
-    padding: msg.role === "user" ? "10px 14px" : 0,
+    width: msg.role === "user" ? "fit-content" : "100%",
+    maxWidth: msg.role === "user" ? "min(82%, 42rem)" : "100%",
+    minWidth: 0,
+    background: msg.role === "user"
+      ? (isLight ? "linear-gradient(135deg, rgba(255,255,255,0.98), rgba(248,250,252,0.9))" : "linear-gradient(135deg, rgba(30,41,59,0.96), rgba(15,23,42,0.9))")
+      : "transparent",
+    border: msg.role === "user" ? `1px solid ${isLight ? "rgba(15,23,42,0.11)" : "rgba(148,163,184,0.18)"}` : "none",
+    borderRadius: msg.role === "user" ? "18px 18px 7px 18px" : 0,
+    padding: msg.role === "user" ? "11px 15px" : 0,
+    boxShadow: msg.role === "user" ? (isLight ? "0 14px 34px rgba(15,23,42,0.08)" : "0 18px 40px rgba(0,0,0,0.28)") : "none",
+    backdropFilter: msg.role === "user" ? "blur(14px)" : undefined,
   }}
   data-flow-message={
     msg.role === "assistant" && msg.responseMode === "visual" && Boolean(parseFlowJSON(msg.content))
@@ -403,11 +409,16 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     </div>
   ) : msg.role === "user" ? (
     <div
+      className="rfi-message-text"
       style={{
         whiteSpace: "pre-wrap",
         wordBreak: "break-word",
         overflowWrap: "anywhere",
-        lineHeight: 1.6,
+        lineHeight: 1.58,
+        fontSize: 14,
+        fontWeight: 500,
+        letterSpacing: 0,
+        color: isLight ? "rgba(15,23,42,0.88)" : "rgba(248,250,252,0.9)",
       }}
     >
       {msg.content}
@@ -432,7 +443,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
       />
 
       {/* ── Input area ── */}
-      <div style={{
+      <div className="rfi-input-shell" style={{
         padding: "12px 24px 18px",
         borderTop: `1px solid ${palette.softBorder}`,
         background: palette.panelBg,
@@ -462,10 +473,11 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
           </div>
         )}
 
-        <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+        <div className="rfi-composer-row" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
           {/* Plus / tool picker button */}
           <div style={{ position: "relative", flexShrink: 0 }}>
             <button
+              className="rfi-plus-button"
               ref={plusRef}
               onClick={() => setMenuOpen((o) => !o)}
               style={{
@@ -490,15 +502,16 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
           </div>
 
           {/* Textarea + send */}
-          <div style={{
+          <div className="rfi-composer" style={{
             flex: 1, display: "flex", alignItems: "flex-end", gap: 8,
-            background: palette.inputBg,
+            background: isLight ? "rgba(255,255,255,0.88)" : "linear-gradient(135deg, rgba(255,255,255,0.065), rgba(255,255,255,0.035))",
             border: `1px solid ${activeTool ? (isVisual ? "rgba(52,211,153,0.35)" : "rgba(34,211,238,0.35)") : palette.border}`,
-            borderRadius: 12, padding: "10px 10px 10px 16px",
+            borderRadius: 16, padding: "10px 10px 10px 16px",
             transition: "border-color 260ms var(--rfi-ease), box-shadow 260ms var(--rfi-ease), background 260ms var(--rfi-ease)",
-            boxShadow: activeTool ? "0 0 0 3px rgba(34,211,238,0.05)" : "none",
+            boxShadow: activeTool ? "0 0 0 3px rgba(34,211,238,0.05)" : (isLight ? "0 10px 24px rgba(15,23,42,0.05)" : "0 14px 34px rgba(0,0,0,0.22)"),
           }}>
             <textarea
+              className="rfi-composer-input"
               ref={textareaRef}
               value={input}
               onChange={(e) => {
@@ -537,7 +550,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         </div>
 
         <p style={{ fontSize: 11, color: isLight ? "rgba(15,23,42,0.35)" : "rgba(255,255,255,0.18)", textAlign: "center", margin: "8px 0 0" }}>
-          Shift+Enter for a new line - choose Map System for graphs or Generate Docs for documentation
+          AI can make mistakes. Check important information.
         </p>
       </div>
 
@@ -551,6 +564,26 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         ::-webkit-scrollbar { width: 4px; height: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+        .rfi-scroll,
+        .rfi-message-row,
+        .rfi-user-bubble,
+        .rfi-assistant-bubble,
+        .rfi-composer {
+          min-width: 0;
+        }
+        .rfi-user-bubble {
+          animation: rfi-bubble-in 260ms var(--rfi-spring) both;
+        }
+        .rfi-message-text {
+          max-width: 100%;
+        }
+        .rfi-composer:focus-within {
+          border-color: rgba(103,232,249,0.38) !important;
+          box-shadow: 0 0 0 3px rgba(34,211,238,0.065), 0 16px 36px rgba(0,0,0,0.24) !important;
+        }
+        .rfi-light .rfi-composer:focus-within {
+          box-shadow: 0 0 0 3px rgba(14,165,233,0.12), 0 12px 26px rgba(15,23,42,0.06) !important;
+        }
 
         .rfi-empty-mark {
           animation: rfi-rise 520ms var(--rfi-spring) both;
@@ -585,6 +618,16 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
           from {
             opacity: 0;
             transform: translateY(12px) scale(0.985);
+          }
+          to {
+            opacity: 1;
+            transform: none;
+          }
+        }
+        @keyframes rfi-bubble-in {
+          from {
+            opacity: 0;
+            transform: translateY(4px) scale(0.99);
           }
           to {
             opacity: 1;
@@ -655,6 +698,40 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-light .rfi-shiki code { color: #1e293b; }
         .rfi-light .rfi-shiki span { color: var(--shiki-light); }
         @media (max-width: 760px) {
+          .rfi-scroll {
+            padding: 18px 14px 8px !important;
+          }
+          .rfi-message-row {
+            gap: 8px !important;
+            margin-bottom: 16px !important;
+          }
+          .rfi-user-bubble {
+            max-width: 88% !important;
+            padding: 10px 13px !important;
+            border-radius: 16px 16px 6px 16px !important;
+          }
+          .rfi-message-text {
+            font-size: 13.5px !important;
+            line-height: 1.55 !important;
+          }
+          .rfi-input-shell {
+            padding: 10px 12px calc(14px + env(safe-area-inset-bottom)) !important;
+          }
+          .rfi-composer-row {
+            gap: 7px !important;
+          }
+          .rfi-plus-button {
+            width: 40px !important;
+            height: 40px !important;
+          }
+          .rfi-composer {
+            border-radius: 15px !important;
+            padding: 8px 8px 8px 12px !important;
+          }
+          .rfi-composer-input {
+            font-size: 13px !important;
+            line-height: 1.55 !important;
+          }
           .rfi-suggestion-grid {
             grid-template-columns: 1fr !important;
             max-width: 420px !important;

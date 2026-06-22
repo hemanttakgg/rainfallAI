@@ -12,6 +12,7 @@ type SnapshotModule = {
   module?: JsonObject;
   fields?: JsonObject[];
   relatedLists?: JsonObject[];
+  customViews?: JsonObject[];
 };
 
 const CRM_KEYWORDS = [
@@ -55,7 +56,7 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
     "Rainfall CRM context from the user's latest Zoho CRM scan.",
     `Organization: ${snapshot.organizationName}`,
     `Scan completed at: ${snapshot.scanCompletedAt.toISOString()}`,
-    `Totals: ${snapshot.summary.modules} modules, ${snapshot.summary.fields} fields, ${snapshot.summary.workflows} workflows, ${snapshot.summary.customFunctions} function references.`,
+    `Totals: ${snapshot.summary.modules} modules, ${snapshot.summary.fields} fields, ${snapshot.summary.customViews ?? 0} custom views, ${snapshot.summary.workflows} workflows, ${snapshot.summary.customFunctions} function references.`,
     "",
     "Use this context when answering Zoho CRM questions. Prefer exact module API names and field API names from this context. If writing Deluge/custom functions, use these API names and mention assumptions instead of inventing fields.",
     "",
@@ -82,6 +83,14 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
       lines.push("- Related lists:");
       for (const relatedList of relatedLists.slice(0, 25)) {
         lines.push(`  - ${text(relatedList.display_label) || text(relatedList.api_name) || "Related list"} | API: ${text(relatedList.api_name) || "unknown"}`);
+      }
+    }
+
+    const customViews = moduleScan.customViews ?? [];
+    if (customViews.length) {
+      lines.push("- Custom views:");
+      for (const customView of customViews.slice(0, 20)) {
+        lines.push(`  - ${text(customView.display_value) || text(customView.name) || text(customView.id) || "Unnamed custom view"} | Category: ${text(customView.category) || "unknown"} | System: ${booleanText(customView.system_defined)}`);
       }
     }
   }

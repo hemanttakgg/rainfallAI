@@ -39,6 +39,34 @@ type UpgradeButtonProps = {
   label?: string;
 }
 
+const RAZORPAY_CHECKOUT_URL = "https://checkout.razorpay.com/v1/checkout.js";
+let razorpayCheckoutPromise: Promise<void> | null = null;
+
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve();
+
+  if (!razorpayCheckoutPromise) {
+    razorpayCheckoutPromise = new Promise<void>((resolve, reject) => {
+      const existingScript = document.querySelector<HTMLScriptElement>(`script[src="${RAZORPAY_CHECKOUT_URL}"]`);
+
+      if (existingScript) {
+        existingScript.addEventListener("load", () => resolve(), { once: true });
+        existingScript.addEventListener("error", () => reject(new Error("Payment checkout could not be loaded")), { once: true });
+        return;
+      }
+
+      const script = document.createElement("script");
+      script.src = RAZORPAY_CHECKOUT_URL;
+      script.async = true;
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Payment checkout could not be loaded"));
+      document.body.appendChild(script);
+    });
+  }
+
+  return razorpayCheckoutPromise;
+}
+
 export default function UpgradeButton({ interval = "month", label = "Go Pro" }: UpgradeButtonProps) {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useUser();
@@ -53,11 +81,6 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
       return;
     }
 
-    if (!window.Razorpay) {
-      toast.error("Payment checkout is still loading. Please try again in a moment.");
-      return;
-    }
-
     if (!checkoutKey) {
       toast.error("Payment checkout is not configured yet.");
       return;
@@ -66,6 +89,12 @@ export default function UpgradeButton({ interval = "month", label = "Go Pro" }: 
     setPending(true);
 
     try {
+      await loadRazorpayCheckout();
+
+      if (!window.Razorpay) {
+        throw new Error("Payment checkout could not be loaded");
+      }
+
       console.log("[Rainfall payment] Starting checkout", { interval });
 
       const res = await fetch("/api/create-order", {

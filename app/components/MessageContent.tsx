@@ -1,10 +1,18 @@
 "use client"
 
 import { memo, useMemo } from "react"
-import { MarkdownRenderer } from "@/app/components/markdown/MarkdownRenderer"
-import { FlowRenderer } from "@/app/components/workflow/FlowRenderer"
+import dynamic from "next/dynamic"
 import { useWorkflowParser } from "@/app/components/hooks/useWorkflowParser"
 import { cleanMarkdown } from "@/lib/clean-markdown"
+
+const MarkdownRenderer = dynamic(
+  () => import("@/app/components/markdown/MarkdownRenderer").then((module) => module.MarkdownRenderer),
+  { ssr: false },
+)
+const FlowRenderer = dynamic(
+  () => import("@/app/components/workflow/FlowRenderer").then((module) => module.FlowRenderer),
+  { ssr: false, loading: () => <DiagramSkeleton theme="dark" /> },
+)
 
 interface Props {
   content: string

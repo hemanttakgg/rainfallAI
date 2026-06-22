@@ -34,13 +34,13 @@ const EDGE_TYPES: EdgeTypes = {
   workflowEdge: WorkflowEdge as unknown as EdgeTypes[string],
 }
 
-function ScaleIndicator({ theme }: { theme: "dark" | "light" }) {
+function ScaleIndicator({ theme, compact }: { theme: "dark" | "light"; compact: boolean }) {
   const { zoom } = useViewport()
   const isLight = theme === "light"
 
   return (
     <div style={{
-      position: "absolute", bottom: 18, left: 86,
+      position: "absolute", bottom: compact ? 14 : 18, left: compact ? 66 : 86,
       fontSize: 10.5, color: isLight ? "#64748b" : "rgba(226,232,240,0.54)",
       background: isLight ? "rgba(255,255,255,0.92)" : "rgba(9,14,25,0.86)", borderRadius: 999,
       padding: "5px 9px", fontVariantNumeric: "tabular-nums",
@@ -158,6 +158,7 @@ export function WorkflowCanvas({
 
   const graphStats = useMemo(() => getGraphStats(nodes, edges), [nodes, edges])
   const initialZoom = fullscreen ? 0.78 : nodes.length > 14 ? 0.5 : nodes.length > 9 ? 0.58 : 0.68
+  const compactCanvas = viewportSize.width < 420
 
   const onNodeClick: NodeMouseHandler = useCallback((_, node) => {
     setSelectedEdgeId(null)
@@ -228,8 +229,8 @@ export function WorkflowCanvas({
           position="bottom-left"
           showInteractive={false}
           style={{
-            bottom: 18,
-            left: 18,
+            bottom: compactCanvas ? 14 : 18,
+            left: compactCanvas ? 14 : 18,
             background: isLight ? "rgba(255,255,255,0.94)" : "rgba(9,14,25,0.86)",
             border: isLight ? "1px solid #dbe3ee" : "1px solid rgba(125,211,252,0.16)",
             borderRadius: 10,
@@ -255,7 +256,7 @@ export function WorkflowCanvas({
           onCloseFullscreen={onCloseFullscreen}
         />
 
-        <ScaleIndicator theme={theme} />
+        <ScaleIndicator theme={theme} compact={compactCanvas} />
       </ReactFlow>
 
       <WorkflowSidebar
@@ -329,8 +330,9 @@ function WorkflowMiniMap({
   const viewport = useViewport()
   const isLight = theme === "light"
   const isArchitecture = layout === "architecture"
-  const width = fullscreen ? 238 : 178
-  const height = fullscreen ? 156 : 122
+  const compact = viewportSize.width < 420
+  const width = compact ? Math.max(132, Math.min(154, viewportSize.width - 118)) : fullscreen ? 238 : 178
+  const height = compact ? Math.round(width * 0.66) : fullscreen ? 156 : 122
   const nodeWidth = WORKFLOW_NODE_WIDTH
   const nodeHeight = WORKFLOW_NODE_HEIGHT
   const padding = 14
@@ -378,8 +380,8 @@ function WorkflowMiniMap({
       aria-hidden
       style={{
         position: "absolute",
-        right: 14,
-        bottom: 14,
+        right: compact ? 10 : 14,
+        bottom: compact ? 10 : 14,
         width,
         height,
         zIndex: 9,

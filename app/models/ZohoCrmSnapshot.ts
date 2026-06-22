@@ -7,6 +7,7 @@ export interface IZohoCrmSnapshotSummary {
   fields: number;
   layouts: number;
   relatedLists: number;
+  customViews: number;
   workflows: number;
   customFunctions: number;
   automationActions: number;
@@ -38,6 +39,7 @@ const SnapshotSummarySchema = new Schema<IZohoCrmSnapshotSummary>(
     fields: { type: Number, default: 0, min: 0 },
     layouts: { type: Number, default: 0, min: 0 },
     relatedLists: { type: Number, default: 0, min: 0 },
+    customViews: { type: Number, default: 0, min: 0 },
     workflows: { type: Number, default: 0, min: 0 },
     customFunctions: { type: Number, default: 0, min: 0 },
     automationActions: { type: Number, default: 0, min: 0 },

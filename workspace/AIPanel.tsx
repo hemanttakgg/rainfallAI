@@ -1,7 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { BrainCircuit, Check, ChevronDown, FileUp, Sparkles, X } from "lucide-react"
+import { BrainCircuit, Check, ChevronDown, FileText, FileUp, Sparkles, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -25,10 +25,11 @@ type AIPanelProps = {
   largeSourceMode?: boolean
   generation: GenerationState
   onGenerate: (input: DocumentationGenerateInput) => void
+  onClose?: () => void
   theme?: "dark" | "light"
 }
 
-export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDocumentMode = false, largeSourceMode = false, generation, onGenerate, theme = "dark" }: AIPanelProps) {
+export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDocumentMode = false, largeSourceMode = false, generation, onGenerate, onClose, theme = "dark" }: AIPanelProps) {
   const [prompt, setPrompt] = useState(initialSource || "")
   const [files, setFiles] = useState<SourceAttachment[]>([])
   const [templates, setTemplates] = useState<SavedTemplate[]>([])
@@ -38,7 +39,6 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
   const fileInputRef = useRef<HTMLInputElement>(null)
   const templatePickerRef = useRef<HTMLDivElement>(null)
   const canGenerate = Boolean(prompt.trim() || files.length)
-  const showLargeSourceWarning = largeSourceMode && Boolean(prompt.trim())
   const isLight = theme === "light"
   const { canUploadTemplates } = useEntitlements();
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId)
@@ -48,6 +48,7 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
     hasFiles: Boolean(files.length),
     templateId: selectedTemplateId,
   })
+  const showCrmSourceNote = largeSourceMode && Boolean(prompt.trim()) && !isEditRequest
 
   const MAX_SOURCE_FILES = canUploadTemplates ? 5 : 1;
 
@@ -126,27 +127,43 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
           animate={{ opacity: 1, x: 0 }}
           exit={{ opacity: 0, x: 24 }}
           transition={{ duration: 0.24, ease: "easeOut" }}
-          className={`fixed inset-x-3 bottom-3 top-20 z-40 overflow-hidden rounded-lg border backdrop-blur-xl xl:static xl:inset-auto xl:block xl:w-[376px] xl:shrink-0 xl:rounded-none xl:border-y-0 xl:border-r-0 ${
+          className={`fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] top-12 z-40 w-full max-w-none overflow-hidden rounded-t-lg border border-x-0 border-b-0 backdrop-blur-xl sm:inset-x-4 sm:top-16 sm:w-auto sm:rounded-lg sm:border md:bottom-4 xl:static xl:inset-auto xl:block xl:w-[376px] xl:shrink-0 xl:rounded-none xl:border-y-0 xl:border-r-0 ${
             isLight ? "border-slate-200 bg-white/92 shadow-2xl shadow-slate-900/10 xl:bg-white/70" : "border-white/10 bg-[#080b12]/96 shadow-2xl shadow-black/45 xl:bg-[#080b12]/92"
           }`}
         >
-          <div className="flex h-full w-full flex-col xl:w-[376px]">
-            <div className={`border-b p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
-              <div className="flex items-center gap-3">
-                <div className={`grid size-9 place-items-center rounded-lg border ${
-                  isLight ? "border-cyan-200 bg-cyan-50" : "border-cyan-300/20 bg-cyan-300/10"
-                }`}>
-                  <BrainCircuit className={`size-4 ${isLight ? "text-cyan-700" : "text-cyan-200"}`} />
+          <div className="flex h-full w-full min-w-0 flex-col xl:w-[376px]">
+            <div className={`border-b p-3 sm:p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className={`grid size-9 shrink-0 place-items-center rounded-lg border ${
+                    isLight ? "border-cyan-200 bg-cyan-50" : "border-cyan-300/20 bg-cyan-300/10"
+                  }`}>
+                    <BrainCircuit className={`size-4 ${isLight ? "text-cyan-700" : "text-cyan-200"}`} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={`truncate text-sm font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Documentation Agent</p>
+                    <p className={`truncate text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>Generates and edits engineering docs</p>
+                  </div>
                 </div>
-                <div>
-                  <p className={`text-sm font-semibold ${isLight ? "text-slate-950" : "text-white"}`}>Documentation Agent</p>
-                  <p className={`text-xs ${isLight ? "text-slate-500" : "text-white/38"}`}>Generates and edits engineering docs</p>
-                </div>
+                {onClose && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    title="View document"
+                    onClick={onClose}
+                    className={`h-8 shrink-0 px-2.5 ${isLight ? "text-slate-600 hover:bg-slate-100 hover:text-slate-950" : "text-white/68 hover:bg-white/8 hover:text-white"}`}
+                  >
+                    <FileText className="size-4" />
+                    <span className="hidden min-[340px]:inline">View doc</span>
+                    <span className="min-[340px]:hidden">Doc</span>
+                  </Button>
+                )}
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-              <div className={`rounded-lg border border-dashed p-4 ${
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:space-y-5 sm:p-4">
+              <div className={`rounded-lg border border-dashed p-3 sm:p-4 ${
                 isLight ? "border-cyan-200 bg-cyan-50/70" : "border-cyan-300/24 bg-cyan-300/[0.04]"
               }`}>
                 <input
@@ -157,7 +174,7 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
                   accept=".txt,.md,.mdx,.json,.csv,.ts,.tsx,.js,.jsx,.py,.java,.go,.rs,.sql,.yaml,.yml,.xml,.html,.css"
                   onChange={handleFileUpload}
                 />
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col gap-3 min-[360px]:flex-row min-[360px]:items-center min-[360px]:justify-between">
                   <div className="min-w-0">
                     <p className={`text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-cyan-700/60" : "text-cyan-100/45"}`}>Source files</p>
                     <p className={`mt-1 text-sm font-medium ${isLight ? "text-slate-950" : "text-white"}`}>{files.length} / {MAX_SOURCE_FILES} attached</p>
@@ -269,28 +286,30 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
                 <p className={`mb-2 text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/30"}`}>Input</p>
                 {generatedDocumentMode && (
                   <div className={`mb-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
-                    isLight ? "border-amber-200 bg-amber-50 text-amber-900" : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50/75"
+                    isLight ? "border-cyan-200 bg-cyan-50 text-cyan-900" : "border-cyan-300/18 bg-cyan-300/[0.06] text-cyan-50/74"
                   }`}>
-                    This document was generated from the latest CRM scan without spending AI input tokens. This box is empty on purpose. If you type instructions and click Generate Documentation, Rainfall will create a new AI-generated version of the document.
+                    {isEditRequest
+                      ? "Tell Rainfall what to adjust. Apply Edit updates the current document without replacing everything."
+                      : "This document is ready. Add a short request to edit it, or paste new source if you want a fresh version."}
                   </div>
                 )}
-                {showLargeSourceWarning && (
+                {showCrmSourceNote && (
                   <div className={`mb-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
-                    isLight ? "border-amber-200 bg-amber-50 text-amber-900" : "border-amber-300/20 bg-amber-300/[0.08] text-amber-50/75"
+                    isLight ? "border-cyan-200 bg-cyan-50 text-cyan-900" : "border-cyan-300/18 bg-cyan-300/[0.06] text-cyan-50/74"
                   }`}>
-                    This CRM source is large and may consume many AI tokens. Add any extra instructions here before generating. Clicking Generate Documentation will create or recreate the whole document from this source.
+                    CRM context is loaded. Add any notes or leave it as-is, then generate the document.
                   </div>
                 )}
                 <Textarea
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
-                  className={`min-h-64 ${isLight ? "border-slate-200 bg-white/80 text-slate-900 placeholder:text-slate-400" : ""}`}
+                  className={`min-h-48 sm:min-h-64 ${isLight ? "border-slate-200 bg-white/80 text-slate-900 placeholder:text-slate-400" : ""}`}
                   placeholder={currentMarkdown.trim() ? "Tell Rainfall what to change, or paste new source to regenerate." : generatedDocumentMode ? "Optional: write instructions to regenerate or improve this CRM document." : "Ask for the document you want, then attach source files if needed."}
                 />
               </div>
             </div>
 
-            <div className={`border-t p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
+            <div className={`border-t p-3 sm:p-4 ${isLight ? "border-slate-200" : "border-white/10"}`}>
               <Button
                 type="button"
                 className="w-full"

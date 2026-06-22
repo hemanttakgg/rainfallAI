@@ -32,6 +32,24 @@ type UseEntitlementsOptions = {
   enabled?: boolean;
 };
 
+let inFlightEntitlementsRequest: Promise<EntitlementSnapshot> | null = null;
+
+function getEntitlements() {
+  if (!inFlightEntitlementsRequest) {
+    inFlightEntitlementsRequest = fetch("/api/me/entitlements", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load membership");
+
+        return (await response.json()) as EntitlementSnapshot;
+      })
+      .finally(() => {
+        inFlightEntitlementsRequest = null;
+      });
+  }
+
+  return inFlightEntitlementsRequest;
+}
+
 export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {}) {
   const [snapshot, setSnapshot] = useState<EntitlementSnapshot | null>(null);
   const [loading, setLoading] = useState(enabled);
@@ -51,10 +69,7 @@ export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {})
       setError(null);
 
       try {
-        const response = await fetch("/api/me/entitlements", { cache: "no-store" });
-        if (!response.ok) throw new Error("Could not load membership");
-
-        const data = (await response.json()) as EntitlementSnapshot;
+        const data = await getEntitlements();
         if (active) setSnapshot(data);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Could not load membership");

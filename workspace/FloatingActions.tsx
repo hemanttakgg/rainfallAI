@@ -16,7 +16,7 @@ export function FloatingActions({ markdown, onExport, theme = "dark" }: Floating
   const isLight = theme === "light"
 
   return (
-    <div className={`absolute bottom-5 right-5 z-30 flex items-center gap-2 rounded-lg border p-1.5 backdrop-blur-xl ${
+    <div className={`absolute bottom-5 right-5 z-30 hidden items-center gap-2 rounded-lg border p-1.5 backdrop-blur-xl sm:flex ${
       isLight ? "border-slate-200 bg-white/80 shadow-xl shadow-slate-200/70" : "border-white/10 bg-[#0b1018]/88 shadow-2xl shadow-black/35"
     }`}>
       <Button

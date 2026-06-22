@@ -1,5 +1,3 @@
-"use client"
-
 import Link from "next/link"
 import { FaInstagram, FaLinkedinIn, FaYoutube } from "react-icons/fa6"
 

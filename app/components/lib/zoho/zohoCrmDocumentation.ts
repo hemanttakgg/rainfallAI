@@ -13,6 +13,7 @@ type SnapshotModule = {
   fields?: JsonObject[];
   layouts?: JsonObject[];
   relatedLists?: JsonObject[];
+  customViews?: JsonObject[];
 };
 
 export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
@@ -40,6 +41,7 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
     `- Fields: ${snapshot.summary.fields}`,
     `- Layouts: ${snapshot.summary.layouts}`,
     `- Related lists: ${snapshot.summary.relatedLists}`,
+    `- Custom views: ${snapshot.summary.customViews ?? 0}`,
     `- Workflow rules: ${snapshot.summary.workflows}`,
     `- Custom function references: ${snapshot.summary.customFunctions}`,
     `- Custom function source bodies captured: ${(data.customFunctions ?? []).filter((item) => item.sourceCodeReturned === true).length}`,
@@ -106,6 +108,16 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
         );
       }
     }
+
+    sections.push("", "Custom views:");
+    const customViews = moduleScan.customViews ?? [];
+    if (!customViews.length) {
+      sections.push("- No custom views returned by Zoho API.");
+    } else {
+      for (const customView of customViews) {
+        sections.push(formatCustomView(customView));
+      }
+    }
   }
 
   sections.push("", "Workflow rules and automation:");
@@ -135,6 +147,7 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
         sections.push(indent(fencedCode(sourceCode, "deluge"), "  "));
       }
     }
+
   }
 
   const customFunctionReferences = data.customFunctionReferences ?? [];
@@ -169,7 +182,7 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
     "",
     "Documentation generation instructions:",
     "- Generate complete CRM documentation from this source.",
-    "- Include an executive overview, module inventory, field dictionary, layout summary, relationship map, workflow and automation summary, and scanner limitations.",
+    "- Include an executive overview, module inventory, field dictionary, layout summary, custom views, relationship map, workflow and automation summary, and scanner limitations.",
     "- Do not invent fields, workflows, blueprints, or functions that are not present in the source.",
     "- Where Zoho did not expose details, call that out as an API or permission limitation."
   );
@@ -204,6 +217,7 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
     `- Fields scanned: ${snapshot.summary.fields}`,
     `- Layouts scanned: ${snapshot.summary.layouts}`,
     `- Related lists scanned: ${snapshot.summary.relatedLists}`,
+    `- Custom views scanned: ${snapshot.summary.customViews ?? 0}`,
     `- Workflow rules scanned: ${snapshot.summary.workflows}`,
     `- Custom function references found: ${snapshot.summary.customFunctions}`,
     `- Custom function source bodies captured: ${(data.customFunctions ?? []).filter((item) => item.sourceCodeReturned === true).length}`,
@@ -232,6 +246,7 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
       `- Fields: ${(moduleScan.fields ?? []).length}`,
       `- Layouts: ${(moduleScan.layouts ?? []).length}`,
       `- Related lists: ${(moduleScan.relatedLists ?? []).length}`,
+      `- Custom views: ${(moduleScan.customViews ?? []).length}`,
       "",
       "#### Field Dictionary",
       ""
@@ -264,6 +279,14 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
           `- ${text(relatedList.display_label) || text(relatedList.api_name) || "Related list"}: API name ${text(relatedList.api_name) || "unknown"}, module ${text(relatedList.module) || "not provided"}`
         );
       }
+    }
+
+    lines.push("", "#### Custom Views", "");
+    const customViews = moduleScan.customViews ?? [];
+    if (!customViews.length) {
+      lines.push("- No custom views returned by Zoho API.");
+    } else {
+      for (const customView of customViews) lines.push(formatCustomView(customView));
     }
 
     lines.push("");
@@ -346,6 +369,18 @@ function formatField(field: JsonObject) {
   const pickListValues = formatPickListValues(field.pick_list_values);
 
   return `- ${label} (${details.join(", ")}${pickListValues})`;
+}
+
+function formatCustomView(customView: JsonObject) {
+  const label = text(customView.display_value) || text(customView.name) || text(customView.id) || "Unnamed custom view";
+  const details = [
+    `ID: ${text(customView.id) || "unknown"}`,
+    `category: ${text(customView.category) || "unknown"}`,
+    `system defined: ${booleanText(customView.system_defined)}`,
+    `default: ${booleanText(customView.default)}`,
+  ];
+
+  return `- ${label} (${details.join(", ")})`;
 }
 
 function formatPickListValues(value: unknown) {

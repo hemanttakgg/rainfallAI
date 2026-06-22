@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import { Poppins } from "next/font/google"
-import Script from "next/script";
 import { Toaster } from "sonner"
 
 
@@ -14,15 +13,10 @@ import {
 const poppins = Poppins({
   subsets: ["latin"],
   weight: [
-    "100",
-    "200",
-    "300",
     "400",
     "500",
     "600",
     "700",
-    "800",
-    "900",
   ],
   variable: "--font-poppins",
 })
@@ -53,10 +47,6 @@ export default function RootLayout({
       className={`${poppins.variable} h-full antialiased`}
     >
       <body className={`${poppins.className} min-h-full`}>
-        <Script
-    src="https://checkout.razorpay.com/v1/checkout.js"
-    strategy="lazyOnload"
-  />
         <Navbar />
         {children}
         <Toaster richColors position="top-right" />

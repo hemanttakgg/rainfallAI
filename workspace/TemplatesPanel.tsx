@@ -118,16 +118,16 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
   }
 
   return (
-    <div className={`flex h-full overflow-y-auto p-4 sm:p-6 ${
+    <div className={`flex h-full min-w-0 overflow-y-auto p-3 pb-20 sm:p-6 md:pb-6 ${
       isLight
         ? "bg-[radial-gradient(circle_at_18%_0%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_86%_18%,rgba(16,185,129,0.12),transparent_30%),linear-gradient(135deg,#f8fbff_0%,#f4f8fb_52%,#edf6f8_100%)] text-slate-950"
         : "bg-[#080a10] text-white"
     }`}>
-      <div className="mx-auto grid h-full w-full max-w-6xl grid-cols-1 gap-5 lg:grid-cols-[minmax(0,27rem)_1fr]">
-        <section className={`rounded-lg border p-6 backdrop-blur-xl ${
+      <div className="mx-auto grid h-auto min-h-full w-full max-w-6xl auto-rows-max grid-cols-1 gap-3 sm:gap-5 lg:h-full lg:grid-cols-[minmax(0,27rem)_1fr]">
+        <section className={`rounded-lg border p-4 backdrop-blur-xl sm:p-6 ${
           isLight ? "border-slate-200 bg-white/82 shadow-sm" : "border-white/10 bg-white/[0.04]"
         }`}>
-          <div className="flex items-start gap-4">
+          <div className="flex items-start gap-3 sm:gap-4">
             <div className={`grid size-11 shrink-0 place-items-center rounded-lg border ${
               isLight ? "border-cyan-200 bg-cyan-50" : "border-cyan-300/20 bg-cyan-300/10"
             }`}>
@@ -148,7 +148,7 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
             </div>
           </div>
 
-          <div className={`mt-6 rounded-lg border p-4 ${
+          <div className={`mt-5 rounded-lg border p-3 sm:mt-6 sm:p-4 ${
             isLight ? "border-slate-200 bg-slate-50/80" : "border-white/10 bg-black/18"
           }`}>
             <input
@@ -175,18 +175,18 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
               }`}
               placeholder="Template name"
             />
-            <div className="mt-4 flex flex-wrap gap-3">
+            <div className="mt-4 flex flex-col gap-2 min-[380px]:flex-row min-[380px]:flex-wrap min-[380px]:gap-3">
               {loading ? (
                 <Button type="button" variant="secondary" disabled>
                   Checking plan
                 </Button>
               ) : canUploadTemplates ? (
                 <>
-                  <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={saving}>
+                  <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()} disabled={saving} className="w-full min-[380px]:w-auto">
                     <FileUp className="size-4" />
                     Choose file
                   </Button>
-                  <Button type="button" onClick={saveTemplate} disabled={saving || !selectedFile}>
+                  <Button type="button" onClick={saveTemplate} disabled={saving || !selectedFile} className="w-full min-[380px]:w-auto">
                     <Sparkles className="size-4" />
                     {saving ? "Saving" : "Save template"}
                   </Button>
@@ -203,7 +203,7 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
           </div>
         </section>
 
-        <section className={`min-h-0 rounded-lg border p-6 backdrop-blur-xl ${
+        <section className={`min-h-0 rounded-lg border p-4 backdrop-blur-xl sm:p-6 ${
           isLight ? "border-slate-200 bg-white/82 shadow-sm" : "border-white/10 bg-white/[0.04]"
         }`}>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -226,7 +226,7 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
               {templates.length} saved
             </span>
           </div>
-          <div className="mt-5 max-h-[calc(100vh-12rem)] space-y-2 overflow-y-auto">
+          <div className="mt-5 max-h-none space-y-2 overflow-y-auto lg:max-h-[calc(100vh-12rem)]">
             {templates.length ? (
               templates.map((template) => (
                 <div

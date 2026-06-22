@@ -22,6 +22,7 @@ type ModuleScan = {
   fields: JsonObject[];
   layouts: JsonObject[];
   relatedLists: JsonObject[];
+  customViews: JsonObject[];
   warnings: string[];
 };
 
@@ -67,12 +68,16 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     warnings,
   });
 
+  if (!modules.length) {
+    errors.push("Zoho returned no modules, so the scanner could not inspect CRM metadata. Check OAuth scopes and the connected user's module permissions.");
+  }
+
   const activeModules = modules.filter((crmModule) => typeof crmModule.api_name === "string" && crmModule.api_name);
   const moduleScans: ModuleScan[] = [];
 
   for (const crmModule of activeModules) {
     const moduleApiName = crmModule.api_name || "";
-    const [fields, layouts, relatedLists] = await Promise.all([
+    const [fields, layouts, relatedLists, customViews] = await Promise.all([
       readZohoList<JsonObject>({
         userId,
         path: "/crm/v8/settings/fields",
@@ -97,6 +102,15 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
         label: `${moduleApiName} related lists`,
         warnings,
       }),
+      readZohoList<JsonObject>({
+        userId,
+        path: "/crm/v8/settings/custom_views",
+        query: { module: moduleApiName },
+        responseKey: "custom_views",
+        label: `${moduleApiName} custom views`,
+        warnings,
+        paginate: true,
+      }),
     ]);
 
     moduleScans.push({
@@ -104,6 +118,7 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
       fields,
       layouts,
       relatedLists,
+      customViews,
       warnings: [],
     });
   }
@@ -138,6 +153,7 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     fields: moduleScans.reduce((total, item) => total + item.fields.length, 0),
     layouts: moduleScans.reduce((total, item) => total + item.layouts.length, 0),
     relatedLists: moduleScans.reduce((total, item) => total + item.relatedLists.length, 0),
+    customViews: moduleScans.reduce((total, item) => total + item.customViews.length, 0),
     workflows: workflows.length,
     customFunctions: Math.max(customFunctionReferences.length, customFunctions.length),
     automationActions: Object.values(automationActions).reduce((total, item) => total + item.length, 0),
@@ -212,6 +228,8 @@ async function readWorkflowRules(
       responseKey: "workflow_rules",
       label: `${moduleApiName} workflow rules`,
       warnings,
+      paginate: true,
+      maxPages: 10,
     });
 
     allRules.push(...rules);
@@ -280,6 +298,8 @@ async function readCustomFunctions(
       responseKey: endpoint.responseKey,
       label: endpoint.label,
       warnings: endpointWarnings,
+      paginate: true,
+      maxPages: 10,
     });
 
     for (const item of list) mergeFunction(discovered, item, { source: endpoint.path });
@@ -458,21 +478,44 @@ async function readZohoList<T extends JsonObject>(input: {
   responseKey: string;
   label: string;
   warnings: string[];
+  paginate?: boolean;
+  maxPages?: number;
 }): Promise<T[]> {
-  try {
-    const response = await zohoApiRequest<JsonObject>(input.userId, {
-      path: input.path,
-      query: input.query,
-    });
-    const value = response.data[input.responseKey];
+  const results: T[] = [];
+  const maxPages = input.maxPages ?? 20;
+  let page = 1;
 
-    if (Array.isArray(value)) return value.filter(isObject) as T[];
+  while (true) {
+    try {
+      const response = await zohoApiRequest<JsonObject>(input.userId, {
+        path: input.path,
+        query: input.paginate && page > 1 ? { ...input.query, page } : input.query,
+      });
+      const value = response.data[input.responseKey];
 
-    input.warnings.push(`Zoho returned no ${input.label}.`);
-    return [];
-  } catch (error) {
-    input.warnings.push(`${input.label}: ${formatZohoScanError(error)}`);
-    return [];
+      if (!Array.isArray(value)) {
+        input.warnings.push(`Zoho returned no ${page > 1 ? `${input.label} on page ${page}` : input.label}.`);
+        return results;
+      }
+
+      results.push(...(value.filter(isObject) as T[]));
+
+      if (!input.paginate) return results;
+
+      const info = isObject(response.data.info) ? response.data.info : {};
+      const moreRecords = info.more_records === true || info.more_records === "true";
+      if (!moreRecords) return results;
+
+      if (page >= maxPages) {
+        input.warnings.push(`${input.label}: stopped after ${maxPages} pages to avoid an oversized CRM scan.`);
+        return results;
+      }
+
+      page += 1;
+    } catch (error) {
+      input.warnings.push(`${page > 1 ? `${input.label} page ${page}` : input.label}: ${formatZohoScanError(error)}`);
+      return results;
+    }
   }
 }
 
@@ -501,8 +544,46 @@ function stableObjectKey(value: JsonObject) {
 
 function formatZohoScanError(error: unknown) {
   if (error instanceof ZohoApiError) {
-    return `Zoho API ${error.status}`;
+    const payloadMessage = readZohoErrorPayload(error.payload);
+    return [`Zoho API ${error.status}`, payloadMessage].filter(Boolean).join(": ");
   }
 
   return error instanceof Error ? error.message : "Unknown scan error";
+}
+
+function readZohoErrorPayload(payload: unknown): string {
+  const candidate = firstZohoErrorObject(payload);
+  if (!candidate) return "";
+
+  const code = readText(candidate.code);
+  const message = readText(candidate.message);
+  const status = readText(candidate.status);
+  const details = isObject(candidate.details)
+    ? Object.entries(candidate.details)
+        .map(([key, value]) => `${key}=${readText(value) || JSON.stringify(value)}`)
+        .slice(0, 3)
+        .join(", ")
+    : "";
+
+  return [code, message, status && status !== message ? status : "", details].filter(Boolean).join(" - ");
+}
+
+function firstZohoErrorObject(value: unknown): JsonObject | null {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const nested = firstZohoErrorObject(item);
+      if (nested) return nested;
+    }
+    return null;
+  }
+
+  if (!isObject(value)) return null;
+  if (value.code || value.message || value.status) return value;
+
+  for (const key of ["data", "errors", "error"]) {
+    const nested = firstZohoErrorObject(value[key]);
+    if (nested) return nested;
+  }
+
+  return null;
 }

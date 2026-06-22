@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState } from "react"
+import dynamic from "next/dynamic"
 import Link from "next/link"
 import { UserButton } from "@clerk/nextjs"
 
@@ -15,19 +16,34 @@ import {
   Crown,
 } from "lucide-react"
 import RequirementInput from "./RequirementInput"
-import { DocumentationWorkspace } from "@/workspace/DocumentationWorkspace"
-import { TemplatesPanel } from "@/workspace/TemplatesPanel"
-import { ConnectAppsPanel } from "@/workspace/ConnectAppsPanel"
-import { SettingsPanel } from "@/workspace/SettingsPanel"
 import { useEntitlements } from "@/hooks/use-entitlements"
 import { RainfallLogoMark } from "@/app/components/RainfallLogoMark"
 
+const panelLoadingFallback = <div className="h-full animate-pulse bg-[#080a10]" aria-busy="true" />
+
+const DocumentationWorkspace = dynamic(
+  () => import("@/workspace/DocumentationWorkspace").then((module) => module.DocumentationWorkspace),
+  { ssr: false, loading: () => panelLoadingFallback },
+)
+const TemplatesPanel = dynamic(
+  () => import("@/workspace/TemplatesPanel").then((module) => module.TemplatesPanel),
+  { ssr: false, loading: () => panelLoadingFallback },
+)
+const ConnectAppsPanel = dynamic(
+  () => import("@/workspace/ConnectAppsPanel").then((module) => module.ConnectAppsPanel),
+  { ssr: false, loading: () => panelLoadingFallback },
+)
+const SettingsPanel = dynamic(
+  () => import("@/workspace/SettingsPanel").then((module) => module.SettingsPanel),
+  { ssr: false, loading: () => panelLoadingFallback },
+)
+
 const navItems = [
-  { id: "chat", label: "Dashboard", icon: LayoutDashboard },
-  { id: "docs", label: "Generate Docs", icon: FilePlus2 },
-  { id: "templates", label: "Templates", icon: FileText },
-  { id: "connect-apps", label: "Connect Apps", icon: PlugZap },
-  { id: "settings", label: "Settings", icon: Settings },
+  { id: "chat", label: "Dashboard", mobileLabel: "Home", icon: LayoutDashboard },
+  { id: "docs", label: "Generate Docs", mobileLabel: "Docs", icon: FilePlus2 },
+  { id: "templates", label: "Templates", mobileLabel: "Templates", icon: FileText },
+  { id: "connect-apps", label: "Connect Apps", mobileLabel: "Apps", icon: PlugZap },
+  { id: "settings", label: "Settings", mobileLabel: "Settings", icon: Settings },
 ] as const
 
 type ActiveView = (typeof navItems)[number]["id"]
@@ -37,7 +53,9 @@ const Sidebar = () => {
   const [documentationSource, setDocumentationSource] = useState<string | null>(null)
   const [documentationMarkdown, setDocumentationMarkdown] = useState<string | null>(null)
   const [manualDocumentationGeneration, setManualDocumentationGeneration] = useState(false)
+  const [documentationRequestId, setDocumentationRequestId] = useState(0)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
+  const [visitedViews, setVisitedViews] = useState<Partial<Record<ActiveView, true>>>({ chat: true })
   const [workspaceTheme, setWorkspaceTheme] = useState<WorkspaceTheme>(() => {
     if (typeof window === "undefined") return "dark"
 
@@ -52,8 +70,13 @@ const Sidebar = () => {
     const params = new URLSearchParams(window.location.search)
     if (params.get("view") !== "connect-apps") return
 
-    window.setTimeout(() => setActiveView("connect-apps"), 0)
+    window.setTimeout(() => selectView("connect-apps"), 0)
   }, [])
+
+  function selectView(view: ActiveView) {
+    setVisitedViews((current) => (current[view] ? current : { ...current, [view]: true }))
+    setActiveView(view)
+  }
 
   function updateWorkspaceTheme(theme: WorkspaceTheme) {
     setWorkspaceTheme(theme)
@@ -64,11 +87,12 @@ const Sidebar = () => {
     setDocumentationSource(source || null)
     setDocumentationMarkdown(markdown || null)
     setManualDocumentationGeneration(manualGenerationMode)
-    setActiveView("docs")
+    setDocumentationRequestId((current) => current + 1)
+    selectView("docs")
   }
 
   return (
-    <div className={`flex h-screen min-h-0 ${
+    <div className={`flex h-dvh min-h-0 w-full min-w-0 overflow-hidden ${
       isLight
         ? "bg-[radial-gradient(circle_at_28%_0%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_82%_18%,rgba(16,185,129,0.12),transparent_32%),linear-gradient(180deg,#f8fbff_0%,#f4f8fb_54%,#edf6f8_100%)] text-slate-950"
         : "bg-[#070910] text-white"
@@ -138,7 +162,7 @@ const Sidebar = () => {
               <button
                 key={label}
                 type="button"
-                onClick={() => setActiveView(id)}
+                onClick={() => selectView(id)}
                 className={`group relative flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-all duration-300 ease-out hover:translate-x-0.5 active:translate-x-0 ${
                   activeView === id
                     ? isLight
@@ -213,47 +237,56 @@ const Sidebar = () => {
 
       {/* Main Chat Area */}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className={`flex h-12 items-center gap-2 border-b px-4 md:hidden ${
+        <div className={`flex h-12 shrink-0 items-center gap-2 border-b px-3 md:hidden ${
           isLight ? "border-slate-200 bg-white" : "border-white/10 bg-[#0B0E14]/95"
         }`}>
-          <PanelLeft size={18} className="text-cyan-200" />
-          <span className="text-sm font-semibold">Rainfall Workspace</span>
+          <PanelLeft size={18} className="shrink-0 text-cyan-200" />
+          <span className="min-w-0 truncate text-sm font-semibold">Rainfall Workspace</span>
           <div className="ml-auto">
             <UserButton />
           </div>
         </div>
-        <div className="min-h-0 flex-1">
-          <div className={activeView === "chat" ? "h-full" : "hidden h-full"}>
+        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div className={activeView === "chat" ? "h-full min-w-0" : "hidden h-full min-w-0"}>
             <RequirementInput onOpenDocs={openDocs} theme={workspaceTheme} />
           </div>
-          <div className={activeView === "docs" ? "h-full" : "hidden h-full"}>
-            <DocumentationWorkspace
-              initialSource={documentationSource || undefined}
-              initialMarkdown={documentationMarkdown || undefined}
-              manualGenerationMode={manualDocumentationGeneration}
-              onBack={() => setActiveView("chat")}
-              theme={workspaceTheme}
-            />
-          </div>
-          <div className={activeView === "templates" ? "h-full" : "hidden h-full"}>
-            <TemplatesPanel theme={workspaceTheme} />
-          </div>
-          <div className={activeView === "connect-apps" ? "h-full" : "hidden h-full"}>
-            <ConnectAppsPanel theme={workspaceTheme} onOpenDocs={openDocs} />
-          </div>
-          <div className={activeView === "settings" ? "h-full" : "hidden h-full"}>
-            <SettingsPanel theme={workspaceTheme} onThemeChange={updateWorkspaceTheme} />
-          </div>
+          {visitedViews.docs && (
+            <div className={activeView === "docs" ? "h-full min-w-0" : "hidden h-full min-w-0"}>
+              <DocumentationWorkspace
+                key={documentationRequestId}
+                initialSource={documentationSource || undefined}
+                initialMarkdown={documentationMarkdown || undefined}
+                manualGenerationMode={manualDocumentationGeneration}
+                onBack={() => selectView("chat")}
+                theme={workspaceTheme}
+              />
+            </div>
+          )}
+          {visitedViews.templates && (
+            <div className={activeView === "templates" ? "h-full min-w-0" : "hidden h-full min-w-0"}>
+              <TemplatesPanel theme={workspaceTheme} />
+            </div>
+          )}
+          {visitedViews["connect-apps"] && (
+            <div className={activeView === "connect-apps" ? "h-full min-w-0" : "hidden h-full min-w-0"}>
+              <ConnectAppsPanel theme={workspaceTheme} onOpenDocs={openDocs} />
+            </div>
+          )}
+          {visitedViews.settings && (
+            <div className={activeView === "settings" ? "h-full min-w-0" : "hidden h-full min-w-0"}>
+              <SettingsPanel theme={workspaceTheme} onThemeChange={updateWorkspaceTheme} />
+            </div>
+          )}
         </div>
-        <nav className={`grid shrink-0 grid-cols-5 gap-1 border-t p-1.5 md:hidden ${
+        <nav className={`relative z-50 grid shrink-0 grid-cols-5 gap-0.5 border-t px-1 py-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] md:hidden ${
           isLight ? "border-slate-200 bg-white/95" : "border-white/10 bg-[#0B0E14]/95"
         }`}>
-          {navItems.map(({ id, label, icon: Icon }) => (
+          {navItems.map(({ id, mobileLabel, icon: Icon }) => (
             <button
               key={id}
               type="button"
-              onClick={() => setActiveView(id)}
-              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-[10px] font-medium transition-all duration-300 ease-out active:scale-[0.98] ${
+              onClick={() => selectView(id)}
+              className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0.5 py-1.5 text-[10px] font-medium transition-all duration-300 ease-out active:scale-[0.98] min-[390px]:px-1 min-[390px]:py-2 ${
                 activeView === id
                   ? isLight
                     ? "bg-cyan-50 text-cyan-900"
@@ -262,9 +295,10 @@ const Sidebar = () => {
                     ? "text-slate-500 hover:bg-slate-100 hover:text-slate-950"
                     : "text-white/45 hover:bg-white/[0.06] hover:text-white"
               }`}
+              aria-label={mobileLabel}
             >
               <Icon className="size-4 shrink-0" />
-              <span className="w-full truncate">{label}</span>
+              <span className="hidden w-full truncate min-[340px]:block">{mobileLabel}</span>
             </button>
           ))}
         </nav>

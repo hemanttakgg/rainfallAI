@@ -72,7 +72,9 @@ export function WorkflowToolbar({
   }
 
   return (
+    <>
     <div
+      className="workflow-toolbar"
       style={{
         position: "absolute",
         top: 14,
@@ -92,7 +94,7 @@ export function WorkflowToolbar({
         fontFamily: "'Geist', system-ui, sans-serif",
       }}
     >
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className="workflow-toolbar-title" style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           <div style={{ fontSize: 14, fontWeight: 820, color: "#eef2ff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {title}
@@ -113,13 +115,13 @@ export function WorkflowToolbar({
         )}
       </div>
 
-      <div style={{ display: fullscreen ? "flex" : "none", gap: 7, flexShrink: 0 }}>
+      <div className="workflow-toolbar-stats" style={{ display: fullscreen ? "flex" : "none", gap: 7, flexShrink: 0 }}>
         <Metric label="Starts" value={stats.starts} />
         <Metric label="Branches" value={stats.branches} />
         <Metric label="Ends" value={stats.endings} />
       </div>
 
-      <div style={{ position: "relative", width: 224, flexShrink: 0 }}>
+      <div className="workflow-toolbar-search" style={{ position: "relative", width: 224, flexShrink: 0 }}>
         <Search size={13} style={{ position: "absolute", left: 11, top: 9, color: "rgba(226,232,255,0.34)", pointerEvents: "none" }} />
         <input
           value={searchQuery}
@@ -180,7 +182,7 @@ export function WorkflowToolbar({
         )}
       </div>
 
-      <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
+      <div className="workflow-toolbar-controls" style={{ display: "flex", gap: 5, flexShrink: 0 }}>
         {[
           { icon: ZoomOut, action: () => zoomOut({ duration: 200 }), title: "Zoom out" },
           { icon: ZoomIn, action: () => zoomIn({ duration: 200 }), title: "Zoom in" },
@@ -214,6 +216,58 @@ export function WorkflowToolbar({
         ))}
       </div>
     </div>
+    <style>{`
+      @media (max-width: 680px) {
+        .workflow-toolbar {
+          top: 10px !important;
+          left: 10px !important;
+          right: 10px !important;
+          min-height: 0 !important;
+          flex-wrap: wrap !important;
+          align-items: stretch !important;
+          gap: 8px !important;
+          padding: 8px !important;
+          border-radius: 12px !important;
+        }
+        .workflow-toolbar-title {
+          flex: 1 1 100% !important;
+          order: 1 !important;
+        }
+        .workflow-toolbar-stats {
+          display: none !important;
+        }
+        .workflow-toolbar-search {
+          order: 2 !important;
+          flex: 1 1 148px !important;
+          width: auto !important;
+          min-width: 0 !important;
+        }
+        .workflow-toolbar-controls {
+          order: 3 !important;
+          gap: 4px !important;
+        }
+        .workflow-toolbar-controls button {
+          width: 28px !important;
+          height: 28px !important;
+          border-radius: 7px !important;
+        }
+      }
+      @media (max-width: 380px) {
+        .workflow-toolbar {
+          gap: 6px !important;
+        }
+        .workflow-toolbar-title {
+          display: none !important;
+        }
+        .workflow-toolbar-search {
+          flex-basis: 100% !important;
+        }
+        .workflow-toolbar-controls {
+          margin-left: auto !important;
+        }
+      }
+    `}</style>
+    </>
   )
 }
 

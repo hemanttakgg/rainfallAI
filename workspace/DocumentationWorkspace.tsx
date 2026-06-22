@@ -53,7 +53,7 @@ export function DocumentationWorkspace({ initialSource, initialMarkdown, manualG
   }, [generate, initialMarkdown, initialSource, manualGenerationMode])
 
   return (
-    <main className={`relative flex h-full overflow-hidden ${
+    <main className={`relative flex h-full min-w-0 overflow-hidden ${
       isLight
         ? "bg-[radial-gradient(circle_at_24%_0%,rgba(34,211,238,0.2),transparent_32%),radial-gradient(circle_at_72%_10%,rgba(16,185,129,0.12),transparent_30%),linear-gradient(135deg,#f8fbff_0%,#f3f8fb_48%,#edf6f8_100%)] text-slate-950"
         : "bg-[#05070b] text-white"
@@ -78,7 +78,7 @@ export function DocumentationWorkspace({ initialSource, initialMarkdown, manualG
           theme={theme}
         />
 
-        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1">
           <DocumentationEditor
             markdown={document.markdown}
             isStreaming={generation.isStreaming}
@@ -98,6 +98,7 @@ export function DocumentationWorkspace({ initialSource, initialMarkdown, manualG
         largeSourceMode={manualGenerationMode}
         generation={generation}
         onGenerate={generate}
+        onClose={() => setAiPanelOpen(false)}
         theme={theme}
       />
       <QuotaNotificationCard

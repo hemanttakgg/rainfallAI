@@ -67,7 +67,8 @@ function normalizeFlowData(data: FlowData): FlowData | null {
       id: String(node.id),
       title: String(node.title).slice(0, 80),
       description: node.description ? String(node.description).slice(0, 220) : undefined,
-      detail: node.detail ? String(node.detail).slice(0, 360) : undefined,
+      detail: node.detail ? String(node.detail).slice(0, 520) : undefined,
+      explanation: normalizeExplanation(node.explanation),
       type: NODE_TYPES.has(node.type as NodeType) ? node.type : "step",
       phase: node.phase ? String(node.phase).slice(0, 36) : inferPhase(node.type, index),
       risk: normalizeRisk(node.risk),
@@ -100,6 +101,35 @@ function normalizeFlowData(data: FlowData): FlowData | null {
     edges,
     insights: Array.isArray(data.insights) ? data.insights.map(String).slice(0, 3) : undefined,
   }
+}
+
+function normalizeExplanation(value: unknown): WorkflowNode["explanation"] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
+
+  const explanation = value as Record<string, unknown>
+  const purpose = normalizeText(explanation.purpose, 360)
+  const howItWorks = normalizeTextList(explanation.howItWorks, 4, 280)
+  const implementation = normalizeTextList(explanation.implementation, 3, 280)
+  const caveats = normalizeTextList(explanation.caveats, 3, 280)
+
+  if (!purpose && !howItWorks && !implementation && !caveats) return undefined
+
+  return { purpose, howItWorks, implementation, caveats }
+}
+
+function normalizeText(value: unknown, maxLength: number) {
+  return typeof value === "string" && value.trim() ? value.trim().slice(0, maxLength) : undefined
+}
+
+function normalizeTextList(value: unknown, maxItems: number, maxLength: number) {
+  if (!Array.isArray(value)) return undefined
+
+  const items = value
+    .map((item) => normalizeText(item, maxLength))
+    .filter((item): item is string => Boolean(item))
+    .slice(0, maxItems)
+
+  return items.length ? items : undefined
 }
 
 function normalizeCodeReferences(value: unknown): WorkflowNode["codeReferences"] {

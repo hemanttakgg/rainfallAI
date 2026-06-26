@@ -49,6 +49,33 @@ const navItems = [
 type ActiveView = (typeof navItems)[number]["id"]
 type WorkspaceTheme = "dark" | "light"
 
+const discoverySteps: Array<{
+  id: ActiveView
+  title: string
+  body: string
+}> = [
+  {
+    id: "chat",
+    title: "Ask and visualize",
+    body: "Start with a rough idea, process, or source context. Rainfall can answer, map flows, and help shape the next document.",
+  },
+  {
+    id: "docs",
+    title: "Generate Docs",
+    body: "Turn notes, files, CRM context, or repository context into structured documentation.",
+  },
+  {
+    id: "templates",
+    title: "Templates",
+    body: "Save reusable document structures so repeated docs follow the same format.",
+  },
+  {
+    id: "connect-apps",
+    title: "Connect Apps",
+    body: "Connect GitHub or Zoho so Rainfall can work from real system context.",
+  },
+]
+
 const Sidebar = () => {
   const [documentationSource, setDocumentationSource] = useState<string | null>(null)
   const [documentationMarkdown, setDocumentationMarkdown] = useState<string | null>(null)
@@ -56,6 +83,8 @@ const Sidebar = () => {
   const [documentationRequestId, setDocumentationRequestId] = useState(0)
   const [activeView, setActiveView] = useState<ActiveView>("chat")
   const [visitedViews, setVisitedViews] = useState<Partial<Record<ActiveView, true>>>({ chat: true })
+  const [discoveryOpen, setDiscoveryOpen] = useState(false)
+  const [discoveryStepIndex, setDiscoveryStepIndex] = useState(0)
   const [workspaceTheme, setWorkspaceTheme] = useState<WorkspaceTheme>(() => {
     if (typeof window === "undefined") return "dark"
 
@@ -65,6 +94,7 @@ const Sidebar = () => {
   const { snapshot, isPro, loading, error } = useEntitlements()
   const showUpgrade = Boolean(snapshot && !loading && !error && !isPro)
   const isLight = workspaceTheme === "light"
+  const discoveryStep = discoverySteps[discoveryStepIndex]
 
   React.useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -89,6 +119,24 @@ const Sidebar = () => {
     setManualDocumentationGeneration(manualGenerationMode)
     setDocumentationRequestId((current) => current + 1)
     selectView("docs")
+  }
+
+  function startDiscovery() {
+    setDiscoveryStepIndex(0)
+    setDiscoveryOpen(true)
+    selectView(discoverySteps[0].id)
+  }
+
+  function moveDiscovery(direction: 1 | -1) {
+    const nextIndex = discoveryStepIndex + direction
+    if (nextIndex < 0 || nextIndex >= discoverySteps.length) return
+
+    setDiscoveryStepIndex(nextIndex)
+    selectView(discoverySteps[nextIndex].id)
+  }
+
+  function closeDiscovery() {
+    setDiscoveryOpen(false)
   }
 
   return (
@@ -129,11 +177,10 @@ const Sidebar = () => {
             </div>
           </div>
 
-          {/* Start Discovery */}
           <div className="mt-6">
             <button
               type="button"
-              onClick={() => setActiveView("chat")}
+              onClick={startDiscovery}
               className={`w-full rounded-lg border px-4 py-2.5 text-sm font-semibold transition-all duration-300 ease-out hover:-translate-y-0.5 active:translate-y-0 ${
                 isLight
                   ? "border-cyan-200 bg-cyan-50 text-cyan-900 shadow-sm hover:border-cyan-300 hover:bg-cyan-100"
@@ -158,12 +205,17 @@ const Sidebar = () => {
               Workspace
             </p>
             <nav className="flex flex-col gap-1">
-            {navItems.map(({ id, label, icon: Icon }) => (
+            {navItems.map(({ id, label, icon: Icon }) => {
+              const isDiscoveryTarget = discoveryOpen && discoveryStep?.id === id
+
+              return (
               <button
                 key={label}
                 type="button"
                 onClick={() => selectView(id)}
                 className={`group relative flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-sm font-medium transition-all duration-300 ease-out hover:translate-x-0.5 active:translate-x-0 ${
+                  isDiscoveryTarget ? "z-[60] ring-2 ring-cyan-200/85 ring-offset-2 ring-offset-[#0b0f16]" : ""
+                } ${
                   activeView === id
                     ? isLight
                       ? "border-cyan-200 bg-cyan-50 text-cyan-950 shadow-sm"
@@ -179,7 +231,8 @@ const Sidebar = () => {
                 <Icon size={18} className={activeView === id ? "text-cyan-200" : undefined} />
                 <span>{label}</span>
               </button>
-            ))}
+              )
+            })}
             </nav>
           </div>
         </div>
@@ -234,6 +287,81 @@ const Sidebar = () => {
           </div> */}
         </div>
       </aside>
+
+      {discoveryOpen && discoveryStep && (
+        <>
+          <button
+            type="button"
+            aria-label="Close discovery guide"
+            className="fixed inset-0 z-40 cursor-default bg-black/58 backdrop-blur-[1px]"
+            onClick={closeDiscovery}
+          />
+          <div
+            className={`fixed left-7 top-[18.5rem] z-[70] w-[15.5rem] rounded-lg border p-4 shadow-2xl ${
+              isLight
+                ? "border-cyan-200 bg-white text-slate-950"
+                : "border-cyan-300/24 bg-[#0d1320] text-white"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${
+                  isLight ? "text-cyan-700" : "text-cyan-200/80"
+                }`}>
+                  Mode {discoveryStepIndex + 1} of {discoverySteps.length}
+                </p>
+                <h2 className="mt-2 text-sm font-semibold">{discoveryStep.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={closeDiscovery}
+                className={`grid size-7 shrink-0 place-items-center rounded-md text-lg leading-none transition ${
+                  isLight ? "text-slate-400 hover:bg-slate-100 hover:text-slate-900" : "text-white/42 hover:bg-white/8 hover:text-white"
+                }`}
+                aria-label="Close discovery guide"
+              >
+                x
+              </button>
+            </div>
+            <p className={`mt-2 text-xs leading-5 ${isLight ? "text-slate-600" : "text-white/58"}`}>
+              {discoveryStep.body}
+            </p>
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => moveDiscovery(-1)}
+                disabled={discoveryStepIndex === 0}
+                className={`h-8 rounded-md px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-white/7 text-white/70 hover:bg-white/10"
+                }`}
+              >
+                Back
+              </button>
+              {discoveryStepIndex === discoverySteps.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={closeDiscovery}
+                  className={`h-8 rounded-md px-3 text-xs font-semibold transition ${
+                    isLight ? "bg-slate-950 text-white hover:bg-slate-800" : "bg-cyan-200 text-slate-950 hover:bg-cyan-100"
+                  }`}
+                >
+                  Finish
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => moveDiscovery(1)}
+                  className={`h-8 rounded-md px-3 text-xs font-semibold transition ${
+                    isLight ? "bg-slate-950 text-white hover:bg-slate-800" : "bg-cyan-200 text-slate-950 hover:bg-cyan-100"
+                  }`}
+                >
+                  Next
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Main Chat Area */}
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">

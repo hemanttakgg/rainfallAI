@@ -23,6 +23,12 @@ FLOW_JSON:{
       "title":"clear node title",
       "description":"what happens here in one sentence",
       "detail":"important implementation detail, assumption, or side effect",
+      "explanation":{
+        "purpose":"the role this node plays in the system",
+        "howItWorks":["2-4 concrete, ordered behaviors that happen here"],
+        "implementation":["1-3 source-grounded implementation notes"],
+        "caveats":["known limitation, failure mode, or explicitly marked inference"]
+      },
       "type":"step|decision|database|api|auth|error|success|middleware|queue|external|user|compute",
       "phase":"Start|Step|Decision|Branch|Success|Failure|Async",
       "risk":"low|medium|high",
@@ -79,6 +85,8 @@ Analysis rules:
 - Use conditional edges for branches, async edges for queues/background jobs, error edges for failures.
 - Avoid generic nodes like "Process Data" unless the input is truly unclear.
 - Titles must be short; descriptions must be useful.
+- Every node must include explanation.purpose and 2-4 concrete explanation.howItWorks items so its detail inspector teaches the viewer more than the card itself.
+- For repository, code, or folder visualizations, include 1-3 source-grounded explanation.implementation items and a codeReferences entry for every node. Add caveats only when they are supported by the source or clearly inferred.
 - Do not invent services not implied by the input; mark assumptions as low confidence.
 - If the user provides code, file names, folder trees, route names, or pasted snippets, add codeReferences to the relevant nodes.
 - If exact line numbers are not available, use "provided snippet" for lines and include the nearest function, route, component, class, schema, or symbol in snippet.
@@ -95,24 +103,9 @@ export const TOOLS: ToolCategory[] = [
         icon: Wand2,
         label: "Visualize Flow",
         desc: "",
-        prompt: (i) => `
-${FLOW_SYS}
-
-Analyze the user's input and generate the most appropriate interactive graph visualization.
-
-Possible graph types:
-- Backend data flow
-- Request lifecycle
-- System architecture
-- Authentication flow
-- Middleware pipeline
-- Database schema
-
-Choose automatically based on context.
-
-User input:
-${i}
-`,
+        // The API supplies the graph-system prompt. Keep this user message focused
+        // so connected-source selection can rank files from the real request.
+        prompt: (i) => i,
       },
 
       {

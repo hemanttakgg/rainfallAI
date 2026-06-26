@@ -7,6 +7,7 @@ export type FeatureKey =
   | "advanced_export"
   | "custom_branding"
   | "unlimited_projects"
+  | "github_integration"
   | "token_quota"
   | string;
 

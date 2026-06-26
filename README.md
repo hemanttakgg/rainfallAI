@@ -20,6 +20,16 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## GitHub integration setup
+
+Create a GitHub OAuth App and set its callback URL to:
+
+```text
+http://localhost:3000/api/integrations/github/callback
+```
+
+For a deployed app, replace the host with the public Rainfall URL. Add `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and the matching `GITHUB_REDIRECT_URI` to your environment. Private repositories require GitHub's `repo` OAuth scope; Rainfall uses the token only for GitHub read endpoints to list repositories, scan source, and inspect pull requests. Set `INTEGRATION_TOKEN_ENCRYPTION_KEY` to a secure 32-byte key (or keep the existing `ZOHO_TOKEN_ENCRYPTION_KEY`) so connection tokens are encrypted at rest.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

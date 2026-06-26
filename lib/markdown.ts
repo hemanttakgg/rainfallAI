@@ -196,6 +196,24 @@ export function markdownToHtml(markdown: string) {
   return html.join("")
 }
 
+export function markdownToPortableHtml(markdown: string) {
+  const content = markdownToHtml(markdown)
+    .replace(
+      /<table>/g,
+      '<table width="100%" style="width:100%;border-collapse:collapse;table-layout:auto;margin:16px 0;">',
+    )
+    .replace(
+      /<th>/g,
+      '<th style="border:1px solid #9ca3af;background:#eaf2f8;color:#111827;padding:8px 10px;text-align:left;vertical-align:top;font-weight:700;white-space:normal;word-break:normal;overflow-wrap:break-word;">',
+    )
+    .replace(
+      /<td>/g,
+      '<td style="border:1px solid #9ca3af;color:#1f2937;padding:8px 10px;text-align:left;vertical-align:top;white-space:normal;word-break:normal;overflow-wrap:break-word;">',
+    )
+
+  return `<div style="font-family:Arial,sans-serif;font-size:11pt;line-height:1.55;color:#1f2937;">${content}</div>`
+}
+
 /* ---------------- HELPERS ---------------- */
 
 function isTableRow(line: string) {

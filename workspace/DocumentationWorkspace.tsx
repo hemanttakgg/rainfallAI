@@ -1,12 +1,13 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { DocumentationEditor } from "@/editor/DocumentationEditor"
 import { useDocumentStream } from "@/hooks/use-document-stream"
 import { htmlToMarkdown } from "@/lib/markdown"
 import { AIPanel } from "@/workspace/AIPanel"
 import { DocumentOutline } from "@/workspace/DocumentOutline"
+import { ExportDialog } from "@/workspace/ExportDialog"
 import { FloatingActions } from "@/workspace/FloatingActions"
 import { QuotaNotificationCard } from "@/workspace/QuotaNotificationCard"
 import { WorkspaceToolbar } from "@/workspace/WorkspaceToolbar"
@@ -21,20 +22,11 @@ type DocumentationWorkspaceProps = {
 
 export function DocumentationWorkspace({ initialSource, initialMarkdown, manualGenerationMode = false, onBack, theme = "dark" }: DocumentationWorkspaceProps) {
   const [aiPanelOpen, setAiPanelOpen] = useState(manualGenerationMode || (!initialSource && !initialMarkdown))
+  const [exportDialogOpen, setExportDialogOpen] = useState(false)
   const { document, generation, quotaNotice, dismissQuotaNotice, generate, loadMarkdown, stop, updateMarkdown } = useDocumentStream()
   const lastGeneratedInitialSource = useRef<string | null>(null)
   const lastLoadedInitialMarkdown = useRef<string | null>(null)
   const isLight = theme === "light"
-
-  const exportMarkdown = useCallback(() => {
-    const blob = new Blob([document.markdown], { type: "text/markdown;charset=utf-8" })
-    const url = URL.createObjectURL(blob)
-    const anchor = window.document.createElement("a")
-    anchor.href = url
-    anchor.download = `${document.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "documentation"}.md`
-    anchor.click()
-    URL.revokeObjectURL(url)
-  }, [document.markdown, document.title])
 
   useEffect(() => {
     if (!initialMarkdown || lastLoadedInitialMarkdown.current === initialMarkdown) return
@@ -72,7 +64,7 @@ export function DocumentationWorkspace({ initialSource, initialMarkdown, manualG
           onToggleAiPanel={() => setAiPanelOpen((current) => !current)}
           onGenerate={() => generate(document.source)}
           onStop={stop}
-          onExport={exportMarkdown}
+          onExport={() => setExportDialogOpen(true)}
           onBack={onBack}
           canGenerate={Boolean(document.source.trim())}
           theme={theme}
@@ -106,7 +98,14 @@ export function DocumentationWorkspace({ initialSource, initialMarkdown, manualG
         resetsAt={quotaNotice.resetsAt}
         onDismiss={dismissQuotaNotice}
       />
-      <FloatingActions markdown={document.markdown} onExport={exportMarkdown} theme={theme} />
+      <FloatingActions markdown={document.markdown} onExport={() => setExportDialogOpen(true)} theme={theme} />
+      <ExportDialog
+        open={exportDialogOpen}
+        markdown={document.markdown}
+        title={document.title}
+        onClose={() => setExportDialogOpen(false)}
+        theme={theme}
+      />
     </main>
   )
 }

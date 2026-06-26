@@ -98,6 +98,7 @@ export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {})
         isPro: activeSnapshot?.plan.code?.toLowerCase() === "pro",
         canUploadTemplates: Boolean(activeSnapshot?.features.template_upload?.enabled),
         canUseZohoCrm: Boolean(activeSnapshot?.features.zoho_crm?.enabled),
+        canUseGitHub: Boolean(activeSnapshot?.features.github_integration?.enabled),
         tokenUsage: activeSnapshot?.tokenUsage ?? null,
       };
     },

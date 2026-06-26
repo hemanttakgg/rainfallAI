@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { shouldEditCurrentDocument } from "@/lib/document-action"
 import type { DocumentationGenerateInput, GenerationState, SourceAttachment } from "@/types/documentation"
 import { useEntitlements } from "@/hooks/use-entitlements"
+import { TEMPLATE_LIBRARY_UPDATED_EVENT } from "@/workspace/templateEvents"
 
 // const MAX_SOURCE_FILES = 5
 
@@ -66,13 +67,26 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
       if (!response.ok) return
 
       const data = (await response.json()) as { templates?: SavedTemplate[] }
-      if (active) setTemplates(data.templates ?? [])
+      if (active) {
+        const nextTemplates = data.templates ?? []
+        setTemplates(nextTemplates)
+        setSelectedTemplateId((current) =>
+          current && !nextTemplates.some((template) => template.id === current) ? "" : current,
+        )
+      }
     }
 
     void loadTemplates()
 
+    function handleTemplateLibraryUpdated() {
+      void loadTemplates()
+    }
+
+    window.addEventListener(TEMPLATE_LIBRARY_UPDATED_EVENT, handleTemplateLibraryUpdated)
+
     return () => {
       active = false
+      window.removeEventListener(TEMPLATE_LIBRARY_UPDATED_EVENT, handleTemplateLibraryUpdated)
     }
   }, [])
 
@@ -152,7 +166,7 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
                     size="sm"
                     title="View document"
                     onClick={onClose}
-                    className={`h-8 shrink-0 px-2.5 ${isLight ? "text-slate-600 hover:bg-slate-100 hover:text-slate-950" : "text-white/68 hover:bg-white/8 hover:text-white"}`}
+                    className={`h-8 shrink-0 px-2.5 sm:hidden ${isLight ? "text-slate-600 hover:bg-slate-100 hover:text-slate-950" : "text-white/68 hover:bg-white/8 hover:text-white"}`}
                   >
                     <FileText className="size-4" />
                     <span className="hidden min-[340px]:inline">View doc</span>

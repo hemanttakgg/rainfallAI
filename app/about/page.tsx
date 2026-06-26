@@ -55,6 +55,7 @@ export default function AboutPage() {
     <main className="min-h-screen bg-[#040609] text-white antialiased">
       <section className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
         <div className="rainfall-grid absolute inset-0 opacity-55" aria-hidden />
+        
         <div
           aria-hidden
           className="absolute inset-0"
@@ -63,6 +64,8 @@ export default function AboutPage() {
               "linear-gradient(180deg, rgba(4,6,9,0.76), #040609 94%), radial-gradient(ellipse at 20% 0%, rgba(14,165,233,0.15), transparent 44%), radial-gradient(ellipse at 82% 8%, rgba(16,185,129,0.12), transparent 42%)",
           }}
         />
+
+        
 
         <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
           <div>
@@ -76,6 +79,7 @@ export default function AboutPage() {
             <p className="mt-6 max-w-2xl text-base leading-8 text-white/56 sm:text-lg">
               Modern work is spread across codebases, CRMs, workflows, documents, templates, and memory. Rainfall turns that scattered context into clear docs, visual maps, and answers teams can trust.
             </p>
+            
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/dashboard"
@@ -90,7 +94,9 @@ export default function AboutPage() {
               >
                 Explore features
               </Link>
+              
             </div>
+            
           </div>
 
           <MissionVisual />

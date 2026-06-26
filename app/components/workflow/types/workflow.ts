@@ -21,11 +21,19 @@ export interface WorkflowNode {
   type?: NodeType
   phase?: string
   detail?: string
+  explanation?: NodeExplanation
   risk?: "low" | "medium" | "high"
   confidence?: "low" | "medium" | "high"
   inputs?: string[]
   outputs?: string[]
   codeReferences?: CodeReference[]
+}
+
+export interface NodeExplanation {
+  purpose?: string
+  howItWorks?: string[]
+  implementation?: string[]
+  caveats?: string[]
 }
 
 export interface CodeReference {

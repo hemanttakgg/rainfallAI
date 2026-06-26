@@ -7,6 +7,7 @@ import { CheckCircle2, ChevronDown, Cloud, Code2, FileText, Link2, Loader2, Lock
 
 import { Button } from "@/components/ui/button";
 import { useEntitlements } from "@/hooks/use-entitlements";
+import { GitHubPanel } from "@/workspace/GitHubPanel";
 
 type ZohoStatus = {
   success: boolean;
@@ -71,6 +72,7 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState<"connect" | "disconnect" | "scan" | "docs" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [manageOpen, setManageOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [functionPanelOpen, setFunctionPanelOpen] = useState(false);
   const [functionSources, setFunctionSources] = useState<FunctionSourceItem[]>([]);
@@ -340,12 +342,12 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
   });
 
   return (
-    <div className={`flex h-full overflow-y-auto p-4 sm:p-6 ${
+    <div className={`flex h-full min-h-0 overflow-y-scroll overscroll-contain p-4 [scrollbar-gutter:stable] sm:p-6 ${
       isLight
         ? "bg-[radial-gradient(circle_at_18%_0%,rgba(34,211,238,0.18),transparent_34%),radial-gradient(circle_at_86%_18%,rgba(16,185,129,0.12),transparent_30%),linear-gradient(135deg,#f8fbff_0%,#f4f8fb_52%,#edf6f8_100%)] text-slate-950"
         : "bg-[#080a10] text-white"
     }`}>
-      <div className="mx-auto flex h-full w-full max-w-6xl flex-col">
+      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col">
         <div className="flex items-start gap-4">
           <div className={`grid size-11 shrink-0 place-items-center rounded-lg border ${
             isLight ? "border-cyan-200 bg-cyan-50 text-cyan-700" : "border-cyan-300/20 bg-cyan-300/10 text-cyan-200"
@@ -372,12 +374,12 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
           <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${
             isLight ? "border-slate-200 bg-white/80 text-slate-500" : "border-white/10 bg-white/[0.04] text-white/40"
           }`}>
-            CRM metadata
+            CRM metadata and repositories
           </span>
         </div>
 
-        <section className={`mt-3 rounded-lg border p-5 backdrop-blur-xl transition ${
-          isLight ? "border-slate-200 bg-white/84 shadow-sm hover:border-cyan-200" : "border-white/10 bg-white/[0.04] hover:border-cyan-300/20"
+        <section className={`relative mt-3 shrink-0 overflow-hidden rounded-xl border p-5 transition ${
+          isLight ? "border-slate-200 bg-white/90 shadow-sm hover:border-slate-300" : "border-white/10 bg-[#0d1017] hover:border-white/15"
         }`}>
           <div className="flex flex-col gap-5">
             <div className="flex min-w-0 flex-1 gap-4">
@@ -410,6 +412,38 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                   Connect Zoho CRM, scan metadata, and generate CRM documentation from modules, fields, layouts, workflows, and functions.
                 </p>
 
+                {connected && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Button type="button" variant="secondary" onClick={scanCrm} disabled={Boolean(working)}>
+                      {working === "scan" ? <Loader2 className="size-4 animate-spin" /> : <Radar className="size-4" />}
+                      Scan CRM
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={generateCrmDocs}
+                      disabled={Boolean(working) || !snapshotStatus?.hasSnapshot || !onOpenDocs}
+                      title={!snapshotStatus?.hasSnapshot ? "Scan Zoho CRM before generating documentation" : undefined}
+                    >
+                      {working === "docs" ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
+                      Generate Docs
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setManageOpen((current) => !current)}
+                      className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition ${
+                        isLight
+                          ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          : "border-white/10 bg-white/[0.05] text-white/72 hover:bg-white/[0.08]"
+                      }`}
+                      aria-expanded={manageOpen}
+                    >
+                      Manage
+                      <ChevronDown className={`size-4 transition-transform ${manageOpen ? "rotate-180" : ""}`} />
+                    </button>
+                  </div>
+                )}
+
                 {proLocked ? (
                   <div className={`mt-5 rounded-lg border p-4 ${
                     isLight ? "border-cyan-200 bg-cyan-50 text-cyan-950" : "border-cyan-300/20 bg-cyan-300/[0.08] text-cyan-50"
@@ -431,7 +465,8 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                   </div>
                 ) : connected && status?.connection ? (
                   <>
-                    <div className={`mt-5 rounded-lg border px-4 py-3 ${
+                    {manageOpen && (
+                    <div className={`mt-5 max-h-[65dvh] overflow-y-auto overscroll-contain rounded-lg border px-4 py-3 [scrollbar-gutter:stable] ${
                       isLight ? "border-slate-200 bg-white/76" : "border-white/10 bg-black/16"
                     }`}>
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -766,6 +801,7 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                         </div>
                       </div>
                     </div>
+                    )}
                   </>
                 ) : (
                   <div className={`mt-5 rounded-lg border border-dashed px-4 py-3 ${
@@ -777,6 +813,28 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
               </div>
             </div>
 
+            {connected && status?.connection && (
+              <div className={`-mx-5 flex flex-col gap-2 border-y px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between ${
+                !manageOpen && !message ? "-mb-5 border-b-0" : ""
+              } ${
+                isLight ? "border-slate-200 bg-slate-50/65 text-slate-500" : "border-white/8 bg-black/15 text-white/38"
+              }`}>
+                <div className="min-w-0">
+                  <span className={`font-semibold ${isLight ? "text-slate-800" : "text-white/76"}`}>
+                    {status.connection.organizationName}
+                  </span>
+                  <span className="mx-2" aria-hidden>•</span>
+                  <span>
+                    {snapshotStatus?.snapshot
+                      ? `${snapshotStatus.snapshot.summary.modules.toLocaleString()} modules • ${snapshotStatus.snapshot.summary.fields.toLocaleString()} fields`
+                      : "Ready to scan"}
+                  </span>
+                </div>
+                <span>{snapshotStatus?.snapshot ? `Scanned ${new Date(snapshotStatus.snapshot.scanCompletedAt).toLocaleDateString()}` : "Not scanned yet"}</span>
+              </div>
+            )}
+
+            {(!connected || manageOpen) && (
             <div className="flex w-full shrink-0 flex-wrap gap-3">
               <Button type="button" onClick={connectZoho} disabled={Boolean(working) || entitlementLoading}>
                 {working === "connect" ? <Loader2 className="size-4 animate-spin" /> : connected ? <RefreshCcw className="size-4" /> : <Link2 className="size-4" />}
@@ -795,19 +853,6 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
 
               {connected && (
                 <>
-                  <Button type="button" variant="secondary" onClick={scanCrm} disabled={Boolean(working)}>
-                    {working === "scan" ? <Loader2 className="size-4 animate-spin" /> : <Radar className="size-4" />}
-                    Scan CRM
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={generateCrmDocs}
-                    disabled={Boolean(working) || !snapshotStatus?.hasSnapshot || !onOpenDocs}
-                  >
-                    {working === "docs" ? <Loader2 className="size-4 animate-spin" /> : <FileText className="size-4" />}
-                    Generate Docs
-                  </Button>
                   <Button
                     type="button"
                     variant="danger"
@@ -820,6 +865,7 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                 </>
               )}
             </div>
+            )}
           </div>
 
           {message && (
@@ -830,6 +876,8 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
             </p>
           )}
         </section>
+
+        <GitHubPanel theme={theme} onOpenDocs={onOpenDocs} />
       </div>
     </div>
   );
@@ -837,12 +885,12 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
 
 function ZohoMark() {
   return (
-    <div className="grid size-14 shrink-0 place-items-center rounded-lg border border-white/10 bg-white p-1 shadow-sm">
+    <div className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/10 bg-white p-1 shadow-sm">
       <Image
         src="/zoho-logo.png"
         alt="Zoho logo"
-        width={52}
-        height={52}
+        width={44}
+        height={44}
         className="size-full object-contain"
         priority={false}
       />
@@ -873,7 +921,7 @@ function Metric({ label, value, isLight }: { label: string; value: number; isLig
 
 function cleanupQueryParams() {
   const url = new URL(window.location.href);
-  const shouldClean = url.searchParams.has("zoho") || url.searchParams.has("message");
+  const shouldClean = url.searchParams.has("zoho");
 
   if (!shouldClean) return;
 

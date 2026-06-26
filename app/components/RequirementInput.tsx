@@ -51,6 +51,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
   const [classifyingIntent, setClassifyingIntent] = useState(false)
   const [hasCrmSnapshot, setHasCrmSnapshot] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const isAutoScrollEnabledRef = useRef(true)
   const plusRef = useRef<HTMLButtonElement>(null)
 
   const isVisual = activeTool ? isVisualTool(activeTool.id) : false
@@ -75,6 +76,27 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     const scroller = scrollRef.current
     if (!scroller) return
 
+    function updateAutoScrollState() {
+      const currentScroller = scrollRef.current
+      if (!currentScroller) return
+
+      const distanceFromBottom =
+        currentScroller.scrollHeight - currentScroller.scrollTop - currentScroller.clientHeight
+      isAutoScrollEnabledRef.current = distanceFromBottom < 80
+    }
+
+    updateAutoScrollState()
+    scroller.addEventListener("scroll", updateAutoScrollState, { passive: true })
+
+    return () => {
+      scroller.removeEventListener("scroll", updateAutoScrollState)
+    }
+  }, [])
+
+  useEffect(() => {
+    const scroller = scrollRef.current
+    if (!scroller || !isAutoScrollEnabledRef.current) return
+
     const latestMessage = messages[messages.length - 1]
     const latestIsGraph =
       latestMessage?.role === "assistant" &&
@@ -83,13 +105,13 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
 
     if (latestIsGraph) {
       scroller.querySelector("[data-flow-message='true']")?.scrollIntoView({
-        behavior: "smooth",
+        behavior: latestMessage?.isStreaming ? "auto" : "smooth",
         block: "start",
       })
       return
     }
 
-    scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" })
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: latestMessage?.isStreaming ? "auto" : "smooth" })
   }, [messages])
 
   useEffect(() => {

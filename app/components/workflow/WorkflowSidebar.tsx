@@ -40,7 +40,7 @@ export function WorkflowSidebar({
         position: "absolute",
         top: 58,
         right: 14,
-        width: 286,
+        width: "min(380px, calc(100% - 28px))",
         maxHeight: "calc(100% - 86px)",
         overflowY: "auto",
         background: "rgba(8,11,20,0.94)",
@@ -107,16 +107,7 @@ export function WorkflowSidebar({
         </p>
       )}
 
-      {data.detail && (
-        <div style={{ marginTop: 12, border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.035)", borderRadius: 8, padding: 10 }}>
-          <div style={{ fontSize: 9.5, color: "rgba(226,232,255,0.34)", fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 5 }}>
-            Details
-          </div>
-          <p style={{ margin: 0, fontSize: 11.5, color: "rgba(238,242,255,0.62)", lineHeight: 1.55 }}>
-            {data.detail}
-          </p>
-        </div>
-      )}
+      <NodeExplanation explanation={data.explanation} detail={data.detail} />
 
       <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
         {data.phase && (
@@ -159,6 +150,75 @@ export function WorkflowSidebar({
         onSelectNode={onSelectNode}
       />
     </aside>
+  )
+}
+
+function NodeExplanation({
+  explanation,
+  detail,
+}: {
+  explanation?: WorkflowNodeData["explanation"]
+  detail?: string
+}) {
+  if (!explanation && !detail) return null
+
+  return (
+    <section style={{ marginTop: 12, border: "1px solid rgba(125,211,252,0.16)", background: "linear-gradient(180deg, rgba(14,165,233,0.08), rgba(255,255,255,0.025))", borderRadius: 9, padding: 11 }}>
+      <div style={{ fontSize: 9.5, color: "rgba(186,230,253,0.55)", fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 7 }}>
+        Detailed explanation
+      </div>
+
+      {explanation?.purpose && (
+        <p style={{ margin: 0, fontSize: 12, color: "rgba(238,242,255,0.78)", lineHeight: 1.58 }}>
+          {explanation.purpose}
+        </p>
+      )}
+
+      <ExplanationList title="How it works" values={explanation?.howItWorks} />
+      <ExplanationList title="Implementation notes" values={explanation?.implementation} />
+      <ExplanationList title="Caveats & assumptions" values={explanation?.caveats} tone="warning" />
+
+      {detail && (
+        <div style={{ marginTop: explanation ? 10 : 0, borderTop: explanation ? "1px solid rgba(125,211,252,0.12)" : undefined, paddingTop: explanation ? 10 : 0 }}>
+          <div style={{ marginBottom: 4, fontSize: 9, color: "rgba(186,230,253,0.46)", fontWeight: 850, letterSpacing: "0.07em", textTransform: "uppercase" }}>
+            Additional context
+          </div>
+          <p style={{ margin: 0, fontSize: 11.5, color: "rgba(238,242,255,0.62)", lineHeight: 1.55 }}>
+            {detail}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function ExplanationList({
+  title,
+  values,
+  tone = "default",
+}: {
+  title: string
+  values?: string[]
+  tone?: "default" | "warning"
+}) {
+  if (!values?.length) return null
+
+  const markerColor = tone === "warning" ? "#fbbf24" : "#67e8f9"
+
+  return (
+    <div style={{ marginTop: 10 }}>
+      <div style={{ marginBottom: 5, fontSize: 9, color: "rgba(186,230,253,0.46)", fontWeight: 850, letterSpacing: "0.07em", textTransform: "uppercase" }}>
+        {title}
+      </div>
+      <ul style={{ display: "grid", gap: 5, margin: 0, padding: 0, listStyle: "none" }}>
+        {values.map((value) => (
+          <li key={value} style={{ display: "grid", gridTemplateColumns: "5px minmax(0, 1fr)", gap: 7, alignItems: "start", fontSize: 11.5, color: "rgba(238,242,255,0.68)", lineHeight: 1.5 }}>
+            <span style={{ width: 5, height: 5, borderRadius: "999px", marginTop: 6, background: markerColor, boxShadow: `0 0 10px ${markerColor}55` }} />
+            <span>{value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

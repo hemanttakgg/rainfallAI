@@ -1,137 +1,253 @@
+import Image from "next/image"
 import Link from "next/link"
 import {
   ArrowRight,
+  BadgeCheck,
+  Bot,
   Check,
+  ChevronRight,
+  Code2,
+  FileCode2,
   FileText,
+  GitPullRequest,
   Layers3,
-  MessageSquareText,
+  LockKeyhole,
   Network,
-  PlugZap,
-  ShieldCheck,
+  ScanSearch,
   Sparkles,
   UploadCloud,
+  Workflow,
 } from "lucide-react"
+import { FaGithub } from "react-icons/fa6"
 
 import { Footer } from "../components/Footer"
 
 const featureIndex = [
+  ["Grounded chat", "#chat"],
   ["Generate docs", "#generate-docs"],
   ["Visualize", "#visualize"],
-  ["Chat context", "#chat"],
   ["Connect apps", "#connect-apps"],
   ["Templates", "#templates"],
   ["Uploads", "#uploads"],
 ] as const
 
-const docOutputs = ["README", "API notes", "Handover", "Implementation plan", "CRM audit", "Internal guide"]
-
-const crmRows = [
-  ["Leads", "Fields 42", "Layouts 3", "Workflows 8"],
-  ["Deals", "Fields 61", "Layouts 4", "Functions 5"],
-  ["Accounts", "Fields 38", "Relations 9", "Webhooks 2"],
-  ["Contacts", "Fields 54", "Layouts 3", "Rules 12"],
+const workflow = [
+  {
+    number: "01",
+    icon: ScanSearch,
+    title: "Bring in context",
+    body: "Connect GitHub or Zoho CRM, upload files, or start from a saved template.",
+  },
+  {
+    number: "02",
+    icon: Bot,
+    title: "Ask with evidence",
+    body: "Rainfall selects relevant captured files and metadata for the question you ask.",
+  },
+  {
+    number: "03",
+    icon: FileText,
+    title: "Create usable output",
+    body: "Turn the answer into documentation, a technical handover, or a system map.",
+  },
 ]
 
-const templateRows = [
-  ["Client handover", "Delivery format"],
-  ["CRM audit", "Fields, workflows, risks"],
-  ["API brief", "Endpoints and behavior"],
-  ["Architecture review", "Services and dependencies"],
+const documentTypes = [
+  "Technical handover",
+  "Repository overview",
+  "Implementation plan",
+  "API and integration notes",
+  "CRM configuration guide",
+  "Internal operating guide",
+]
+
+const githubCapabilities = [
+  "Select a public or private repository",
+  "Capture priority source and configuration files",
+  "Read open pull requests and changed-file summaries",
+  "Compare added, modified, and removed files between scans",
+  "Generate source-backed explanations and handovers",
+]
+
+const zohoCapabilities = [
+  "Scan modules, fields, layouts, and relationships",
+  "Capture workflows, rules, functions, and webhooks",
+  "Explain how CRM configuration fits together",
+  "Generate audits, implementation notes, and handovers",
+  "Refresh the metadata snapshot when the CRM changes",
 ]
 
 export default function FeaturesPage() {
   return (
-    <main className="min-h-screen bg-[#040609] text-white antialiased">
-      <section className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
-        <div className="rainfall-grid absolute inset-0 opacity-55" aria-hidden />
+    <main className="min-h-screen overflow-hidden bg-[#05070b] text-white antialiased">
+      <section className="relative border-b border-white/[0.08] px-5 pb-14 pt-14 sm:px-8 sm:pb-20 sm:pt-20">
+        <div className="rainfall-grid absolute inset-0 opacity-30" aria-hidden />
         <div
-          aria-hidden
           className="absolute inset-0"
+          aria-hidden
           style={{
             background:
-              "linear-gradient(180deg, rgba(4,6,9,0.74), #040609 94%), radial-gradient(ellipse at 16% 0%, rgba(14,165,233,0.18), transparent 45%), radial-gradient(ellipse at 82% 18%, rgba(16,185,129,0.12), transparent 42%)",
+              "linear-gradient(180deg,rgba(5,7,11,0.68),#05070b 94%),radial-gradient(ellipse at 16% 0%,rgba(14,165,233,0.17),transparent 42%),radial-gradient(ellipse at 84% 8%,rgba(16,185,129,0.10),transparent 38%)",
           }}
         />
 
-        <div className="relative mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.92fr_1.08fr] lg:items-center">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-lg border border-cyan-300/18 bg-cyan-300/[0.08] px-3 py-2 text-xs font-medium text-cyan-100">
+        <div className="relative mx-auto max-w-7xl">
+          <div className="mx-auto max-w-4xl text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] px-3 py-1.5 text-xs font-semibold text-cyan-100">
               <Sparkles className="size-3.5" />
-              Rainfall product system
+              Product capabilities
             </div>
-            <h1 className="mt-7 max-w-3xl text-4xl font-semibold leading-[1.05] text-white sm:text-6xl">
-              One workspace for docs, diagrams, answers, and connected app knowledge.
+            <h1 className="mx-auto mt-7 max-w-4xl text-4xl font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-6xl lg:text-7xl">
+              See what Rainfall can do with the context behind your work.
             </h1>
-            <p className="mt-6 max-w-2xl text-base leading-8 text-white/56 sm:text-lg">
-              Rainfall is built for the moment when project context is spread across files, prompts, CRM metadata, workflows, templates, and memory. Bring it together, then turn it into clear output.
+            <p className="mx-auto mt-6 max-w-3xl text-base leading-8 text-white/55 sm:text-lg">
+              Connect the systems you already use, ask questions against captured evidence, and produce documentation or diagrams another person can actually follow.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/signup"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#040609] transition hover:bg-white/90 active:scale-[0.98]"
-              >
-                Start free
-                <ArrowRight className="size-4" />
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/signup" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#05070b] transition hover:bg-white/90 active:scale-[0.98]">
+                Start free <ArrowRight className="size-4" />
               </Link>
-              <Link
-                href="/membership#plans"
-                className="inline-flex h-12 items-center justify-center rounded-lg border border-white/[0.10] bg-white/[0.045] px-6 text-sm font-semibold text-white/70 transition hover:bg-white/[0.075] hover:text-white"
-              >
-                Compare plans
+              <Link href="/membership#plans" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/[0.10] bg-white/[0.035] px-6 text-sm font-semibold text-white/70 transition hover:bg-white/[0.07] hover:text-white">
+                Compare plans <ChevronRight className="size-4" />
               </Link>
             </div>
           </div>
 
-          <CommandCenter />
+          <div className="mt-12 grid gap-px overflow-hidden rounded-xl border border-white/[0.09] bg-white/[0.08] md:grid-cols-3">
+            {workflow.map(({ number, icon: Icon, title, body }) => (
+              <article key={number} className="bg-[#090c12] p-6 sm:p-7">
+                <div className="flex items-center justify-between">
+                  <span className="grid size-10 place-items-center rounded-lg border border-cyan-300/16 bg-cyan-300/[0.07] text-cyan-100"><Icon className="size-5" /></span>
+                  <span className="text-[10px] font-semibold tracking-[0.18em] text-white/25">{number}</span>
+                </div>
+                <h2 className="mt-6 text-lg font-semibold text-white">{title}</h2>
+                <p className="mt-2 text-sm leading-6 text-white/45">{body}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      <section className="border-b border-white/[0.08] px-5 py-6 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-wrap gap-2">
+      <nav className="border-b border-white/[0.08] px-5 py-5 sm:px-8" aria-label="Feature sections">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-2">
           {featureIndex.map(([label, href]) => (
-            <Link
-              key={href}
-              href={href}
-              className="rounded-lg border border-white/[0.08] bg-white/[0.035] px-3.5 py-2 text-xs font-semibold text-white/52 transition hover:border-cyan-300/22 hover:bg-cyan-300/[0.07] hover:text-cyan-50"
-            >
+            <Link key={href} href={href} className="rounded-lg border border-white/[0.08] bg-white/[0.025] px-3.5 py-2 text-xs font-semibold text-white/45 transition hover:border-cyan-300/20 hover:bg-cyan-300/[0.06] hover:text-cyan-50">
               {label}
             </Link>
           ))}
         </div>
+      </nav>
+
+      <section id="chat" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:items-center">
+          <FeatureCopy
+            eyebrow="Grounded chat"
+            title="Ask about the system without explaining it from scratch."
+            body="Rainfall brings relevant files, pull requests, CRM metadata, uploads, and previous workspace context into the conversation. Answers can cite the captured evidence and clearly separate what is known from what is inferred."
+            points={["File-aware explanations", "Pull request change context", "CRM configuration answers", "Evidence and inference kept distinct"]}
+          />
+          <ChatPreview />
+        </div>
       </section>
 
-      <DocsGenerationSection />
-      <VisualizationSection />
-      <ChatContextSection />
-      <ConnectedAppsSection />
-      <TemplatesUploadsSection />
+      <section id="generate-docs" className="scroll-mt-24 border-y border-white/[0.08] bg-[#07090e] px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.16fr_0.84fr] lg:items-center">
+          <DocumentPreview />
+          <FeatureCopy
+            eyebrow="Generate docs"
+            title="Turn the latest context into a handover, not another blank page."
+            body="Choose the output you need, then generate a structured draft from the material available in the workspace. Repository handovers include architecture, source inventory, open changes, and coverage notes."
+            points={documentTypes}
+          />
+        </div>
+      </section>
 
-      <section className="px-5 py-16 sm:px-8 sm:py-20">
-        <div className="mx-auto grid max-w-7xl gap-6 border-y border-white/[0.08] py-10 lg:grid-cols-[1fr_0.76fr] lg:items-center">
-          <div>
-            <p className="text-xs font-semibold uppercase text-cyan-200/62">Ready workspace</p>
-            <h2 className="mt-4 text-3xl font-semibold leading-tight text-white sm:text-4xl">
-              Use Rainfall when the system is too important to explain from memory.
-            </h2>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/52">
-              Generate docs for delivery, map the architecture for review, document Zoho CRM configuration, and give the next person a clearer starting point.
+      <section id="visualize" className="scroll-mt-24 px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[0.78fr_1.22fr] lg:items-center">
+          <FeatureCopy
+            eyebrow="Visualize systems"
+            title="Make architecture and workflows easier to see."
+            body="Translate source-backed explanations into readable system maps. Use diagrams to show service boundaries, runtime flow, dependencies, CRM automation, or the path a change takes through the product."
+            points={["Architecture maps", "Runtime and request flows", "Dependency relationships", "CRM workflow diagrams"]}
+          />
+          <SystemMapPreview />
+        </div>
+      </section>
+
+      <section id="connect-apps" className="scroll-mt-24 border-y border-white/[0.08] bg-[#07090e] px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200/60">Connect apps</p>
+              <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.025em] text-white sm:text-5xl">Use the systems where the truth already lives.</h2>
+            </div>
+            <p className="max-w-2xl text-base leading-7 text-white/50 lg:justify-self-end">
+              Connected apps create controlled snapshots for chat, documentation, and diagrams. Refresh a scan when the source changes; disconnect whenever you no longer want Rainfall to use it.
             </p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
-            <Link
-              href="/dashboard"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#040609] transition hover:bg-white/90 active:scale-[0.98]"
-            >
-              Open workspace
-              <ArrowRight className="size-4" />
-            </Link>
-            <Link
-              href="/security"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-white/[0.10] bg-white/[0.04] px-6 text-sm font-semibold text-white/68 transition hover:bg-white/[0.075] hover:text-white"
-            >
-              Security
-              <ShieldCheck className="size-4" />
-            </Link>
+
+          <div className="mt-12 grid gap-5 lg:grid-cols-2">
+            <IntegrationCard
+              icon={<FaGithub className="size-7" />}
+              name="GitHub"
+              label="Repository context"
+              description="Understand a selected repository and its active pull request context without manually pasting files into chat."
+              capabilities={githubCapabilities}
+              footer="Read and explain today. Rainfall does not silently commit, push, or open pull requests."
+            />
+            <IntegrationCard
+              icon={<Image src="/zoho-logo.png" alt="" width={40} height={40} className="size-10 object-contain" />}
+              name="Zoho CRM"
+              label="CRM metadata"
+              description="Capture the configuration behind a CRM so implementation and operations knowledge is easier to review."
+              capabilities={zohoCapabilities}
+              footer="Scans metadata for documentation; your CRM data remains under your control."
+            />
+          </div>
+
+          <div className="mt-6 flex flex-col gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] px-5 py-4 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between">
+            <span className="flex items-center gap-2"><LockKeyhole className="size-4 text-emerald-200/70" />Connected-app tokens are encrypted and integration requests run on the server.</span>
+            <Link href="/security" className="inline-flex items-center gap-1.5 font-semibold text-cyan-100/70 transition hover:text-white">Review security <ChevronRight className="size-3.5" /></Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-2">
+          <article id="templates" className="scroll-mt-24 rounded-xl border border-white/[0.09] bg-white/[0.025] p-6 sm:p-8">
+            <span className="grid size-10 place-items-center rounded-lg border border-cyan-300/16 bg-cyan-300/[0.07] text-cyan-100"><Layers3 className="size-5" /></span>
+            <p className="mt-7 text-xs font-semibold uppercase tracking-[0.18em] text-white/28">Templates</p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white">Save the structure that already works.</h2>
+            <p className="mt-4 text-sm leading-6 text-white/48">Reuse a proven format for client handovers, CRM audits, API briefs, implementation plans, or internal guides instead of rebuilding the prompt every time.</p>
+            <div className="mt-6 grid gap-2 sm:grid-cols-2">
+              {["Technical handover", "CRM audit", "API brief", "Architecture review"].map((item) => (
+                <div key={item} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-black/15 px-3 py-3 text-xs text-white/55"><Check className="size-3.5 text-emerald-200" />{item}</div>
+              ))}
+            </div>
+          </article>
+
+          <article id="uploads" className="scroll-mt-24 rounded-xl border border-white/[0.09] bg-white/[0.025] p-6 sm:p-8">
+            <span className="grid size-10 place-items-center rounded-lg border border-emerald-300/16 bg-emerald-300/[0.07] text-emerald-100"><UploadCloud className="size-5" /></span>
+            <p className="mt-7 text-xs font-semibold uppercase tracking-[0.18em] text-white/28">Uploads</p>
+            <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-white">Add the material that is not in an integration.</h2>
+            <p className="mt-4 text-sm leading-6 text-white/48">Bring requirements, notes, code samples, process documents, and source material into the same workspace before you ask for an explanation or generate a document.</p>
+            <div className="mt-6 rounded-lg border border-dashed border-white/[0.12] bg-black/15 p-5">
+              <div className="flex items-center gap-3"><FileCode2 className="size-5 text-cyan-100" /><div><p className="text-sm font-semibold text-white/75">Project context</p><p className="mt-1 text-xs text-white/35">Files, snippets, notes, and requirements</p></div></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section className="border-t border-white/[0.08] px-5 py-16 sm:px-8 sm:py-24">
+        <div className="mx-auto grid max-w-7xl gap-8 rounded-2xl border border-white/[0.09] bg-[linear-gradient(120deg,rgba(34,211,238,0.08),rgba(255,255,255,0.025)_44%,rgba(16,185,129,0.06))] p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200/60">Start with your own context</p>
+            <h2 className="mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-[-0.025em] text-white sm:text-4xl">Make the next explanation easier to trust and easier to hand over.</h2>
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-white/48">Begin with chat and docs. Add connected systems when you need source-backed answers and repeatable delivery workflows.</p>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/signup" className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#05070b] transition hover:bg-white/90">Start free <ArrowRight className="size-4" /></Link>
+            <Link href="/membership" className="inline-flex h-12 items-center justify-center rounded-lg border border-white/[0.10] bg-black/15 px-6 text-sm font-semibold text-white/70 transition hover:bg-white/[0.05] hover:text-white">View plans</Link>
           </div>
         </div>
       </section>
@@ -141,76 +257,54 @@ export default function FeaturesPage() {
   )
 }
 
-function CommandCenter() {
+function FeatureCopy({ eyebrow, title, body, points }: { eyebrow: string; title: string; body: string; points: readonly string[] }) {
   return (
-    <div className="rainfall-edge-glow overflow-hidden rounded-lg border border-white/[0.10] bg-[#080c12]/95">
-      <div className="flex h-11 items-center gap-2 border-b border-white/[0.08] bg-white/[0.035] px-4">
-        <span className="size-2.5 rounded-full bg-rose-300/70" />
-        <span className="size-2.5 rounded-full bg-amber-300/70" />
-        <span className="size-2.5 rounded-full bg-emerald-300/70" />
-        <span className="ml-3 text-[11px] text-white/42">Rainfall command center</span>
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-200/60">{eyebrow}</p>
+      <h2 className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.025em] text-white sm:text-5xl">{title}</h2>
+      <p className="mt-5 max-w-xl text-base leading-7 text-white/50">{body}</p>
+      <ul className="mt-7 grid gap-3 sm:grid-cols-2">
+        {points.map((point) => <li key={point} className="flex items-start gap-2.5 text-sm text-white/58"><Check className="mt-0.5 size-4 shrink-0 text-emerald-200" />{point}</li>)}
+      </ul>
+    </div>
+  )
+}
+
+function ChatPreview() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/[0.10] bg-[#090c12] shadow-[0_28px_90px_rgba(0,0,0,0.30)]">
+      <PreviewBar label="Grounded conversation" />
+      <div className="p-5 sm:p-7">
+        <div className="ml-auto max-w-[82%] rounded-2xl rounded-br-md border border-white/[0.08] bg-white/[0.055] px-4 py-3 text-sm text-white/68">What changed in authentication, and what should the handover mention?</div>
+        <div className="mt-6">
+          <p className="flex items-center gap-2 text-xs font-semibold text-cyan-100"><span className="grid size-7 place-items-center rounded-md border border-cyan-300/18 bg-cyan-300/[0.08]"><Sparkles className="size-3.5" /></span>Rainfall</p>
+          <p className="mt-3 text-sm leading-7 text-white/58">The update adds session validation before protected routes enter the workspace. The handover should cover the middleware boundary, unauthenticated redirect, and the entitlement check that follows.</p>
+          <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            <Evidence icon={<Code2 className="size-4" />} title="proxy.ts" detail="Protected route boundary" />
+            <Evidence icon={<GitPullRequest className="size-4" />} title="PR #42" detail="Authentication update" />
+          </div>
+          <div className="mt-4 flex items-center gap-2 text-[11px] text-emerald-100/60"><BadgeCheck className="size-3.5" />Answer grounded in the latest captured source</div>
+        </div>
       </div>
+    </div>
+  )
+}
 
-      <div className="grid gap-0 lg:grid-cols-[12rem_1fr]">
-        <aside className="hidden border-r border-white/[0.07] bg-black/18 p-3 lg:block">
-          {[
-            [FileText, "Generate Docs", true],
-            [Network, "Visualize", false],
-            [PlugZap, "Connect Apps", false],
-            [Layers3, "Templates", false],
-            [UploadCloud, "Uploads", false],
-          ].map(([Icon, label, active]) => {
-            const FeatureIcon = Icon as typeof FileText
-            return (
-              <div
-                key={label as string}
-                className={`mb-1.5 flex items-center gap-2 rounded-md px-3 py-2 text-[11px] font-medium ${
-                  active ? "border border-cyan-300/18 bg-cyan-300/[0.08] text-cyan-100" : "text-white/34"
-                }`}
-              >
-                <FeatureIcon className="size-3.5" />
-                {label as string}
-              </div>
-            )
-          })}
-        </aside>
-
-        <div className="relative min-h-[28rem] overflow-hidden p-5">
-          <div className="rainfall-fine-grid absolute inset-0 opacity-30" aria-hidden />
-          <div className="relative grid gap-4 md:grid-cols-[1.05fr_0.95fr]">
-            <div className="relative min-h-[23rem] rounded-lg border border-white/[0.09] bg-white/[0.035] p-5">
-              <div className="rainfall-scan absolute left-0 top-0 h-16 w-full bg-[linear-gradient(180deg,transparent,rgba(103,232,249,0.10),transparent)]" />
-              <p className="text-[11px] font-semibold uppercase text-cyan-200/62">Generated document</p>
-              <h2 className="mt-3 text-xl font-semibold text-white">CRM implementation guide</h2>
-              <div className="mt-5 space-y-3">
-                <div className="h-3 w-2/3 rounded bg-white/18" />
-                <div className="h-2.5 w-full rounded bg-white/10" />
-                <div className="h-2.5 w-11/12 rounded bg-white/10" />
-                <div className="h-2.5 w-4/5 rounded bg-white/10" />
-              </div>
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {["Source: Zoho CRM", "Template: Handover", "Mode: Docs", "Export: Markdown"].map((item) => (
-                  <div key={item} className="rounded-md border border-white/[0.08] bg-black/18 px-3 py-2 text-xs text-white/52">
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid gap-4">
-              <div className="rounded-lg border border-emerald-300/16 bg-emerald-300/[0.055] p-4">
-                <p className="text-[11px] font-semibold uppercase text-emerald-100/70">Context loaded</p>
-                <div className="mt-4 space-y-2">
-                  {["Requirements", "Uploaded files", "Saved template", "CRM metadata"].map((item) => (
-                    <div key={item} className="flex items-center gap-2 text-sm text-white/68">
-                      <Check className="size-4 text-emerald-200" />
-                      {item}
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <MiniDiagram />
-            </div>
+function DocumentPreview() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/[0.10] bg-[#090c12] shadow-[0_28px_90px_rgba(0,0,0,0.30)]">
+      <PreviewBar label="Technical handover" />
+      <div className="grid sm:grid-cols-[10rem_1fr]">
+        <div className="hidden border-r border-white/[0.07] p-4 sm:block">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/25">Sections</p>
+          {["Overview", "Architecture", "Runtime flow", "Open changes", "Operations"].map((item, index) => <div key={item} className={`mt-2 rounded-md px-2.5 py-2 text-[11px] ${index === 1 ? "bg-cyan-300/[0.07] text-cyan-100" : "text-white/35"}`}>{item}</div>)}
+        </div>
+        <div className="p-5 sm:p-7">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/30"><FileText className="size-4 text-cyan-100" />Architecture</div>
+          <h3 className="mt-5 text-xl font-semibold text-white">Authentication and access flow</h3>
+          <p className="mt-3 text-sm leading-6 text-white/48">Protected requests enter through the route boundary, resolve an authenticated user, then verify workspace entitlements before loading product data.</p>
+          <div className="mt-5 space-y-2">
+            {["Request reaches the protected route boundary", "Session identity is resolved", "Plan entitlements determine feature access"].map((item, index) => <div key={item} className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-black/15 px-3 py-3 text-xs text-white/52"><span className="grid size-5 place-items-center rounded-md bg-white/[0.05] text-[10px] text-cyan-100">{index + 1}</span>{item}</div>)}
           </div>
         </div>
       </div>
@@ -218,346 +312,51 @@ function CommandCenter() {
   )
 }
 
-function DocsGenerationSection() {
+function SystemMapPreview() {
   return (
-    <section id="generate-docs" className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
-        <div>
-          <FeatureKicker icon={FileText} label="Generate Docs" />
-          <h2 className="mt-5 text-3xl font-semibold leading-tight text-white sm:text-5xl">
-            Turn rough context into documents that can survive a handover.
-          </h2>
-          <p className="mt-5 text-base leading-8 text-white/54">
-            Rainfall creates READMEs, API notes, implementation plans, technical briefs, CRM audits, internal guides, and client-ready documents from prompts, uploads, saved templates, or connected source metadata.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-2">
-            {docOutputs.map((item) => (
-              <span key={item} className="rounded-md border border-cyan-300/14 bg-cyan-300/[0.055] px-3 py-2 text-xs font-medium text-cyan-50/72">
-                {item}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-lg border border-white/[0.09] bg-[#070b11] p-5">
-          <div className="rainfall-fine-grid absolute inset-0 opacity-25" aria-hidden />
-          <div className="relative grid gap-4 md:grid-cols-[1fr_15rem]">
-            <div className="min-h-[25rem] rounded-lg border border-white/[0.08] bg-white/[0.035] p-5">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase text-cyan-200/62">Document editor</p>
-                  <h3 className="mt-2 text-lg font-semibold text-white">Implementation handover</h3>
-                </div>
-                <span className="rounded-md border border-emerald-300/18 bg-emerald-300/[0.08] px-2.5 py-1 text-[11px] text-emerald-100">Draft ready</span>
-              </div>
-              <div className="mt-6 space-y-3">
-                <div className="h-4 w-3/5 rounded bg-white/18" />
-                <div className="h-2.5 w-full rounded bg-white/10" />
-                <div className="h-2.5 w-11/12 rounded bg-white/10" />
-                <div className="h-2.5 w-5/6 rounded bg-white/10" />
-                <div className="pt-4">
-                  <div className="h-3 w-1/3 rounded bg-cyan-200/24" />
-                  <div className="mt-3 space-y-2">
-                    <div className="h-2.5 w-full rounded bg-white/10" />
-                    <div className="h-2.5 w-10/12 rounded bg-white/10" />
-                    <div className="h-2.5 w-4/5 rounded bg-white/10" />
-                  </div>
-                </div>
-                <div className="grid gap-3 pt-4 sm:grid-cols-2">
-                  <div className="h-20 rounded-md border border-white/[0.08] bg-black/18" />
-                  <div className="h-20 rounded-md border border-white/[0.08] bg-black/18" />
-                </div>
-              </div>
-            </div>
-            <div className="space-y-3">
-              {[
-                ["Prompt", "Explain CRM onboarding"],
-                ["File", "routes.ts"],
-                ["Template", "Client handover"],
-                ["Export", "Markdown"],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-lg border border-white/[0.08] bg-white/[0.035] p-4">
-                  <p className="text-[10px] font-semibold uppercase text-white/34">{label}</p>
-                  <p className="mt-2 text-sm font-medium text-white/78">{value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function VisualizationSection() {
-  return (
-    <section id="visualize" className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
+    <div className="relative min-h-[26rem] overflow-hidden rounded-xl border border-white/[0.10] bg-[#090c12] p-5 shadow-[0_28px_90px_rgba(0,0,0,0.30)] sm:p-7">
       <div className="rainfall-fine-grid absolute inset-0 opacity-25" aria-hidden />
-      <div className="relative mx-auto max-w-7xl">
-        <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <FeatureKicker icon={Network} label="Visualize Systems" />
-            <h2 className="mt-5 max-w-4xl text-3xl font-semibold leading-tight text-white sm:text-5xl">
-              Architecture, workflows, and relationships should be visible.
-            </h2>
-          </div>
-          <p className="max-w-xl text-base leading-7 text-white/52">
-            Describe services, APIs, auth, queues, databases, CRM relationships, or business processes. Rainfall turns it into diagrams your team can review together.
-          </p>
-        </div>
-
-        <div className="rainfall-edge-glow relative min-h-[31rem] overflow-hidden rounded-lg border border-white/[0.10] bg-[#07101a] p-5 sm:p-8">
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(circle at 18% 22%, rgba(14,165,233,0.12), transparent 26%), radial-gradient(circle at 78% 65%, rgba(16,185,129,0.11), transparent 30%)",
-            }}
-          />
-          <div className="relative grid gap-6 lg:grid-cols-[1fr_19rem]">
-            <ArchitectureMap />
-            <div className="space-y-3">
-              {[
-                ["Services", "API gateway, auth, billing, docs"],
-                ["Data", "MongoDB, CRM metadata, templates"],
-                ["Flows", "Scan, generate, export, disconnect"],
-                ["Review", "Clickable node explanations"],
-              ].map(([title, body]) => (
-                <div key={title} className="border-l border-cyan-300/24 bg-white/[0.025] px-4 py-3">
-                  <p className="text-sm font-semibold text-white">{title}</p>
-                  <p className="mt-1 text-sm leading-6 text-white/46">{body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="relative flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-white/30">Runtime flow</p><span className="flex items-center gap-1.5 text-[10px] text-emerald-100/55"><span className="size-1.5 rounded-full bg-emerald-300" />Source mapped</span></div>
+      <div className="relative mt-12 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <MapNode icon={<Workflow className="size-4" />} label="Request" detail="Route entry" />
+        <ArrowRight className="size-4 text-cyan-200/45" />
+        <MapNode icon={<LockKeyhole className="size-4" />} label="Session" detail="Identity check" accent />
       </div>
-    </section>
-  )
-}
-
-function ChatContextSection() {
-  return (
-    <section id="chat" className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-center">
-        <div className="order-2 lg:order-1">
-          <div className="overflow-hidden rounded-lg border border-white/[0.09] bg-[#080c12]">
-            <div className="border-b border-white/[0.08] px-5 py-4">
-              <p className="text-[11px] font-semibold uppercase text-emerald-200/62">Source-aware chat</p>
-            </div>
-            <div className="space-y-4 p-5">
-              <ChatBubble speaker="You" body="What does our Zoho onboarding process depend on?" />
-              <ChatBubble
-                speaker="Rainfall"
-                body="The process depends on Leads, Contacts, two assignment rules, three field mappings, and the onboarding document template. I can generate a handover or map the workflow."
-                assistant
-              />
-              <div className="grid gap-3 sm:grid-cols-3">
-                {["CRM metadata", "Uploaded notes", "Generated docs"].map((item) => (
-                  <div key={item} className="rounded-md border border-white/[0.08] bg-white/[0.035] px-3 py-3 text-xs text-white/54">
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="order-1 lg:order-2">
-          <FeatureKicker icon={MessageSquareText} label="Chat With Context" />
-          <h2 className="mt-5 text-3xl font-semibold leading-tight text-white sm:text-5xl">
-            Ask the system questions without rebuilding the story.
-          </h2>
-          <p className="mt-5 text-base leading-8 text-white/54">
-            Rainfall can answer from uploaded files, generated docs, app metadata, templates, and implementation notes. It is useful when you need an explanation before you generate a final artifact.
-          </p>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function ConnectedAppsSection() {
-  return (
-    <section id="connect-apps" className="relative overflow-hidden border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
-      <div className="rainfall-grid absolute inset-0 opacity-30" aria-hidden />
-      <div className="relative mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-center">
-        <div>
-          <FeatureKicker icon={PlugZap} label="Connect Apps" />
-          <h2 className="mt-5 text-3xl font-semibold leading-tight text-white sm:text-5xl">
-            Document business apps from the way they are configured.
-          </h2>
-          <p className="mt-5 text-base leading-8 text-white/54">
-            Pro users can connect supported apps like Zoho CRM with read-only access. Rainfall scans modules, fields, layouts, related lists, workflows, webhooks, custom functions, and relationships to generate source-aware documentation.
-          </p>
-          <div className="mt-7 grid gap-3 sm:grid-cols-2">
-            {["Read-only OAuth", "Encrypted tokens", "Metadata snapshots", "Disconnect cleanup"].map((item) => (
-              <div key={item} className="flex items-center gap-2 text-sm text-white/58">
-                <ShieldCheck className="size-4 text-emerald-200" />
-                {item}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="overflow-hidden rounded-lg border border-white/[0.09] bg-[#080c12]">
-          <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase text-cyan-200/62">Zoho CRM scan</p>
-              <p className="mt-1 text-sm text-white/44">Metadata ready for documentation</p>
-            </div>
-            <span className="rounded-md border border-emerald-300/18 bg-emerald-300/[0.08] px-2.5 py-1 text-[11px] text-emerald-100">Connected</span>
-          </div>
-          <div className="divide-y divide-white/[0.07]">
-            {crmRows.map((row) => (
-              <div key={row[0]} className="grid gap-3 px-5 py-4 text-sm sm:grid-cols-[0.8fr_1fr_1fr_1fr]">
-                <span className="font-semibold text-white">{row[0]}</span>
-                {row.slice(1).map((item) => (
-                  <span key={item} className="text-white/48">{item}</span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function TemplatesUploadsSection() {
-  return (
-    <section className="border-b border-white/[0.08] px-5 py-16 sm:px-8 sm:py-20">
-      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2">
-        <div id="templates">
-          <FeatureKicker icon={Layers3} label="Templates" />
-          <h2 className="mt-5 text-3xl font-semibold leading-tight text-white sm:text-4xl">
-            Make repeated docs follow your team’s structure.
-          </h2>
-          <p className="mt-5 text-base leading-8 text-white/54">
-            Upload reusable formats for handovers, audits, API notes, architecture reviews, and delivery documents so Rainfall starts from your house style.
-          </p>
-          <div className="mt-7 overflow-hidden rounded-lg border border-white/[0.09] bg-white/[0.03]">
-            {templateRows.map(([name, detail]) => (
-              <div key={name} className="grid gap-2 border-b border-white/[0.07] px-5 py-4 last:border-b-0 sm:grid-cols-[0.9fr_1.1fr]">
-                <span className="text-sm font-semibold text-white">{name}</span>
-                <span className="text-sm text-white/48">{detail}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div id="uploads" className="lg:pt-20">
-          <FeatureKicker icon={UploadCloud} label="Uploads" />
-          <h2 className="mt-5 text-3xl font-semibold leading-tight text-white sm:text-4xl">
-            Bring files and source material into the same flow.
-          </h2>
-          <p className="mt-5 text-base leading-8 text-white/54">
-            Use uploaded context to shape requirements, source-aware docs, implementation notes, and answers before exporting the final artifact.
-          </p>
-          <div className="mt-7 relative overflow-hidden rounded-lg border border-cyan-300/16 bg-cyan-300/[0.045] p-5">
-            <div className="rainfall-scan absolute left-0 top-0 h-16 w-full bg-[linear-gradient(180deg,transparent,rgba(103,232,249,0.12),transparent)]" />
-            <div className="relative space-y-4">
-              {["requirements.md", "api-routes.ts", "crm-field-map.csv", "handover-template.docx"].map((item, index) => (
-                <div key={item} className="flex items-center justify-between gap-3 border-l border-cyan-200/30 bg-black/18 px-4 py-3">
-                  <span className="text-sm text-white/72">{item}</span>
-                  <span className="text-xs text-white/36">source {index + 1}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function FeatureKicker({ icon: Icon, label }: { icon: typeof FileText; label: string }) {
-  return (
-    <div className="inline-flex items-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.045] px-3 py-2 text-xs font-semibold text-white/64">
-      <Icon className="size-4 text-cyan-100" />
-      {label}
-    </div>
-  )
-}
-
-function ChatBubble({ speaker, body, assistant = false }: { speaker: string; body: string; assistant?: boolean }) {
-  return (
-    <div className={`max-w-[42rem] ${assistant ? "ml-auto" : ""}`}>
-      <p className="mb-2 text-xs font-semibold text-white/34">{speaker}</p>
-      <div className={`rounded-lg px-4 py-3 text-sm leading-6 ${assistant ? "border border-cyan-300/16 bg-cyan-300/[0.06] text-cyan-50/82" : "border border-white/[0.08] bg-white/[0.035] text-white/62"}`}>
-        {body}
+      <div className="relative mx-auto my-5 h-8 w-px bg-gradient-to-b from-cyan-300/50 to-cyan-300/10" />
+      <div className="relative mx-auto max-w-[16rem]"><MapNode icon={<Layers3 className="size-4" />} label="Entitlements" detail="Feature access" /></div>
+      <div className="relative mx-auto my-5 h-8 w-px bg-gradient-to-b from-cyan-300/50 to-cyan-300/10" />
+      <div className="relative grid grid-cols-2 gap-3">
+        <MapNode icon={<FileCode2 className="size-4" />} label="Workspace" detail="Product data" />
+        <MapNode icon={<Network className="size-4" />} label="Integrations" detail="Connected context" />
       </div>
     </div>
   )
 }
 
-function MiniDiagram() {
+function IntegrationCard({ icon, name, label, description, capabilities, footer }: { icon: React.ReactNode; name: string; label: string; description: string; capabilities: readonly string[]; footer: string }) {
   return (
-    <div className="rounded-lg border border-white/[0.08] bg-white/[0.035] p-4">
-      <p className="text-[11px] font-semibold uppercase text-sky-200/62">Flow preview</p>
-      <svg viewBox="0 0 260 145" className="mt-3 w-full" role="img" aria-label="Small animated system flow">
-        <path className="rainfall-flow" d="M130 24 L58 72 L58 118 M130 24 L202 72 L202 118 M58 72 L130 118 M202 72 L130 118" fill="none" stroke="rgba(125,211,252,0.4)" strokeWidth="1.2" />
-        {[
-          ["Prompt", 92, 10, 76],
-          ["Docs", 22, 60, 72],
-          ["CRM", 166, 60, 72],
-          ["Export", 22, 106, 72],
-          ["Map", 94, 106, 72],
-          ["Chat", 166, 106, 72],
-        ].map(([label, x, y, width]) => (
-          <g key={label as string}>
-            <rect x={x as number} y={y as number} width={width as number} height="24" rx="5" fill="rgba(255,255,255,0.045)" stroke="rgba(255,255,255,0.14)" />
-            <text x={(x as number) + (width as number) / 2} y={(y as number) + 16} textAnchor="middle" fontSize="8.5" fill="rgba(255,255,255,0.70)" fontFamily="Arial, sans-serif">
-              {label}
-            </text>
-          </g>
-        ))}
-      </svg>
-    </div>
+    <article className="overflow-hidden rounded-xl border border-white/[0.09] bg-[#0a0d13]">
+      <div className="flex items-start gap-4 p-6 sm:p-7">
+        <span className="grid size-12 shrink-0 place-items-center rounded-xl border border-white/[0.10] bg-white text-[#080b10]">{icon}</span>
+        <div><div className="flex flex-wrap items-center gap-2"><h3 className="text-xl font-semibold text-white">{name}</h3><span className="rounded-md border border-cyan-300/18 bg-cyan-300/[0.07] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-cyan-100">Pro</span></div><p className="mt-1 text-xs font-medium text-white/32">{label}</p></div>
+      </div>
+      <div className="border-t border-white/[0.07] px-6 py-5 sm:px-7">
+        <p className="text-sm leading-6 text-white/48">{description}</p>
+        <ul className="mt-5 space-y-3">{capabilities.map((item) => <li key={item} className="flex items-start gap-2.5 text-sm text-white/58"><Check className="mt-0.5 size-4 shrink-0 text-emerald-200" />{item}</li>)}</ul>
+      </div>
+      <div className="border-t border-white/[0.07] bg-black/15 px-6 py-4 text-xs leading-5 text-white/36 sm:px-7">{footer}</div>
+    </article>
   )
 }
 
-function ArchitectureMap() {
-  return (
-    <svg viewBox="0 0 680 410" className="min-h-[22rem] w-full" role="img" aria-label="Large animated architecture map">
-      <path className="rainfall-flow" d="M340 54 L170 160 L170 290 M340 54 L510 160 L510 290 M170 160 L340 290 M510 160 L340 290 M340 54 L340 290" fill="none" stroke="rgba(125,211,252,0.40)" strokeWidth="1.5" />
-      <MapNode x={260} y={28} width={160} label="Rainfall AI" tone="cyan" />
-      <MapNode x={80} y={136} width={180} label="Uploaded source" tone="sky" />
-      <MapNode x={420} y={136} width={180} label="Zoho CRM" tone="emerald" />
-      <MapNode x={70} y={276} width={190} label="Documentation" tone="amber" />
-      <MapNode x={270} y={276} width={140} label="Diagrams" tone="cyan" />
-      <MapNode x={430} y={276} width={180} label="Answers" tone="sky" />
-    </svg>
-  )
+function PreviewBar({ label }: { label: string }) {
+  return <div className="flex h-12 items-center gap-2 border-b border-white/[0.08] bg-white/[0.025] px-4"><span className="size-2.5 rounded-full bg-rose-300/70" /><span className="size-2.5 rounded-full bg-amber-300/70" /><span className="size-2.5 rounded-full bg-emerald-300/70" /><span className="ml-3 text-[11px] font-medium text-white/35">{label}</span></div>
 }
 
-function MapNode({
-  x,
-  y,
-  width,
-  label,
-  tone,
-}: {
-  x: number
-  y: number
-  width: number
-  label: string
-  tone: "cyan" | "sky" | "emerald" | "amber"
-}) {
-  const color = {
-    cyan: ["rgba(34,211,238,0.13)", "rgba(103,232,249,0.34)", "rgba(207,250,254,0.90)"],
-    sky: ["rgba(14,165,233,0.12)", "rgba(125,211,252,0.30)", "rgba(224,242,254,0.86)"],
-    emerald: ["rgba(16,185,129,0.11)", "rgba(110,231,183,0.30)", "rgba(209,250,229,0.86)"],
-    amber: ["rgba(245,158,11,0.10)", "rgba(252,211,77,0.28)", "rgba(254,243,199,0.84)"],
-  }[tone]
+function Evidence({ icon, title, detail }: { icon: React.ReactNode; title: string; detail: string }) {
+  return <div className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.025] p-3"><span className="text-cyan-100">{icon}</span><span><span className="block text-xs font-semibold text-white/70">{title}</span><span className="mt-0.5 block text-[10px] text-white/32">{detail}</span></span></div>
+}
 
-  return (
-    <g>
-      <rect x={x} y={y} width={width} height="42" rx="8" fill={color[0]} stroke={color[1]} />
-      <text x={x + width / 2} y={y + 26} textAnchor="middle" fontSize="13" fill={color[2]} fontFamily="Arial, sans-serif">
-        {label}
-      </text>
-    </g>
-  )
+function MapNode({ icon, label, detail, accent = false }: { icon: React.ReactNode; label: string; detail: string; accent?: boolean }) {
+  return <div className={`rounded-lg border p-3 ${accent ? "border-cyan-300/22 bg-cyan-300/[0.07]" : "border-white/[0.08] bg-[#0c1017]"}`}><div className="flex items-center gap-2 text-white/65">{icon}<span className="text-xs font-semibold">{label}</span></div><p className="mt-2 text-[10px] text-white/30">{detail}</p></div>
 }

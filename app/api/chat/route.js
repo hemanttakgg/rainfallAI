@@ -8,6 +8,7 @@ import {
   recordAiTokenUsage,
 } from "@/app/components/lib/entitlementService"
 import { buildZohoCrmChatContext } from "@/app/components/lib/zoho/zohoCrmChatContext"
+import { buildGitHubChatContext } from "@/app/components/lib/github/githubChatContext"
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
 
 const openai = new OpenAI({
@@ -196,6 +197,16 @@ function summarizeGraphForContext(text) {
         node.phase ? `phase: ${node.phase}` : null,
         node.description ? `description: ${node.description}` : null,
         node.detail ? `detail: ${node.detail}` : null,
+        node.explanation?.purpose ? `purpose: ${node.explanation.purpose}` : null,
+        Array.isArray(node.explanation?.howItWorks) && node.explanation.howItWorks.length
+          ? `how it works: ${node.explanation.howItWorks.join("; ")}`
+          : null,
+        Array.isArray(node.explanation?.implementation) && node.explanation.implementation.length
+          ? `implementation: ${node.explanation.implementation.join("; ")}`
+          : null,
+        Array.isArray(node.explanation?.caveats) && node.explanation.caveats.length
+          ? `caveats: ${node.explanation.caveats.join("; ")}`
+          : null,
         Array.isArray(node.inputs) && node.inputs.length ? `inputs: ${node.inputs.join(", ")}` : null,
         Array.isArray(node.outputs) && node.outputs.length ? `outputs: ${node.outputs.join(", ")}` : null,
       ].filter(Boolean)
@@ -350,6 +361,7 @@ For code: preserve style, make the smallest useful change, use fenced code block
 For follow-ups like "fix this", "change that", "continue", or "update previous", use the provided recent context as the source of truth.
 For debugging: give root cause, fix, and updated code when useful.
 For reviews: lead with issues, why they matter, and fixes.
+If the context includes "[GitHub repository context]", treat it as the source of truth for scanned repository files and open pull requests. Explain what the code does with exact file paths when available, distinguish evidence from inference, and propose concrete code changes without claiming you changed a repository yourself.
 If the context includes "[Generated graph context]", use it as the source of truth for questions about a generated graph, visualization, diagram, node, edge, connection, risk, or flow. Explain the graph in normal language and do not invent nodes or connections not present in that context.
 Avoid filler, long intros, repeating the question, and invented details.
 `
@@ -382,6 +394,12 @@ FLOW_JSON:{
       "title":"...",
       "description":"...",
       "detail":"implementation detail, assumption, side effect, or risk context",
+      "explanation":{
+        "purpose":"the role this node plays in the system",
+        "howItWorks":["2-4 concrete, ordered behaviors that happen here"],
+        "implementation":["1-3 source-grounded implementation notes"],
+        "caveats":["known limitation, failure mode, or explicitly marked inference"]
+      },
       "type":"step",
       "phase":"Start|Step|Decision|Branch|Success|Failure|Async",
       "risk":"low|medium|high",
@@ -461,6 +479,11 @@ Prefer clarity over graph size. Generate enough nodes and edges to explain the s
 - Avoid generic titles. Every node must teach the user something specific.
 - Titles should name concrete components, modules, files, functions, records, decisions, or integrations when possible.
 - Descriptions should explain what the node does and why it matters, not merely restate the title.
+- Every node must be useful when opened in the detail inspector. Populate explanation.purpose and 2-4 explanation.howItWorks items with concrete behavior, not filler or a restatement of the title.
+- For repository, code, or folder visualizations, also populate 1-3 explanation.implementation items from the captured source and include caveats only when the source shows a risk, failure mode, limit, or uncertainty. State "Not captured in the scan" rather than inventing a missing implementation detail.
+- Repository and code nodes must have at least one codeReferences entry that points to a captured file or symbol. Use one to three references when different files materially explain the node.
+- When a GitHub repository context is present, generate a detailed repository map rather than a high-level summary: use 10-16 concrete nodes when the captured source supports them, covering entry points, UI, routes, services, data models, integrations, access control, and important failure paths.
+- A repository node is incomplete unless it has a specific explanation.purpose, at least three explanation.howItWorks items, at least one explanation.implementation item, and source evidence from the captured repository. Each item must teach a concrete behavior from a file or symbol, not repeat the node title.
 - For folder/code mapping, include data flow, dependency direction, user entrypoints, API boundaries, persistence, rendering, and notable failure points.
 - Do not invent systems not implied by the source. Mark assumptions as low confidence.
 - Keep labels short.
@@ -517,10 +540,16 @@ export async function POST(req) {
     const maxTokens = visualMode ? VISUAL_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS
     const latestUserMessage =
       getMessageText([...incomingMessages].reverse().find((message) => message?.role === "user")?.content).trim()
-    const user = visualMode ? null : await getOrCreateUserByClerkId(userId)
+    const user = await getOrCreateUserByClerkId(userId)
     const zohoCrmContext = user
       ? await buildZohoCrmChatContext(user._id, latestUserMessage).catch((error) => {
           console.error("Zoho CRM chat context error:", error)
+          return null
+        })
+      : null
+    const githubContext = user && snapshot.features.github_integration?.enabled
+      ? await buildGitHubChatContext(user._id, latestUserMessage).catch((error) => {
+          console.error("GitHub chat context error:", error)
           return null
         })
       : null
@@ -531,6 +560,14 @@ export async function POST(req) {
             {
               role: "system",
               content: zohoCrmContext,
+            },
+          ]
+        : []),
+      ...(githubContext
+        ? [
+            {
+              role: "system",
+              content: githubContext,
             },
           ]
         : []),
@@ -548,7 +585,7 @@ export async function POST(req) {
     const sourceText = JSON.stringify(messagesForModel)
     const estimatedTokens = estimateTokensFromText(sourceText, maxTokens)
     const quota = isPro
-      ? await getAiTokenQuota(userId)
+      ? await getAiTokenQuota(userId, estimatedTokens)
       : await consumeAiTokens(userId, estimatedTokens)
 
     console.log("Quota result:", quota)
@@ -623,7 +660,7 @@ export async function POST(req) {
               tokenUsage,
             })
 
-            await recordAiTokenUsage(userId, tokenUsage.totalTokens, { allowOverage: true })
+            await recordAiTokenUsage(userId, tokenUsage.totalTokens, { capAtLimit: true })
           }
 
           controller.close()

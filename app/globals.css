@@ -94,16 +94,6 @@ button {
   animation: rainfall-marquee 28s linear infinite;
 }
 
-.rainfall-logo-spin {
-  animation: rainfall-logo-spin 0.68s cubic-bezier(0.2, 0.82, 0.18, 1);
-  transform-origin: center;
-}
-
-.rainfall-logo-link:active .rainfall-logo-spin-target {
-  animation: rainfall-logo-spin 0.68s cubic-bezier(0.2, 0.82, 0.18, 1);
-  transform-origin: center;
-}
-
 @keyframes rainfall-float {
   0%,
   100% {
@@ -153,27 +143,13 @@ button {
   }
 }
 
-@keyframes rainfall-logo-spin {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-  45% {
-    transform: rotate(220deg) scale(1.08);
-  }
-  100% {
-    transform: rotate(360deg) scale(1);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .rainfall-float,
   .rainfall-float-delayed,
   .rainfall-scan,
   .rainfall-flow,
   .rainfall-pulse,
-  .rainfall-marquee,
-  .rainfall-logo-spin,
-  .rainfall-logo-link:active .rainfall-logo-spin-target {
+  .rainfall-marquee {
     animation: none;
   }
 }

@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     })
     const estimatedTokens = estimateTokensFromText(editPayload, maxTokens)
     const quota = isPro
-      ? await getAiTokenQuota(userId)
+      ? await getAiTokenQuota(userId, estimatedTokens)
       : await consumeAiTokens(userId, estimatedTokens)
 
     if (!quota.allowed) {
@@ -146,7 +146,7 @@ export async function POST(req: Request) {
               preferProviderUsage: true,
             })
 
-            await recordAiTokenUsage(userId, tokenUsage.totalTokens, { allowOverage: true })
+            await recordAiTokenUsage(userId, tokenUsage.totalTokens, { capAtLimit: true })
           }
 
           controller.close()

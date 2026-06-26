@@ -1,9 +1,9 @@
 "use client"
 
-import React, { useRef, useState } from "react"
+import React, { useState } from "react"
 import Link from "next/link"
 import { ArrowRight, LayoutDashboard, LogIn, Menu, Sparkles, UserRound, X } from "lucide-react"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 
 import {
   UserButton,
@@ -22,46 +22,13 @@ const navLinks = [
 const Navbar = () => {
   const { isLoaded, isSignedIn } = useUser()
   const pathname = usePathname()
-  const router = useRouter()
   const isWorkspaceRoute = pathname?.startsWith("/dashboard") ||  pathname?.startsWith("/login") ||
   pathname?.startsWith("/signup")
   const { snapshot, isPro, loading, error } = useEntitlements({ enabled: Boolean(isLoaded && isSignedIn && !isWorkspaceRoute) })
   const showUpgrade = Boolean(isSignedIn && snapshot && !loading && !error && !isPro)
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [logoSpinning, setLogoSpinning] = useState(false)
-  const logoSpinTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const logoNavigateTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   if (isWorkspaceRoute) return null
-
-  const spinLogo = () => {
-    if (logoSpinTimeout.current) {
-      clearTimeout(logoSpinTimeout.current)
-    }
-
-    setLogoSpinning(false)
-    requestAnimationFrame(() => {
-      setLogoSpinning(true)
-      logoSpinTimeout.current = setTimeout(() => setLogoSpinning(false), 420)
-    })
-  }
-
-  const handleLogoClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-      return
-    }
-
-    event.preventDefault()
-    spinLogo()
-
-    if (pathname !== "/") {
-      if (logoNavigateTimeout.current) {
-        clearTimeout(logoNavigateTimeout.current)
-      }
-
-      logoNavigateTimeout.current = setTimeout(() => router.push("/"), 260)
-    }
-  }
 
   return (
     <header className="sticky top-0 z-50 px-3 py-2 backdrop-blur-xl sm:px-6 sm:py-2.5">
@@ -70,9 +37,9 @@ const Navbar = () => {
         <span aria-hidden className="pointer-events-none absolute -left-20 top-0 h-24 w-72 rotate-[-18deg] bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.13),transparent)] blur-sm" />
         <span aria-hidden className="pointer-events-none absolute right-10 top-1/2 h-16 w-44 -translate-y-1/2 rounded-full bg-sky-300/[0.06] blur-2xl" />
 
-        <Link href="/" onMouseDown={spinLogo} onClick={handleLogoClick} className="rainfall-logo-link group relative z-10 flex min-w-0 items-center gap-3">
+        <Link href="/" className="group relative z-10 flex min-w-0 items-center gap-3">
           <span aria-hidden className="absolute -left-2 size-10 rounded-full bg-sky-400/10 blur-xl transition group-hover:bg-sky-300/16" />
-          <RainfallLogoMark size={36} priority className={`relative ${logoSpinning ? "rainfall-logo-spin" : ""}`} />
+          <RainfallLogoMark size={36} priority className="relative" />
           <span className="relative min-w-0">
             <span className="block text-base font-semibold text-white">
               Rainfall

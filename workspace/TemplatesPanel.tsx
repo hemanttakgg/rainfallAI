@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { cn } from "@/lib/utils";
+import { TEMPLATE_LIBRARY_UPDATED_EVENT } from "@/workspace/templateEvents";
 
 type SavedTemplate = {
   id: string;
@@ -61,6 +62,7 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
       }
 
       setTemplates((current) => current.filter((template) => template.id !== id));
+      window.dispatchEvent(new Event(TEMPLATE_LIBRARY_UPDATED_EVENT));
     } catch (error) {
       console.error(error);
       setStatus("Could not delete template");
@@ -107,6 +109,7 @@ export function TemplatesPanel({ theme = "dark" }: TemplatesPanelProps) {
       if (!response.ok) throw new Error(data.error || "Could not save template");
 
       setTemplates((current) => [data.template, ...current]);
+      window.dispatchEvent(new Event(TEMPLATE_LIBRARY_UPDATED_EVENT));
       setTemplateName("");
       setSelectedFile(null);
       setStatus("Template saved.");

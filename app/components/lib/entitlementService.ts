@@ -9,7 +9,7 @@ import User, { type IUserDocument } from "@/app/models/User";
 import { estimateTokensFromText as estimateTokensFromTextValue } from "@/lib/tokenUsage";
 import { sendInvoiceEmailAfterPayment } from "@/app/components/lib/invoiceEmailService";
 
-const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1000;
+const DEFAULT_TOKEN_WINDOW_DAYS = 2;
 const SOFTILY_PROMO_MAX_REDEMPTIONS = 5;
 
 type UsagePreview = {
@@ -47,7 +47,8 @@ const DEFAULT_PLANS = [
       custom_branding: { enabled: false, limit: 0, resetEveryDays: null, unit: "branding", metadata: {} },
       unlimited_projects: { enabled: false, limit: 3, resetEveryDays: null, unit: "project", metadata: {} },
       zoho_crm: { enabled: false, limit: 0, resetEveryDays: null, unit: "custom", metadata: {} },
-      token_quota: { enabled: true, limit: 100000, resetEveryDays: 2, unit: "token", metadata: {} },
+      github_integration: { enabled: false, limit: 0, resetEveryDays: null, unit: "custom", metadata: {} },
+      token_quota: { enabled: true, limit: 50000, resetEveryDays: 2, unit: "token", metadata: {} },
     },
     prices: [{ interval: "free", amount: 0, currency: "INR", active: true }],
     metadata: {},
@@ -56,7 +57,7 @@ const DEFAULT_PLANS = [
     code: "pro",
     version: 1,
     name: "Pro",
-    description: "Paid access for uploads, templates, larger generations, and advanced exports.",
+    description: "Paid access with 3 million AI tokens every 30 days, uploads, templates, and advanced exports.",
     isDefault: false,
     isActive: true,
     entitlements: {
@@ -66,11 +67,12 @@ const DEFAULT_PLANS = [
       custom_branding: { enabled: true, limit: null, resetEveryDays: null, unit: "branding", metadata: {} },
       unlimited_projects: { enabled: true, limit: null, resetEveryDays: null, unit: "project", metadata: {} },
       zoho_crm: { enabled: true, limit: null, resetEveryDays: null, unit: "custom", metadata: {} },
-      token_quota: { enabled: true, limit: 1000000, resetEveryDays: 2, unit: "token", metadata: {} },
+      github_integration: { enabled: true, limit: null, resetEveryDays: null, unit: "custom", metadata: {} },
+      token_quota: { enabled: true, limit: 3000000, resetEveryDays: 30, unit: "token", metadata: {} },
     },
     prices: [
-      { interval: "month", amount: 290000, currency: "INR", active: true },
-      { interval: "year", amount: 2900000, currency: "INR", active: true },
+      { interval: "month", amount: 59900, currency: "INR", active: true },
+      { interval: "year", amount: 599000, currency: "INR", active: true },
     ],
     metadata: {},
   },
@@ -168,14 +170,15 @@ export async function consumeAiTokens(clerkId: string, estimatedTokens: number) 
   return recordAiTokenUsage(clerkId, estimatedTokens);
 }
 
-export async function getAiTokenQuota(clerkId: string) {
+export async function getAiTokenQuota(clerkId: string, requestedTokens = 1) {
   const user = await getOrCreateUserByClerkId(clerkId);
   const plan = await getActivePlanForUser(user._id);
   const usage = await getFreshTokenUsage(user, plan);
   const remaining = Math.max(0, usage.limit - usage.used);
+  const requested = Math.max(1, Math.ceil(requestedTokens));
 
   return {
-    allowed: remaining > 0,
+    allowed: requested <= remaining,
     used: usage.used,
     limit: usage.limit,
     remaining,
@@ -186,7 +189,7 @@ export async function getAiTokenQuota(clerkId: string) {
 export async function recordAiTokenUsage(
   clerkId: string,
   tokens: number,
-  options: { allowOverage?: boolean } = {}
+  options: { allowOverage?: boolean; capAtLimit?: boolean } = {}
 ) {
   const user = await getOrCreateUserByClerkId(clerkId);
   const plan = await getActivePlanForUser(user._id);
@@ -194,7 +197,7 @@ export async function recordAiTokenUsage(
   const requested = Math.max(1, Math.ceil(tokens));
   const remaining = Math.max(0, usage.limit - usage.used);
 
-  if (!options.allowOverage && requested > remaining) {
+  if (!options.allowOverage && requested > remaining && !options.capAtLimit) {
     return {
       allowed: false,
       used: usage.used,
@@ -204,13 +207,24 @@ export async function recordAiTokenUsage(
     };
   }
 
-  usage.used += requested;
+  const charged = options.allowOverage ? requested : Math.min(requested, remaining);
+  if (charged <= 0) {
+    return {
+      allowed: false,
+      used: usage.used,
+      limit: usage.limit,
+      remaining,
+      resetsAt: usage.resetsAt,
+    };
+  }
+
+  usage.used += charged;
   usage.planId = plan._id;
   usage.limit = getTokenLimit(plan);
   await usage.save();
 
   return {
-    allowed: true,
+    allowed: requested <= remaining || Boolean(options.allowOverage),
     used: usage.used,
     limit: usage.limit,
     remaining: Math.max(0, usage.limit - usage.used),
@@ -541,7 +555,7 @@ function getTokenLimit(plan: IPlanDocument) {
 
 function getResetDays(plan: IPlanDocument) {
   const rule = getFeatureRule(plan, "token_quota");
-  return Number(rule?.resetEveryDays ?? 2);
+  return Number(rule?.resetEveryDays ?? DEFAULT_TOKEN_WINDOW_DAYS);
 }
 
 async function getTokenUsagePreview(user: IUserDocument, plan: IPlanDocument): Promise<UsagePreview> {
@@ -559,7 +573,7 @@ async function getTokenUsagePreview(user: IUserDocument, plan: IPlanDocument): P
 async function getFreshTokenUsage(user: IUserDocument, plan: IPlanDocument): Promise<ITokenUsageDocument> {
   const now = new Date();
   const limit = getTokenLimit(plan);
-  const resetMs = getResetDays(plan) * 24 * 60 * 60 * 1000 || TWO_DAYS_MS;
+  const resetMs = getResetDays(plan) * 24 * 60 * 60 * 1000 || DEFAULT_TOKEN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
   let usage = await TokenUsage.findOne({ userId: user._id, scope: "ai_tokens" });
 
@@ -582,6 +596,8 @@ async function getFreshTokenUsage(user: IUserDocument, plan: IPlanDocument): Pro
   } else if (!usage.planId.equals(plan._id) || usage.limit !== limit) {
     usage.planId = plan._id;
     usage.limit = limit;
+    const expectedResetAt = new Date(usage.windowStartedAt.getTime() + resetMs);
+    if (usage.resetsAt < expectedResetAt) usage.resetsAt = expectedResetAt;
     await usage.save();
   }
 
@@ -590,7 +606,7 @@ async function getFreshTokenUsage(user: IUserDocument, plan: IPlanDocument): Pro
 
 async function resetTokenWindowForPlan(userId: Types.ObjectId, plan: IPlanDocument) {
   const now = new Date();
-  const resetMs = getResetDays(plan) * 24 * 60 * 60 * 1000 || TWO_DAYS_MS;
+  const resetMs = getResetDays(plan) * 24 * 60 * 60 * 1000 || DEFAULT_TOKEN_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
   await TokenUsage.findOneAndUpdate(
     { userId, scope: "ai_tokens" },

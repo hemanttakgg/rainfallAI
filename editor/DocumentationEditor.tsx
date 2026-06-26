@@ -1,7 +1,7 @@
 "use client"
 
 import { EditorContent } from "@tiptap/react"
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent as ReactClipboardEvent } from "react"
 
 import { EditorToolbar } from "@/editor/EditorToolbar"
 import { SlashCommandMenu } from "@/editor/SlashCommandMenu"
@@ -25,6 +25,36 @@ export function DocumentationEditor({ markdown, isStreaming, onHtmlChange, theme
   }, [onHtmlChange])
   const editor = useDocEditor({ markdown, editable: !isStreaming, onUpdate: handleHtmlChange })
   const isLight = theme === "light"
+
+  const handleCopy = useCallback((event: ReactClipboardEvent<HTMLElement>) => {
+    const selection = window.getSelection()
+    if (!editor || !selection || selection.isCollapsed || selection.rangeCount === 0) return
+    if (!selection.anchorNode || !editor.view.dom.contains(selection.anchorNode)) return
+
+    const container = window.document.createElement("div")
+    container.appendChild(selection.getRangeAt(0).cloneContents())
+    const tables = container.querySelectorAll("table")
+    if (!tables.length) return
+
+    tables.forEach((table) => {
+      table.querySelectorAll("colgroup").forEach((colgroup) => colgroup.remove())
+      table.setAttribute("width", "100%")
+      table.style.cssText = "width:100%;border-collapse:collapse;table-layout:auto;margin:16px 0;"
+
+      table.querySelectorAll("th").forEach((cell) => {
+        cell.removeAttribute("data-colwidth")
+        cell.setAttribute("style", "border:1px solid #9ca3af;background:#eaf2f8;color:#111827;padding:8px 10px;text-align:left;vertical-align:top;font-weight:700;white-space:normal;word-break:normal;overflow-wrap:break-word;")
+      })
+      table.querySelectorAll("td").forEach((cell) => {
+        cell.removeAttribute("data-colwidth")
+        cell.setAttribute("style", "border:1px solid #9ca3af;color:#1f2937;padding:8px 10px;text-align:left;vertical-align:top;white-space:normal;word-break:normal;overflow-wrap:break-word;")
+      })
+    })
+
+    event.preventDefault()
+    event.clipboardData.setData("text/html", container.innerHTML)
+    event.clipboardData.setData("text/plain", selection.toString())
+  }, [editor])
 
   useEffect(() => {
     if (!editor) return
@@ -60,7 +90,7 @@ export function DocumentationEditor({ markdown, isStreaming, onHtmlChange, theme
   }, [editor])
 
   return (
-    <section className={`doc-editor-${theme} relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-r ${
+    <section onCopy={handleCopy} className={`doc-editor-${theme} relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-none border-r ${
       isLight ? "border-slate-200 bg-white/72 backdrop-blur-xl" : "border-white/10 bg-[#090d14]/90"
     }`}>
       <EditorToolbar editor={editor} theme={theme} />

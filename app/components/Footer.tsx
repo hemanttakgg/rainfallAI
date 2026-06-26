@@ -9,7 +9,6 @@ const footerSections = [
     links: [
       { label: "Features", href: "/features" },
       { label: "Membership", href: "/membership" },
-      { label: "Payments", href: "/payments" },
       { label: "Security", href: "/security" },
     ],
   },
@@ -54,23 +53,6 @@ const socialLinks = [
 export function Footer() {
   return (
     <footer className="border-t border-white/10 bg-[#05070b]">
-      {/* <div className="rainfall-grid border-b border-white/[0.06]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-10 sm:px-8 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase text-cyan-200/60">Rainfall</p>
-            <h2 className="mt-3 max-w-2xl text-2xl font-semibold text-white sm:text-3xl">
-              Turn scattered context into docs, diagrams, and answers your team can trust.
-            </h2>
-          </div>
-          <Link
-            href="/signup"
-            className="inline-flex h-11 w-fit items-center justify-center rounded-lg bg-white px-5 text-sm font-semibold text-[#05070b] transition hover:bg-white/90 active:scale-[0.98]"
-          >
-            Start free
-          </Link>
-        </div>
-      </div> */}
-
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[1.2fr_2fr]">
         <div>
           <Link href="/" className="inline-flex items-center gap-3">
@@ -81,8 +63,12 @@ export function Footer() {
             </span>
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-6 text-white/45">
-            A product workspace for generating documentation, visualizing systems, and documenting connected apps like Zoho CRM from source-aware context.
+            A product workspace for generating documentation and visualizing systems from GitHub source, pull requests, Zoho CRM metadata, files, and templates.
           </p>
+          <div className="mt-4 inline-flex items-center gap-2 rounded-md border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs text-white/45">
+            <span className="size-1.5 rounded-full bg-cyan-300/70" aria-hidden />
+            Founded by Hemant Tak
+          </div>
           <div className="mt-5 flex items-center gap-2">
             {socialLinks.map(({ label, href, icon: Icon }) => (
               <Link

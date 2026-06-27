@@ -318,7 +318,7 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
                   value={prompt}
                   onChange={(event) => setPrompt(event.target.value)}
                   className={`min-h-48 sm:min-h-64 ${isLight ? "border-slate-200 bg-white/80 text-slate-900 placeholder:text-slate-400" : ""}`}
-                  placeholder={currentMarkdown.trim() ? "Tell Rainfall what to change, or paste new source to regenerate." : generatedDocumentMode ? "Optional: write instructions to regenerate or improve this CRM document." : "Ask for the document you want, then attach source files if needed."}
+                  placeholder={currentMarkdown.trim() ? "Tell Rainfall what to change, or paste new source to regenerate." : generatedDocumentMode ? "Optional: write instructions to regenerate or improve this CRM document." : "Describe the doc you want. Add source files above and choose a saved template if needed."}
                 />
               </div>
             </div>

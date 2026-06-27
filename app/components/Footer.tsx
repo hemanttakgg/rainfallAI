@@ -1,5 +1,6 @@
 import Link from "next/link"
-import { FaInstagram, FaLinkedinIn, FaYoutube } from "react-icons/fa6"
+import { FaInstagram, FaLinkedinIn } from "react-icons/fa6"
+// import { FaYoutube } from "react-icons/fa6"
 
 import { RainfallLogoMark } from "@/app/components/RainfallLogoMark"
 
@@ -44,9 +45,9 @@ const footerSections = [
 ]
 
 const socialLinks = [
-  { label: "Instagram", href: "https://instagram.com/rainfall.dev", icon: FaInstagram },
-  { label: "LinkedIn", href: "https://linkedin.com/company/rainfall-dev", icon: FaLinkedinIn },
-  { label: "YouTube", href: "https://youtube.com/@rainfall-dev", icon: FaYoutube },
+  { label: "Instagram", href: "https://instagram.com/rainfall_ai", icon: FaInstagram },
+  // { label: "LinkedIn", href: "https://linkedin.com/company/rainfall-dev", icon: FaLinkedinIn },
+  // { label: "YouTube", href: "https://youtube.com/@rainfall-dev", icon: FaYoutube },
   // { label: "GitHub", href: "https://github.com/rainfall-dev", icon: FaGithub },
 ]
 

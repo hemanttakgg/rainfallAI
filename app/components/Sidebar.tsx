@@ -62,7 +62,7 @@ const discoverySteps: Array<{
   {
     id: "docs",
     title: "Generate Docs",
-    body: "Turn notes, files, CRM context, or repository context into structured documentation.",
+    body: "Add source files, choose a saved template if you have one, then turn notes, CRM context, or repository context into structured documentation.",
   },
   {
     id: "templates",

@@ -14,6 +14,20 @@ type QuotaNoticeState = {
 const MAX_CHAT_MEMORY_MESSAGES = 40
 const MAX_VISUAL_MEMORY_MESSAGES = 8
 
+function isFutureToolInstruction(text: string) {
+  const normalized = text.toLowerCase()
+
+  return (
+    normalized.includes("next message") ||
+    normalized.includes("next prompt") ||
+    normalized.includes("whenever i ask") ||
+    normalized.includes("when i ask") ||
+    normalized.includes("when i say") ||
+    normalized.includes("later when") ||
+    normalized.includes("in my next")
+  )
+}
+
 /**
  * Manages chat messages, streaming API calls, and tool selection.
  * Extracted from the main component for clean separation of concerns.
@@ -37,7 +51,7 @@ export function useWorkflowState() {
     const abortController = new AbortController()
     abortRef.current = abortController
 
-    const tool = options?.ignoreTool ? null : activeTool
+    const tool = options?.ignoreTool || isFutureToolInstruction(text) ? null : activeTool
     const userContent = tool ? tool.prompt(text) : text
     const displayContent = text
 

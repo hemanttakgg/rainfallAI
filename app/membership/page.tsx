@@ -46,7 +46,7 @@ const plans: readonly PlanCard[] = [
   {
     name: "Pro",
     eyebrow: "Build",
-    price: "₹10",
+    price: "₹599",
     period: "per month",
     note: "For builders who need a higher limit, plus connected source context.",
     cta: "Upgrade to Pro",

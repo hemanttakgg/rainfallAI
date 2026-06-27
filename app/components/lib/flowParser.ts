@@ -27,7 +27,10 @@ export function parseFlowJSON(content: string): FlowData | null {
     if (idx === -1) return null
 
     const afterMarker = content.slice(idx + marker.length).trimStart()
-    const raw = afterMarker.startsWith(":") ? afterMarker.slice(1).trimStart() : afterMarker
+    let raw = afterMarker.startsWith(":") ? afterMarker.slice(1).trimStart() : afterMarker
+    if (raw.startsWith("```")) {
+      raw = raw.replace(/^```(?:json)?\s*/i, "").trimStart()
+    }
     if (!raw.startsWith("{")) return null
 
     // Find balanced closing brace

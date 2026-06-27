@@ -149,7 +149,10 @@ function parseFlowJsonFromText(text) {
     if (idx === -1) return null
 
     const afterMarker = text.slice(idx + marker.length).trimStart()
-    const raw = afterMarker.startsWith(":") ? afterMarker.slice(1).trimStart() : afterMarker
+    let raw = afterMarker.startsWith(":") ? afterMarker.slice(1).trimStart() : afterMarker
+    if (raw.startsWith("```")) {
+      raw = raw.replace(/^```(?:json)?\s*/i, "").trimStart()
+    }
     if (!raw.startsWith("{")) return null
 
     let depth = 0
@@ -363,6 +366,7 @@ For debugging: give root cause, fix, and updated code when useful.
 For reviews: lead with issues, why they matter, and fixes.
 If the context includes "[GitHub repository context]", treat it as the source of truth for scanned repository files and open pull requests. Explain what the code does with exact file paths when available, distinguish evidence from inference, and propose concrete code changes without claiming you changed a repository yourself.
 If the context includes "[Generated graph context]", use it as the source of truth for questions about a generated graph, visualization, diagram, node, edge, connection, risk, or flow. Explain the graph in normal language and do not invent nodes or connections not present in that context.
+In normal chat mode, never output FLOW_JSON, graph JSON, or raw diagram data. If the user says they want you to create a visualization in the next message, or whenever they ask later, acknowledge the instruction in plain language and wait for the actual next request.
 Avoid filler, long intros, repeating the question, and invented details.
 `
 

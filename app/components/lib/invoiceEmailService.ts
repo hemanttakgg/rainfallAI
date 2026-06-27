@@ -178,31 +178,26 @@ function createInvoiceEmailHtml(input: {
         <div style="padding:26px 28px">
           <p style="margin:0 0 14px">Hi ${escapeHtml(input.customerName)},</p>
           <p style="margin:0 0 22px;color:#475569">${supporting}</p>
-          <div style="border:1px solid #e2e8f0;border-radius:14px;overflow:hidden">
-            <div style="display:flex;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #e2e8f0">
-              <span style="color:#64748b">Reference</span>
-              <strong>${escapeHtml(input.invoiceNumber)}</strong>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #e2e8f0">
-              <span style="color:#64748b">Plan</span>
-              <strong>${escapeHtml(input.planName)}</strong>
-            </div>
-            <div style="display:flex;justify-content:space-between;padding:13px 16px${input.accessEndsAt ? ";border-bottom:1px solid #e2e8f0" : ""}">
-              <span style="color:#64748b">Amount</span>
-              <strong>${escapeHtml(input.amount)}</strong>
-            </div>
-            ${input.accessEndsAt ? `
-              <div style="display:flex;justify-content:space-between;padding:13px 16px">
-                <span style="color:#64748b">Access until</span>
-                <strong>${escapeHtml(formatDate(input.accessEndsAt))}</strong>
-              </div>
-            ` : ""}
-          </div>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #e2e8f0;border-radius:14px;border-collapse:separate;border-spacing:0;overflow:hidden">
+            ${createEmailDetailRow("Reference", input.invoiceNumber)}
+            ${createEmailDetailRow("Plan", input.planName)}
+            ${createEmailDetailRow("Amount", input.amount, !input.accessEndsAt)}
+            ${input.accessEndsAt ? createEmailDetailRow("Access until", formatDate(input.accessEndsAt), true) : ""}
+          </table>
           <p style="margin:22px 0 0;color:#475569">Your PDF confirmation is attached for your records.</p>
           <p style="margin:24px 0 0;color:#64748b">Rainfall Billing</p>
         </div>
       </div>
     </div>
+  `;
+}
+
+function createEmailDetailRow(label: string, value: string, isLast = false) {
+  return `
+    <tr>
+      <td style="width:40%;padding:13px 16px;color:#64748b;border-bottom:${isLast ? "0" : "1px solid #e2e8f0"}">${escapeHtml(label)}:</td>
+      <td style="padding:13px 16px;text-align:right;border-bottom:${isLast ? "0" : "1px solid #e2e8f0"}"><strong>${escapeHtml(value)}</strong></td>
+    </tr>
   `;
 }
 

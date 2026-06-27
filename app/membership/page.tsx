@@ -46,15 +46,15 @@ const plans: readonly PlanCard[] = [
   {
     name: "Pro",
     eyebrow: "Build",
-    price: "₹599",
+    price: "₹10",
     period: "per month",
-    note: "For builders who need 3 million AI tokens every 30 days, plus connected source context.",
+    note: "For builders who need a higher limit, plus connected source context.",
     cta: "Upgrade to Pro",
     highlighted: true,
     badge: "Most popular",
     features: [
       "Everything in Free",
-      "3 million AI tokens every 30 days",
+      "Higher limit",
       "GitHub repository and pull request context",
       "Zoho CRM metadata scans",
       "File uploads and saved templates",

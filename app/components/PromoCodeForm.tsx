@@ -6,6 +6,8 @@ import { useUser } from "@clerk/nextjs";
 import { Gift, Loader2, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
+import { notifyEntitlementsUpdated } from "@/hooks/use-entitlements";
+
 export function PromoCodeForm() {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useUser();
@@ -80,6 +82,8 @@ export function PromoCodeForm() {
           : "Promo activated. Pro is unlocked for one month."
       );
       setRedeemed(true);
+      notifyEntitlementsUpdated();
+      router.refresh();
       router.push("/features");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not redeem promo code");

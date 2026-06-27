@@ -33,6 +33,15 @@ type UseEntitlementsOptions = {
 };
 
 let inFlightEntitlementsRequest: Promise<EntitlementSnapshot> | null = null;
+const ENTITLEMENTS_UPDATED_EVENT = "rainfall:entitlements-updated";
+
+export function notifyEntitlementsUpdated() {
+  inFlightEntitlementsRequest = null;
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(ENTITLEMENTS_UPDATED_EVENT));
+  }
+}
 
 function getEntitlements() {
   if (!inFlightEntitlementsRequest) {
@@ -54,6 +63,19 @@ export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {})
   const [snapshot, setSnapshot] = useState<EntitlementSnapshot | null>(null);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    function refreshEntitlements() {
+      setRefreshKey((key) => key + 1);
+    }
+
+    window.addEventListener(ENTITLEMENTS_UPDATED_EVENT, refreshEntitlements);
+
+    return () => {
+      window.removeEventListener(ENTITLEMENTS_UPDATED_EVENT, refreshEntitlements);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -83,7 +105,7 @@ export function useEntitlements({ enabled = true }: UseEntitlementsOptions = {})
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, [enabled, refreshKey]);
 
   return useMemo(
     () => {

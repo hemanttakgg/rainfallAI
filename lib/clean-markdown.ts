@@ -1,12 +1,32 @@
 export function cleanMarkdown(value: string) {
   return normalizeLooseTables(
-    value
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/^\s*\\?\*\s+/gm, "- ")
-      .replace(/^(#{1,6})\s+`([^`\n]{1,140})`\s*([-:\u2013\u2014])\s*/gm, "$1 $2 $3 "),
+    normalizeCollapsedTableRows(
+      value
+        .replace(/<br\s*\/?>/gi, "\n")
+        .replace(/&nbsp;/gi, " ")
+        .replace(/^\s*\\?\*\s+/gm, "- ")
+        .replace(/^(#{1,6})\s+`([^`\n]{1,140})`\s*([-:\u2013\u2014])\s*/gm, "$1 $2 $3 "),
+    ),
   )
     .replace(/\n{4,}/g, "\n\n\n")
+}
+
+function normalizeCollapsedTableRows(value: string) {
+  const lines = value.split("\n")
+  let inFence = false
+
+  return lines
+    .map((line) => {
+      if (/^\s*```/.test(line)) {
+        inFence = !inFence
+        return line
+      }
+
+      if (inFence || !isCollapsedTableLine(line)) return line
+
+      return line.replace(/\s*\|\s*\|\s*/g, " |\n| ")
+    })
+    .join("\n")
 }
 
 function normalizeLooseTables(value: string) {
@@ -288,4 +308,10 @@ function isLooseTableRow(line: string) {
   if (!line.startsWith("|")) return false
   if (line.startsWith("||")) return false
   return (line.match(/\|/g) ?? []).length >= 2
+}
+
+function isCollapsedTableLine(line: string) {
+  const pipeCount = (line.match(/\|/g) ?? []).length
+
+  return pipeCount >= 6 && /\|\s*\|/.test(line)
 }

@@ -598,6 +598,8 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         }
         .rfi-message-text {
           max-width: 100%;
+          min-width: 0;
+          overflow-wrap: anywhere;
         }
         .rfi-composer:focus-within {
           border-color: rgba(103,232,249,0.38) !important;
@@ -656,11 +658,12 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
             transform: none;
           }
         }
-        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.78); overflow-wrap: break-word; }
+        .rfi-prose { width: 100%; max-width: 100%; min-width: 0; overflow-x: hidden; font-size: 14px; line-height: 1.75; color: rgba(255,255,255,0.78); overflow-wrap: anywhere; word-break: break-word; }
+        .rfi-prose > * { max-width: 100%; min-width: 0; }
         .rfi-prose > *:first-child { margin-top: 0; }
         .rfi-prose > *:last-child { margin-bottom: 0; }
         .rfi-flow-prefix { margin-bottom: 12px; }
-        .rfi-prose p { margin: 0 0 11px; }
+        .rfi-prose p { margin: 0 0 11px; max-width: 100%; overflow-wrap: anywhere; }
         .rfi-prose p:last-child { margin-bottom: 0; }
         .rfi-prose h1,.rfi-prose h2,.rfi-prose h3 { color: #f7f8ff; font-weight: 650; margin: 16px 0 7px; letter-spacing: 0; line-height: 1.32; }
         .rfi-prose h1 { font-size: 18px; }
@@ -678,10 +681,10 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-prose a:hover { color: #a5f3fc; border-bottom-color: rgba(165,243,252,0.72); }
         .rfi-blockquote { border-left: 3px solid rgba(34,211,238,0.55); border-radius: 0 8px 8px 0; background: rgba(34,211,238,0.07); padding: 10px 13px; color: rgba(255,255,255,0.68); margin: 11px 0; }
 
-        .rfi-icode { background: rgba(34,211,238,0.11); border: 1px solid rgba(34,211,238,0.16); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 0.88em; white-space: break-spaces; overflow-wrap: break-word; word-break: normal; }
-        .rfi-tablewrap { width: 100%; max-width: 100%; overflow-x: auto; margin: 12px 0; border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; }
-        .rfi-tablewrap table { width: max-content; min-width: 100%; border-collapse: collapse; margin: 0; }
-        .rfi-prose th,.rfi-prose td { border-bottom: 1px solid rgba(255,255,255,0.08); border-right: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; vertical-align: top; white-space: normal; min-width: 140px; max-width: 420px; overflow-wrap: break-word; word-break: normal; }
+        .rfi-icode { display: inline; max-width: 100%; background: rgba(34,211,238,0.11); border: 1px solid rgba(34,211,238,0.16); color: #a5f3fc; padding: 2px 5px; border-radius: 5px; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 0.88em; white-space: break-spaces; overflow-wrap: anywhere; word-break: break-word; }
+        .rfi-tablewrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; margin: 12px 0; border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; }
+        .rfi-tablewrap table { width: max-content; min-width: 100%; max-width: none; border-collapse: collapse; margin: 0; }
+        .rfi-prose th,.rfi-prose td { border-bottom: 1px solid rgba(255,255,255,0.08); border-right: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; vertical-align: top; white-space: normal; min-width: 140px; max-width: min(420px, 74vw); overflow-wrap: anywhere; word-break: break-word; }
         .rfi-prose th:last-child,.rfi-prose td:last-child { border-right: 0; }
         .rfi-prose tr:last-child td { border-bottom: 0; }
         .rfi-prose th { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.9); font-weight: 600; }
@@ -691,7 +694,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
         .rfi-copybtn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 72px; height: 26px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.09); font-size: 11.5px; color: rgba(255,255,255,0.62); background: rgba(255,255,255,0.04); cursor: pointer; padding: 0 9px; transition: color 0.15s, border-color 0.15s, background 0.15s; font-family: inherit; }
         .rfi-copybtn:hover { color: rgba(255,255,255,0.9); border-color: rgba(103,232,249,0.28); background: rgba(103,232,249,0.08); }
         .rfi-copybtn:focus-visible { outline: 2px solid rgba(103,232,249,0.8); outline-offset: 2px; }
-        .rfi-codepre,.rfi-shiki pre { display: block; max-width: 100%; margin: 0; padding: 15px; overflow-x: auto; white-space: pre; background: transparent !important; }
+        .rfi-codepre,.rfi-shiki pre { display: block; max-width: 100%; min-width: 0; margin: 0; padding: 15px; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; white-space: pre; background: transparent !important; }
         .rfi-codepre:focus-visible,.rfi-shiki pre:focus-visible { outline: 2px solid rgba(103,232,249,0.55); outline-offset: -2px; }
         .rfi-codetext,.rfi-shiki code { display: block; min-width: max-content; font-family: 'Fira Code','Cascadia Code','Geist Mono',monospace; font-size: 12.5px; line-height: 1.72; color: #c8c8d4; }
         .rfi-shiki span { color: var(--shiki-dark); }
@@ -735,6 +738,55 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
           .rfi-message-text {
             font-size: 13.5px !important;
             line-height: 1.55 !important;
+          }
+          .rfi-prose {
+            font-size: 13.5px !important;
+            line-height: 1.68 !important;
+          }
+          .rfi-prose h1 {
+            font-size: 16px !important;
+          }
+          .rfi-prose h2 {
+            font-size: 15px !important;
+          }
+          .rfi-prose h3 {
+            font-size: 13.5px !important;
+          }
+          .rfi-tablewrap {
+            margin: 10px 0 !important;
+            border-radius: 7px !important;
+          }
+          .rfi-tablewrap table {
+            min-width: 520px !important;
+          }
+          .rfi-prose th,
+          .rfi-prose td {
+            min-width: 128px !important;
+            max-width: 240px !important;
+            padding: 7px 8px !important;
+            font-size: 12.5px !important;
+            line-height: 1.55 !important;
+          }
+          .rfi-codehdr {
+            min-height: 34px !important;
+            padding: 6px 9px !important;
+          }
+          .rfi-copybtn {
+            min-width: 34px !important;
+            width: 34px !important;
+            padding: 0 !important;
+          }
+          .rfi-copybtn span {
+            display: none !important;
+          }
+          .rfi-codepre,
+          .rfi-shiki pre {
+            padding: 12px !important;
+          }
+          .rfi-codetext,
+          .rfi-shiki code {
+            font-size: 11.5px !important;
+            line-height: 1.62 !important;
           }
           .rfi-input-shell {
             padding: 10px 12px calc(14px + env(safe-area-inset-bottom)) !important;

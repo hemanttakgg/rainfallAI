@@ -18,10 +18,13 @@ export function MembershipPlanAction({ planName, cta, href }: MembershipPlanActi
   const { isLoaded, isSignedIn } = useUser();
   const { snapshot, isPro, loading, error } = useEntitlements({ enabled: Boolean(isLoaded && isSignedIn) });
   const currentPlanCode = snapshot?.plan.code?.toLowerCase();
+  const currentBillingInterval = snapshot?.subscription?.billingInterval;
+  const planBillingInterval = getPlanBillingInterval(planName);
   const hasMembershipStatus = Boolean(isLoaded && isSignedIn && !loading && !error && currentPlanCode);
   const isCurrentPlan =
     hasMembershipStatus &&
-    ((planName === "Free" && currentPlanCode === "free") || (planName !== "Free" && isPro));
+    ((planBillingInterval === "free" && currentPlanCode === "free") ||
+      (currentPlanCode === "pro" && currentBillingInterval === planBillingInterval));
 
   if (isCurrentPlan) {
     return (
@@ -54,4 +57,10 @@ export function MembershipPlanAction({ planName, cta, href }: MembershipPlanActi
       <ArrowRight className="size-4" />
     </Link>
   );
+}
+
+function getPlanBillingInterval(planName: MembershipPlanActionProps["planName"]) {
+  if (planName === "Pro Yearly") return "year";
+  if (planName === "Pro") return "month";
+  return "free";
 }

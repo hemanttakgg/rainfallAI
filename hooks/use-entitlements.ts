@@ -18,6 +18,15 @@ export type EntitlementSnapshot = {
     name: string;
     version: number;
   };
+  subscription: {
+    id: string;
+    billingInterval: "free" | "month" | "year";
+    status: string;
+    provider: string;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    cancelAtPeriodEnd: boolean;
+  } | null;
   features: Record<string, FeatureRule>;
   tokenUsage: {
     used: number;

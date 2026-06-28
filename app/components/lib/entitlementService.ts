@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 
 import { connectDB } from "@/app/components/lib/mongodb";
 import Payment from "@/app/models/Payment";
-import Plan, { type IFeatureRule, type IPlanDocument } from "@/app/models/Plan";
+import Plan, { type BillingInterval, type IFeatureRule, type IPlanDocument } from "@/app/models/Plan";
 import Subscription from "@/app/models/Subscription";
 import TokenUsage, { type ITokenUsageDocument } from "@/app/models/TokenUsage";
 import User, { type IUserDocument } from "@/app/models/User";
@@ -28,6 +28,15 @@ type AccessSnapshot = {
     name: string;
     version: number;
   };
+  subscription: {
+    id: string;
+    billingInterval: BillingInterval;
+    status: string;
+    provider: string;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    cancelAtPeriodEnd: boolean;
+  } | null;
   features: Record<string, IFeatureRule>;
   tokenUsage: UsagePreview;
 };
@@ -123,15 +132,7 @@ export async function getOrCreateUserByClerkId(clerkId: string) {
 
 export async function getActivePlanForUser(userId: Types.ObjectId) {
   await ensureDefaultPlans();
-  const now = new Date();
-
-  const subscription = await Subscription.findOne({
-    userId,
-    status: { $in: ["trialing", "active", "past_due"] },
-    currentPeriodEnd: { $gt: now },
-  })
-    .sort({ currentPeriodEnd: -1 })
-    .populate<{ planId: IPlanDocument }>("planId");
+  const subscription = await getActiveSubscriptionForUser(userId);
 
   if (subscription?.planId) return subscription.planId;
 
@@ -150,7 +151,14 @@ export async function canAccessFeature(clerkId: string, featureKey: string) {
 
 export async function getAccessSnapshot(clerkId: string): Promise<AccessSnapshot> {
   const user = await getOrCreateUserByClerkId(clerkId);
-  const plan = await getActivePlanForUser(user._id);
+  await ensureDefaultPlans();
+
+  const subscription = await getActiveSubscriptionForUser(user._id);
+  const plan =
+    subscription?.planId ||
+    (await Plan.findOne({ code: "free", isActive: true }).sort({ version: -1 }));
+  if (!plan) throw new Error("Free plan is not configured");
+
   const tokenUsage = await getTokenUsagePreview(user, plan);
 
   return {
@@ -161,9 +169,32 @@ export async function getAccessSnapshot(clerkId: string): Promise<AccessSnapshot
       name: plan.name,
       version: plan.version,
     },
+    subscription: subscription
+      ? {
+          id: subscription._id.toString(),
+          billingInterval: subscription.billingInterval,
+          status: subscription.status,
+          provider: subscription.provider,
+          currentPeriodStart: subscription.currentPeriodStart.toISOString(),
+          currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
+          cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        }
+      : null,
     features: Object.fromEntries(plan.entitlements ?? []),
     tokenUsage,
   };
+}
+
+async function getActiveSubscriptionForUser(userId: Types.ObjectId) {
+  const now = new Date();
+
+  return Subscription.findOne({
+    userId,
+    status: { $in: ["trialing", "active", "past_due"] },
+    currentPeriodEnd: { $gt: now },
+  })
+    .sort({ currentPeriodEnd: -1 })
+    .populate<{ planId: IPlanDocument }>("planId");
 }
 
 export async function consumeAiTokens(clerkId: string, estimatedTokens: number) {

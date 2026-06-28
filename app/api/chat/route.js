@@ -628,6 +628,11 @@ export async function POST(req) {
     }
 
     const models = getRainfallChatModels(isPro)
+    console.log("Rainfall AI model selected:", {
+      route: "chat",
+      plan: snapshot.plan.code,
+      models,
+    })
 
     const { completion, model } = await createChatCompletionWithFallback(
       {

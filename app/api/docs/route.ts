@@ -163,7 +163,11 @@ export async function POST(req: Request) {
     const model = models[0]
     const client = createAiClientForModel(model)
     console.log("Initialized AI client for docs generation")
-    console.log("Using model for docs generation:", model)
+    console.log("Rainfall AI model selected:", {
+      route: "docs",
+      plan: snapshot.plan.code,
+      model,
+    })
 
     const completion = await client.chat.completions.create({
       model,
@@ -253,6 +257,7 @@ ${fullSource}`,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
+        "X-Rainfall-Model": model,
       },
     })
   } catch (error) {

@@ -110,6 +110,10 @@ export async function POST(req: Request) {
 
     const model = getRainfallIntentModel()
     const client = createAiClientForModel(model)
+    console.log("Rainfall AI model selected:", {
+      route: "intent",
+      model,
+    })
 
     const maxTokens = 500
     const quota = await consumeAiTokens(userId, estimateTokensFromText(input, maxTokens))
@@ -145,7 +149,11 @@ export async function POST(req: Request) {
     const raw = completion.choices[0]?.message?.content || "{}"
     const parsed = parseIntentJSON(raw)
 
-    return Response.json(normalizeIntent(parsed))
+    return Response.json(normalizeIntent(parsed), {
+      headers: {
+        "X-Rainfall-Model": model,
+      },
+    })
   } catch (error) {
     const message = error instanceof Error ? error.message : "Intent classification failed"
 

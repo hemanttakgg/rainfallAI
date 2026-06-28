@@ -1,4 +1,3 @@
-import OpenAI from "openai"
 import { auth } from "@clerk/nextjs/server"
 import {
   consumeAiTokens,
@@ -10,18 +9,15 @@ import {
 import { buildZohoCrmChatContext } from "@/app/components/lib/zoho/zohoCrmChatContext"
 import { buildGitHubChatContext } from "@/app/components/lib/github/githubChatContext"
 import { analyzeMarkdownRepair } from "@/lib/clean-markdown"
+import {
+  createAiClientForModel,
+  getChatCompletionPerformance,
+  getChatCompletionSampling,
+  getChatCompletionTokenLimit,
+  getRainfallChatModels,
+  hasAnyAiProviderKey,
+} from "@/lib/ai-models"
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
-
-const openai = new OpenAI({
-  baseURL:
-    process.env.OPENAI_API_KEY
-      ? undefined
-      : "https://openrouter.ai/api/v1",
-
-  apiKey:
-    process.env.OPENAI_API_KEY ||
-    process.env.OPENROUTER_API_KEY,
-})
 
 const CHAT_CONTEXT_MESSAGE_LIMIT = 18
 const VISUAL_CONTEXT_MESSAGE_LIMIT = 8
@@ -30,7 +26,7 @@ const VISUAL_CONTEXT_CHAR_BUDGET = 22000
 const CHAT_USER_MESSAGE_CHAR_LIMIT = 4500
 const CHAT_ASSISTANT_MESSAGE_CHAR_LIMIT = 1600
 const VISUAL_MESSAGE_CHAR_LIMIT = 7000
-const CHAT_MAX_OUTPUT_TOKENS = 2200
+const CHAT_MAX_OUTPUT_TOKENS = 4200
 const VISUAL_MAX_OUTPUT_TOKENS = 6500
 const MARKDOWN_DEBUG =
   process.env.RAINFALL_LOG_RAW_MARKDOWN === "1" ||
@@ -82,15 +78,6 @@ const AMBIGUOUS_FOLLOW_UPS = new Set([
   "what?",
   "where?",
 ])
-
-function getChatModels(isPro) {
-  if (isPro) {
-    // return ["gpt-4.1-mini"]
-    return ["openai/gpt-oss-120b:free"]
-  }
-  return ["openai/gpt-oss-120b:free",
-    "nvidia/nemotron-3-super-120b-a12b:free"]
-}
 
 function getErrorStatus(error) {
   return Number(error?.status || error?.code || 500)
@@ -331,12 +318,17 @@ function selectMessagesForContext(incomingMessages, visualMode) {
 
 async function createChatCompletionWithFallback(options, models) {
   let lastError = null
+  const { max_tokens: maxTokens, temperature, ...requestOptions } = options
 
   for (const model of models) {
     try {
+      const openai = createAiClientForModel(model)
       const completion = await openai.chat.completions.create({
-        ...options,
+        ...requestOptions,
         model,
+        ...getChatCompletionPerformance(model, requestOptions.verbosity || "medium"),
+        ...getChatCompletionSampling(model, temperature),
+        ...getChatCompletionTokenLimit(model, maxTokens),
       })
       return { completion, model }
     } catch (error) {
@@ -527,7 +519,7 @@ Output ONLY FLOW_JSON.
 
 export async function POST(req) {
   try {
-    if (!process.env.OPENAI_API_KEY && !process.env.OPENROUTER_API_KEY) {
+    if (!hasAnyAiProviderKey()) {
       return Response.json(
         {
           success: false,
@@ -635,7 +627,7 @@ export async function POST(req) {
       )
     }
 
-    const models = getChatModels(isPro)
+    const models = getRainfallChatModels(isPro)
 
     const { completion, model } = await createChatCompletionWithFallback(
       {
@@ -675,8 +667,9 @@ export async function POST(req) {
           }
 
           if (hitOutputLimit) {
-            const limitMessage =
-              "\n\n_This response reached the output limit. Send \"continue\" and Rainfall will keep going from here._"
+            const limitMessage = rawMarkdown.trim()
+              ? "\n\n_This response reached the output limit. Send \"continue\" and Rainfall will keep going from here._"
+              : "_The model reached its completion limit before returning visible text. Please retry with a shorter request._"
 
             rawMarkdown += limitMessage
             controller.enqueue(

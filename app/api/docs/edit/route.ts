@@ -1,4 +1,3 @@
-import OpenAI from "openai"
 import { auth } from "@clerk/nextjs/server"
 
 import {
@@ -6,19 +5,18 @@ import {
   getAiTokenQuota,
   recordAiTokenUsage,
 } from "@/app/components/lib/entitlementService"
+import {
+  createAiClientForModel,
+  getChatCompletionPerformance,
+  getChatCompletionSampling,
+  getChatCompletionTokenLimit,
+  getRainfallDocsEditModels,
+} from "@/lib/ai-models"
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
 
 const EDIT_SOURCE_CONTEXT_CHAR_LIMIT = 6000
 const FREE_EDIT_MAX_TOKENS = 5000
 const PRO_EDIT_MAX_TOKENS = 10000
-
-function getChatModels(isPro: boolean): string[] {
-  if (isPro) {
-    return ["openai/gpt-oss-120b:free"]
-  }
-
-  return ["nvidia/nemotron-3-super-120b-a12b:free"]
-}
 
 const DOCS_EDIT_SYSTEM_PROMPT = `You are Rainfall Docs Editor, a careful technical editor for existing Markdown documents.
 
@@ -99,17 +97,16 @@ export async function POST(req: Request) {
       )
     }
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY,
-      baseURL: process.env.OPENAI_API_KEY ? undefined : "https://openrouter.ai/api/v1",
-    })
+    const model = getRainfallDocsEditModels(isPro)[0]
+    const client = createAiClientForModel(model)
 
     const completion = await client.chat.completions.create({
-      model: getChatModels(isPro)[0],
+      model,
       stream: true,
       stream_options: { include_usage: true },
-      temperature: 0.22,
-      max_tokens: maxTokens,
+      ...getChatCompletionPerformance(model, "medium"),
+      ...getChatCompletionSampling(model, 0.22),
+      ...getChatCompletionTokenLimit(model, maxTokens),
       messages: [
         {
           role: "system",

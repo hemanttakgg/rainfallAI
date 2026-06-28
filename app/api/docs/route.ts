@@ -1,4 +1,3 @@
-import OpenAI from "openai"
 import { auth } from "@clerk/nextjs/server"
 import { Types } from "mongoose"
 
@@ -10,6 +9,13 @@ import {
   recordAiTokenUsage,
 } from "@/app/components/lib/entitlementService"
 import Template from "@/app/models/Template"
+import {
+  createAiClientForModel,
+  getChatCompletionPerformance,
+  getChatCompletionSampling,
+  getChatCompletionTokenLimit,
+  getRainfallDocsModels,
+} from "@/lib/ai-models"
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
 
 const MAX_SOURCE_FILES = 5
@@ -20,16 +26,6 @@ type SourceFileInput = {
   type?: string | null
   size?: number | null
 }
-
-
-function getChatModels(isPro: boolean): string[] {
-  if (isPro) {
-    return ["openai/gpt-oss-120b:free"]
-  }
-
-  return ["nvidia/nemotron-3-super-120b-a12b:free"]
-}
-
 
 
 const DOCS_SYSTEM_PROMPT = `You are Rainfall Docs, an expert technical documentation writer for engineering teams.
@@ -107,7 +103,7 @@ export async function POST(req: Request) {
     // console.log("User access snapshot for docs generation:", snapshot)
     const isPro = snapshot.plan.code === "pro"
 
-    const models = getChatModels(isPro)
+    const models = getRainfallDocsModels(isPro)
     console.log("Selected models for docs generation:", models)
 
     const { source, kind, files, templateId } = (await req.json()) as {
@@ -164,20 +160,18 @@ export async function POST(req: Request) {
       )
     }
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY,
-      baseURL: process.env.OPENAI_API_KEY ? undefined : "https://openrouter.ai/api/v1",
-    })
-    console.log("Initialized OpenAI client for docs generation")
     const model = models[0]
+    const client = createAiClientForModel(model)
+    console.log("Initialized AI client for docs generation")
     console.log("Using model for docs generation:", model)
 
     const completion = await client.chat.completions.create({
       model,
       stream: true,
       stream_options: { include_usage: true },
-      temperature: 0.35,
-      max_tokens: maxTokens,
+      ...getChatCompletionPerformance(model, "medium"),
+      ...getChatCompletionSampling(model, 0.35),
+      ...getChatCompletionTokenLimit(model, maxTokens),
       messages: [
         {
           role: "system",

@@ -1,8 +1,13 @@
-import OpenAI from "openai"
-
 import { auth } from "@clerk/nextjs/server"
 
 import { consumeAiTokens, estimateTokensFromText } from "@/app/components/lib/entitlementService"
+import {
+  createAiClientForModel,
+  getChatCompletionPerformance,
+  getChatCompletionSampling,
+  getChatCompletionTokenLimit,
+  getRainfallIntentModel,
+} from "@/lib/ai-models"
 
 const INTENT_SYSTEM_PROMPT = `You are an intent classifier for routing user input into either a documentation workspace or normal chat.
 
@@ -103,17 +108,10 @@ export async function POST(req: Request) {
       return Response.json({ error: "Missing input" }, { status: 400 })
     }
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY,
-      baseURL: process.env.OPENAI_API_KEY ? undefined : "https://openrouter.ai/api/v1",
-    })
+    const model = getRainfallIntentModel()
+    const client = createAiClientForModel(model)
 
-    const model =
-      process.env.OPENAI_INTENT_MODEL ||
-      process.env.OPENAI_MODEL ||
-      (process.env.OPENAI_API_KEY ? "gpt-4.1-mini" : "openai/gpt-oss-120b:free")
-
-    const maxTokens = 180
+    const maxTokens = 500
     const quota = await consumeAiTokens(userId, estimateTokensFromText(input, maxTokens))
 
     console.log("Intent classification token usage:", {
@@ -135,8 +133,9 @@ export async function POST(req: Request) {
 
     const completion = await client.chat.completions.create({
       model,
-      temperature: 0,
-      max_tokens: maxTokens,
+      ...getChatCompletionPerformance(model, "low"),
+      ...getChatCompletionSampling(model, 0),
+      ...getChatCompletionTokenLimit(model, maxTokens),
       messages: [
         { role: "system", content: INTENT_SYSTEM_PROMPT },
         { role: "user", content: input.slice(0, 6000) },

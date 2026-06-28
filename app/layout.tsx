@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { Poppins } from "next/font/google"
+import { Analytics } from "@vercel/analytics/next"
 import { Toaster } from "sonner"
 
 
@@ -96,6 +97,7 @@ export default function RootLayout({
       <body className={`${poppins.className} min-h-full`}>
         <Navbar />
         {children}
+        <Analytics />
         <Toaster richColors position="top-right" />
       </body>
     </html>

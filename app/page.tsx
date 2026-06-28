@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -20,6 +21,29 @@ import {
 import { FaGithub } from "react-icons/fa6"
 
 import { Footer } from "./components/Footer"
+import { defaultDescription, defaultOpenGraph } from "./seo"
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Rainfall | AI Documentation Workspace",
+  },
+  description: defaultDescription,
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    ...defaultOpenGraph,
+    title: "Rainfall | AI Documentation Workspace",
+    description: defaultDescription,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rainfall | AI Documentation Workspace",
+    description: defaultDescription,
+    images: ["/Logo.png"],
+  },
+}
 
 const sourceTypes = [
   "Repository source",

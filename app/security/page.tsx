@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -12,6 +13,14 @@ import {
 } from "lucide-react"
 
 import { Footer } from "../components/Footer"
+import { pageMetadata } from "../seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Security",
+  description:
+    "Review Rainfall security practices for authenticated workspaces, encrypted integration tokens, server-side access checks, payments, and connected-app data.",
+  path: "/security",
+})
 
 const protections = [
   {

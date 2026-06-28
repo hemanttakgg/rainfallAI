@@ -4,7 +4,7 @@ import { Footer } from "@/app/components/Footer";
 import { PolicyPage } from "@/app/components/PolicyPage";
 
 export const metadata: Metadata = {
-  title: "Refund and Cancellation Policy | Rainfall",
+  title: "Refund and Cancellation Policy",
   description: "Rainfall refund, cancellation, and billing support policy for Pro memberships.",
 };
 

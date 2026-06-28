@@ -4,7 +4,7 @@ import { Footer } from "@/app/components/Footer";
 import { PolicyPage } from "@/app/components/PolicyPage";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Rainfall",
+  title: "Privacy Policy",
   description: "How Rainfall handles account data, workspace content, integrations, billing records, and support information.",
 };
 

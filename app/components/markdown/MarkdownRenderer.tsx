@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown"
 import type { Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { ShikiCodeBlock } from "@/app/components/markdown/ShikiCodeBlock"
-import { cleanMarkdown } from "@/lib/clean-markdown"
+import { prepareMarkdownForRender } from "@/lib/clean-markdown"
 
 interface MarkdownRendererProps {
   content: string
@@ -63,7 +63,10 @@ const markdownComponents: Components = {
 }
 
 function MarkdownRendererComponent({ content, className }: MarkdownRendererProps) {
-  const displayContent = useMemo(() => cleanMarkdown(content), [content])
+  const displayContent = useMemo(
+    () => prepareMarkdownForRender(content, { closeUnterminatedFence: true }),
+    [content],
+  )
 
   return (
     <div className={className ? `rfi-prose ${className}` : "rfi-prose"}>

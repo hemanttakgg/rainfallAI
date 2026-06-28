@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -11,6 +12,14 @@ import {
 } from "lucide-react"
 
 import { Footer } from "../components/Footer"
+import { pageMetadata } from "../seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "About",
+  description:
+    "Learn how Rainfall helps teams turn scattered source code, CRM configuration, notes, templates, and product context into trusted documentation.",
+  path: "/about",
+})
 
 const beliefs = [
   {

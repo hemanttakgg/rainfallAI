@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -10,6 +11,14 @@ import {
 } from "lucide-react"
 
 import { Footer } from "../components/Footer"
+import { pageMetadata } from "../seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Report an Issue",
+  description:
+    "Report Rainfall product bugs, integration issues, billing problems, security concerns, or generated output that looks wrong or incomplete.",
+  path: "/report-issue",
+})
 
 const issueTypes = [
   {

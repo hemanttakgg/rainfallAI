@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -21,6 +22,14 @@ import {
 import { FaGithub } from "react-icons/fa6"
 
 import { Footer } from "../components/Footer"
+import { pageMetadata } from "../seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Features",
+  description:
+    "Explore Rainfall features for grounded chat, AI document generation, system diagrams, GitHub context, Zoho CRM scans, uploads, and reusable templates.",
+  path: "/features",
+})
 
 const featureIndex = [
   ["Grounded chat", "#chat"],

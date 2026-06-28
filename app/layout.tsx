@@ -9,6 +9,13 @@ import { ClerkProvider } from "@clerk/nextjs"
 import {
   dark,
 } from "@clerk/themes"
+import {
+  defaultDescription,
+  defaultOpenGraph,
+  seoKeywords,
+  siteName,
+  siteUrl,
+} from "./seo"
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -22,11 +29,51 @@ const poppins = Poppins({
 })
 
 export const metadata: Metadata = {
-  title: "Rainfall Docs",
-  description: "AI-powered documentation workspace for engineering teams",
+  metadataBase: siteUrl,
+  applicationName: siteName,
+  title: {
+    default: "Rainfall | AI Documentation Workspace",
+    template: "%s | Rainfall",
+  },
+  description: defaultDescription,
+  keywords: seoKeywords,
+  authors: [{ name: "Rainfall" }],
+  creator: "Rainfall",
+  publisher: "Rainfall",
+  category: "technology",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    ...defaultOpenGraph,
+    title: "Rainfall | AI Documentation Workspace",
+    description: defaultDescription,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rainfall | AI Documentation Workspace",
+    description: defaultDescription,
+    images: ["/Logo.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
   icons: {
-    icon: "/Logo.png",
-    apple: "/Logo.png",
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180" }],
+    shortcut: ["/favicon.ico"],
   },
 }
 

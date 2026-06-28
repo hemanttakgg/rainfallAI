@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { Metadata } from "next"
 import Link from "next/link"
 import {
   ArrowRight,
@@ -17,6 +18,14 @@ import { FaGithub } from "react-icons/fa6"
 
 import { Footer } from "../components/Footer"
 import { MembershipPlanAction } from "../components/MembershipPlanAction"
+import { pageMetadata } from "../seo"
+
+export const metadata: Metadata = pageMetadata({
+  title: "Membership",
+  description:
+    "Compare Rainfall Free and Pro plans for AI documentation, GitHub repository context, Zoho CRM metadata scans, uploads, templates, and larger system maps.",
+  path: "/membership",
+})
 
 type PlanCard = {
   name: "Free" | "Pro" | "Pro Yearly"

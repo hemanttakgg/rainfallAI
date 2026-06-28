@@ -4,7 +4,7 @@ import { Footer } from "@/app/components/Footer";
 import { PolicyPage } from "@/app/components/PolicyPage";
 
 export const metadata: Metadata = {
-  title: "Digital Delivery Policy | Rainfall",
+  title: "Digital Delivery Policy",
   description: "How Rainfall delivers Pro membership access and digital workspace features after payment confirmation.",
 };
 

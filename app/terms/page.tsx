@@ -4,7 +4,7 @@ import { Footer } from "@/app/components/Footer";
 import { PolicyPage } from "@/app/components/PolicyPage";
 
 export const metadata: Metadata = {
-  title: "Terms and Conditions | Rainfall",
+  title: "Terms and Conditions",
   description: "Terms for using Rainfall's AI documentation and visualization workspace.",
 };
 

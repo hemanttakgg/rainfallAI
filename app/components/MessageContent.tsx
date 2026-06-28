@@ -47,7 +47,7 @@ function MessageContentComponent({ content, isStreaming, allowGraph = false, the
   }
 
   // Regular markdown message
-  return <MarkdownRenderer content={displayContent} />
+  return <MarkdownRenderer content={content} />
 }
 
 function DiagramError({ theme }: { theme: "dark" | "light" }) {

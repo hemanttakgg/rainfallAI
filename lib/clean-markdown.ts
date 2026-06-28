@@ -1,14 +1,184 @@
-export function cleanMarkdown(value: string) {
-  return normalizeLooseTables(
-    normalizeCollapsedTableRows(
-      value
-        .replace(/<br\s*\/?>/gi, "\n")
-        .replace(/&nbsp;/gi, " ")
-        .replace(/^\s*\\?\*\s+/gm, "- ")
-        .replace(/^(#{1,6})\s+`([^`\n]{1,140})`\s*([-:\u2013\u2014])\s*/gm, "$1 $2 $3 "),
+type CleanMarkdownOptions = {
+  closeUnterminatedFence?: boolean
+}
+
+export type MarkdownRepairReport = {
+  changed: boolean
+  repairs: string[]
+  rawLength: number
+  cleanedLength: number
+  rawPreview: string
+  cleanedPreview: string
+  rawMarkdown?: string
+  cleanedMarkdown?: string
+}
+
+export function cleanMarkdown(value: string, options: CleanMarkdownOptions = {}) {
+  const cleaned = transformOutsideCodeFences(value, (segment) =>
+    normalizeRemainingBrokenBoldRows(
+      normalizeBrokenBoldListRows(
+        normalizeLooseTables(
+          normalizeCollapsedTableRows(
+            segment
+              .replace(/<br\s*\/?>/gi, "\n")
+              .replace(/&nbsp;/gi, " ")
+              .replace(/^\s*\*{3,}([^*\n].*)$/gm, "- $1")
+              .replace(/^\s*\\?\*\s+/gm, "- ")
+              .replace(/^(#{1,6})\s+`([^`\n]{1,140})`\s*([-:\u2013\u2014])\s*/gm, "$1 $2 $3 "),
+          ),
+        ),
+      ),
     ),
   )
     .replace(/\n{4,}/g, "\n\n\n")
+
+  return options.closeUnterminatedFence ? closeUnterminatedCodeFence(cleaned) : cleaned
+}
+
+export function prepareMarkdownForRender(value: string, options: CleanMarkdownOptions = {}) {
+  return cleanMarkdown(value, {
+    closeUnterminatedFence: options.closeUnterminatedFence ?? true,
+  })
+}
+
+export function analyzeMarkdownRepair(rawMarkdown: string): MarkdownRepairReport {
+  const cleanedMarkdown = cleanMarkdown(rawMarkdown)
+  const changed = cleanedMarkdown !== rawMarkdown
+  const repairs = detectRepairReasons(rawMarkdown, cleanedMarkdown)
+
+  return {
+    changed,
+    repairs,
+    rawLength: rawMarkdown.length,
+    cleanedLength: cleanedMarkdown.length,
+    rawPreview: previewMarkdown(rawMarkdown),
+    cleanedPreview: previewMarkdown(cleanedMarkdown),
+    rawMarkdown,
+    cleanedMarkdown: changed ? cleanedMarkdown : undefined,
+  }
+}
+
+function transformOutsideCodeFences(value: string, transform: (segment: string) => string) {
+  const lines = value.split("\n")
+  const output: string[] = []
+  let pending: string[] = []
+  let inFence = false
+  let fenceMarker: "`" | "~" | null = null
+
+  const flushPending = () => {
+    if (pending.length === 0) return
+
+    output.push(inFence ? pending.join("\n") : transform(pending.join("\n")))
+    pending = []
+  }
+
+  for (const line of lines) {
+    const fence = getFenceMarker(line)
+
+    if (fence && (!inFence || fence === fenceMarker)) {
+      flushPending()
+      output.push(line)
+      inFence = !inFence
+      fenceMarker = inFence ? fence : null
+      continue
+    }
+
+    pending.push(line)
+  }
+
+  flushPending()
+
+  return output.join("\n")
+}
+
+function closeUnterminatedCodeFence(value: string) {
+  const lines = value.split("\n")
+  let inFence = false
+  let fenceMarker: "`" | "~" | null = null
+  let fenceText = "```"
+
+  for (const line of lines) {
+    const marker = getFenceMarker(line)
+    if (!marker || (inFence && marker !== fenceMarker)) continue
+
+    inFence = !inFence
+    fenceMarker = inFence ? marker : null
+    fenceText = marker === "~" ? "~~~" : "```"
+  }
+
+  return inFence ? `${value}\n${fenceText}` : value
+}
+
+function getFenceMarker(line: string): "`" | "~" | null {
+  const match = line.match(/^\s*(`{3,}|~{3,})/)
+  if (!match) return null
+
+  return match[1][0] as "`" | "~"
+}
+
+function detectRepairReasons(rawMarkdown: string, cleanedMarkdown: string) {
+  const repairs = new Set<string>()
+
+  if (/<br\s*\/?>/i.test(rawMarkdown)) repairs.add("converted html line breaks")
+  if (/&nbsp;/i.test(rawMarkdown)) repairs.add("normalized non-breaking spaces")
+  if (/^\s*\\?\*\s+/m.test(rawMarkdown)) repairs.add("converted stray star bullets")
+  if (/^\s*\*{3,}([^*\n].*)$/m.test(rawMarkdown)) repairs.add("repaired malformed bold/list rows")
+  if (/\|\s*\|\s*/.test(rawMarkdown)) repairs.add("split collapsed table rows")
+  if (hasLooseTableRows(rawMarkdown)) repairs.add("repaired loose markdown tables")
+  if (hasUnterminatedCodeFence(cleanedMarkdown)) repairs.add("render-closed unfinished code fence")
+  if (cleanedMarkdown !== rawMarkdown && repairs.size === 0) repairs.add("normalized markdown spacing")
+
+  return [...repairs]
+}
+
+function hasUnterminatedCodeFence(value: string) {
+  return closeUnterminatedCodeFence(value) !== value
+}
+
+function hasLooseTableRows(value: string) {
+  return value
+    .split("\n")
+    .some((line) => {
+      const trimmed = line.trim()
+      return isLooseTableRow(trimmed) && !trimmed.endsWith("|")
+    })
+}
+
+function previewMarkdown(value: string) {
+  const compact = value.replace(/\s+/g, " ").trim()
+  if (compact.length <= 280) return compact
+
+  return `${compact.slice(0, 180)} ... ${compact.slice(-80)}`
+}
+
+function normalizeRemainingBrokenBoldRows(value: string) {
+  return value
+    .split("\n")
+    .map((line) => {
+      const match = line.match(/^(\s*)\*{2,}\s*(.+)$/)
+      if (!match) return line
+
+      const split = splitJammedTitleAndDetail(match[2])
+      if (split) return `${match[1]}- **${split[0]}:** ${split[1]}`
+
+      return `${match[1]}- ${cleanCellText(match[2])}`
+    })
+    .join("\n")
+}
+
+function normalizeBrokenBoldListRows(value: string) {
+  return value
+    .split("\n")
+    .map((line) => {
+      const match = line.match(/^(\s*-\s+)(.+)$/)
+      if (!match) return line
+
+      const split = splitJammedTitleAndDetail(match[2])
+      if (!split) return line
+
+      return `${match[1]}**${split[0]}:** ${split[1]}`
+    })
+    .join("\n")
 }
 
 function normalizeCollapsedTableRows(value: string) {
@@ -70,9 +240,20 @@ function normalizeLooseTables(value: string) {
 }
 
 function repairTable(rows: string[]) {
-  const parsedRows = rows.map(parseCells)
+  const parsedRows = rows
+    .map(parseCells)
+    .filter((cells) => removeEmptyCells(cells).length > 0)
   const header = removeEmptyCells(parsedRows[0] ?? [])
   const width = Math.max(1, header.length)
+  const contentRows = parsedRows.filter((cells, index) => index > 0 && !isDividerCells(cells))
+
+  if (parsedRows.length === 1 && header.length > 1) {
+    return []
+  }
+
+  if (contentRows.length === 0 && header.length > 1) {
+    return []
+  }
 
   if (shouldDemoteTable(parsedRows, header)) {
     return demoteTableToBullets(parsedRows, header, width)
@@ -125,6 +306,11 @@ function normalizeTableCells(cells: string[], header: string[]) {
     .filter((cell) => !/^:?-{3,}:?$/.test(cell))
     .map((cell) => cleanCellText(cell.replace(/^:?-{3,}:?\s*/, "")))
     .filter(Boolean)
+
+  if (cleaned.length === 1) {
+    const split = splitJammedTitleAndDetail(cleaned[0])
+    if (split) return split
+  }
 
   if (cleaned.length === 1 && isFieldTable(header)) {
     const split = splitKnownTypeFromText(cleaned[0])
@@ -274,9 +460,14 @@ function demoteTableToBullets(parsedRows: string[][], header: string[], width: n
   const normalizedHeader = header.map((cell, index) => cell || `Detail ${index + 1}`)
   const output: string[] = []
 
-  rows.forEach((cells, rowIndex) => {
-    const fitted = fitCellsToWidth(normalizeTableCells(cells, header), width, false)
-    const title = fitted[0] || `Item ${rowIndex + 1}`
+  rows.forEach((cells) => {
+    const normalizedCells = normalizeTableCells(cells, header)
+    if (normalizedCells.length === 0) return
+
+    const fitted = fitCellsToWidth(normalizedCells, width, false)
+    const title = cleanCellText(fitted[0] || "")
+    if (!title) return
+
     output.push(`- **${cleanCellText(title)}**`)
 
     fitted.slice(1).forEach((cell, cellIndex) => {
@@ -286,6 +477,19 @@ function demoteTableToBullets(parsedRows: string[][], header: string[], width: n
   })
 
   return output
+}
+
+function splitJammedTitleAndDetail(value: string) {
+  const cleaned = cleanCellText(value.replace(/^\*+/, ""))
+  const match = cleaned.match(/^(.{3,56}[a-z)])([A-Z][a-z].*)$/)
+
+  if (!match) return null
+
+  const title = cleanCellText(match[1])
+  const detail = cleanCellText(match[2])
+  if (!title || !detail || title.split(/\s+/).length > 5 || detail.length < 12) return null
+
+  return [title, detail]
 }
 
 function isComplexTableCell(cell: string) {

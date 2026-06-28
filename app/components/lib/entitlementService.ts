@@ -10,7 +10,7 @@ import { estimateTokensFromText as estimateTokensFromTextValue } from "@/lib/tok
 import { sendInvoiceEmailAfterPayment } from "@/app/components/lib/invoiceEmailService";
 
 const DEFAULT_TOKEN_WINDOW_DAYS = 2;
-const SOFTILY_PROMO_MAX_REDEMPTIONS = 5;
+const SOFTILY_PROMO_MAX_REDEMPTIONS = 7;
 
 type UsagePreview = {
   used: number;
@@ -441,7 +441,7 @@ export async function activateProSubscriptionFromPromo(input: {
   });
 
   if (redeemedUserIds.length >= SOFTILY_PROMO_MAX_REDEMPTIONS) {
-    throw new Error("This promo code has reached its 5-user limit");
+    throw new Error("This promo code has reached its user limit");
   }
 
   const now = new Date();

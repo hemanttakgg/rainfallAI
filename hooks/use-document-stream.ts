@@ -12,6 +12,8 @@ type QuotaNoticeState = {
   resetsAt?: string | null
 }
 
+const DOCUMENT_STREAM_FLUSH_MS = 140
+
 export function useDocumentStream() {
   const abortRef = useRef<AbortController | null>(null)
   const streamedRef = useRef("")
@@ -71,6 +73,16 @@ export function useDocumentStream() {
           return
         }
 
+        if (error.code === "PRO_REQUIRED") {
+          setGeneration({
+            isStreaming: false,
+            progress: 0,
+            activeSection: "Upgrade to Pro to edit documents",
+          })
+          streamModeRef.current = "idle"
+          return
+        }
+
         throw new Error(error.error || "Documentation edit failed")
       }
 
@@ -79,8 +91,25 @@ export function useDocumentStream() {
 
       const decoder = new TextDecoder()
       let chunkCount = 0
+      let lastFlushAt = 0
       streamedRef.current = ""
       setQuotaNotice({ open: false })
+
+      const flushEditPreview = (force = false) => {
+        const now = Date.now()
+        if (!force && now - lastFlushAt < DOCUMENT_STREAM_FLUSH_MS) return
+
+        lastFlushAt = now
+        const currentMarkdown = cleanMarkdown(streamedRef.current)
+        if (!currentMarkdown) return
+
+        setDocument((current) => ({
+          ...current,
+          title: input.title,
+          markdown: currentMarkdown,
+          sections: extractSections(currentMarkdown, true),
+        }))
+      }
 
       while (true) {
         const { done, value } = await reader.read()
@@ -88,23 +117,24 @@ export function useDocumentStream() {
         if (done) {
           const finalChunk = decoder.decode()
           if (finalChunk) {
-            streamedRef.current = cleanMarkdown(streamedRef.current + finalChunk)
+            streamedRef.current += finalChunk
           }
           break
         }
 
-        streamedRef.current = cleanMarkdown(streamedRef.current + decoder.decode(value, { stream: true }))
+        streamedRef.current += decoder.decode(value, { stream: true })
         chunkCount += 1
         const progress = Math.min(96, 16 + chunkCount * 4)
         const activeSection = inferEditActiveSection(progress)
 
+        flushEditPreview()
         setGeneration((current) => {
           if (current.progress === progress && current.activeSection === activeSection) return current
           return { isStreaming: true, progress, activeSection }
         })
       }
 
-      const finalMarkdown = streamedRef.current || input.currentMarkdown
+      const finalMarkdown = cleanMarkdown(streamedRef.current) || input.currentMarkdown
       setDocument((current) => ({
         ...current,
         title: input.title,
@@ -207,6 +237,7 @@ export function useDocumentStream() {
 
       const decoder = new TextDecoder()
       let chunkCount = 0
+      let lastFlushAt = 0
 
       setQuotaNotice({ open: false })
       setDocument((current) => ({
@@ -215,35 +246,44 @@ export function useDocumentStream() {
         sections: [],
       }))
 
-      while (true) {
-        const { done, value } = await reader.read()
+      const flushGeneratePreview = (force = false) => {
+        const now = Date.now()
+        if (!force && now - lastFlushAt < DOCUMENT_STREAM_FLUSH_MS) return
 
-        if (done) {
-          const finalChunk = decoder.decode()
-          if (finalChunk) {
-            streamedRef.current = cleanMarkdown(streamedRef.current + finalChunk)
-          }
-          break
-        }
-
-        streamedRef.current = cleanMarkdown(streamedRef.current + decoder.decode(value, { stream: true }))
-        chunkCount += 1
-        const progress = Math.min(96, 10 + chunkCount * 3)
-        const activeSection = inferActiveSection(progress)
-        const currentMarkdown = streamedRef.current
+        lastFlushAt = now
+        const currentMarkdown = cleanMarkdown(streamedRef.current)
 
         setDocument((current) => ({
           ...current,
           markdown: currentMarkdown,
           sections: extractSections(currentMarkdown, true),
         }))
+      }
+
+      while (true) {
+        const { done, value } = await reader.read()
+
+        if (done) {
+          const finalChunk = decoder.decode()
+          if (finalChunk) {
+            streamedRef.current += finalChunk
+          }
+          break
+        }
+
+        streamedRef.current += decoder.decode(value, { stream: true })
+        chunkCount += 1
+        const progress = Math.min(96, 10 + chunkCount * 3)
+        const activeSection = inferActiveSection(progress)
+
+        flushGeneratePreview()
         setGeneration((current) => {
           if (current.progress === progress && current.activeSection === activeSection) return current
           return { isStreaming: true, progress, activeSection }
         })
       }
 
-      const finalMarkdown = streamedRef.current || "# Documentation\n\nRainfall returned an empty response."
+      const finalMarkdown = cleanMarkdown(streamedRef.current) || "# Documentation\n\nRainfall returned an empty response."
       setDocument((current) => ({
         ...current,
         markdown: finalMarkdown,
@@ -267,7 +307,7 @@ export function useDocumentStream() {
 
   const stop = useCallback(() => {
     abortRef.current?.abort()
-    const finalMarkdown = streamedRef.current
+    const finalMarkdown = cleanMarkdown(streamedRef.current)
     if (finalMarkdown && streamModeRef.current === "generate") {
       setDocument((current) => ({
         ...current,

@@ -2,12 +2,15 @@ import OpenAI from "openai"
 import { auth } from "@clerk/nextjs/server"
 
 import {
-  consumeAiTokens,
   getAccessSnapshot,
   getAiTokenQuota,
   recordAiTokenUsage,
 } from "@/app/components/lib/entitlementService"
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
+
+const EDIT_SOURCE_CONTEXT_CHAR_LIMIT = 6000
+const FREE_EDIT_MAX_TOKENS = 5000
+const PRO_EDIT_MAX_TOKENS = 10000
 
 function getChatModels(isPro: boolean): string[] {
   if (isPro) {
@@ -62,7 +65,19 @@ export async function POST(req: Request) {
 
     const snapshot = await getAccessSnapshot(userId)
     const isPro = snapshot.plan.code === "pro"
-    const maxTokens = isPro ? 10000 : 5000
+
+    if (!isPro) {
+      return Response.json(
+        {
+          success: false,
+          code: "PRO_REQUIRED",
+          error: "Document editing is available on Pro.",
+        },
+        { status: 403 }
+      )
+    }
+
+    const maxTokens = getEditMaxTokens(markdown, instruction, isPro)
     const editPayload = buildEditPayload({
       markdown,
       instruction,
@@ -70,9 +85,7 @@ export async function POST(req: Request) {
       kind: typeof kind === "string" ? kind : "general",
     })
     const estimatedTokens = estimateTokensFromText(editPayload, maxTokens)
-    const quota = isPro
-      ? await getAiTokenQuota(userId, estimatedTokens)
-      : await consumeAiTokens(userId, estimatedTokens)
+    const quota = await getAiTokenQuota(userId, estimatedTokens)
 
     if (!quota.allowed) {
       return Response.json(
@@ -181,10 +194,38 @@ Edit instruction:
 ${input.instruction.trim()}
 
 Original source context, if available:
-${input.source.trim() || "Not provided"}
+${truncateSourceContext(input.source) || "Not provided"}
 
 Current Markdown document:
 ${input.markdown.trim()}
 
 Return the complete updated Markdown document only.`
+}
+
+function getEditMaxTokens(markdown: string, instruction: string, isPro: boolean) {
+  const currentDocumentTokens = Math.ceil(markdown.length / 4)
+  const instructionHeadroom = Math.min(1800, Math.max(800, Math.ceil(instruction.length / 3)))
+  const requestedTokens = currentDocumentTokens + instructionHeadroom
+  const minTokens = isPro ? 2500 : 1800
+  const maxTokens = isPro ? PRO_EDIT_MAX_TOKENS : FREE_EDIT_MAX_TOKENS
+
+  return clamp(requestedTokens, minTokens, maxTokens)
+}
+
+function truncateSourceContext(source: string) {
+  const trimmed = source.trim()
+  if (trimmed.length <= EDIT_SOURCE_CONTEXT_CHAR_LIMIT) return trimmed
+
+  const headLength = Math.floor(EDIT_SOURCE_CONTEXT_CHAR_LIMIT * 0.65)
+  const tailLength = EDIT_SOURCE_CONTEXT_CHAR_LIMIT - headLength
+
+  return `${trimmed.slice(0, headLength).trimEnd()}
+
+[Source context trimmed for faster editing. Current Markdown document remains complete.]
+
+${trimmed.slice(-tailLength).trimStart()}`
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value))
 }

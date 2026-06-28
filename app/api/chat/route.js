@@ -88,7 +88,8 @@ function getChatModels(isPro) {
     // return ["gpt-4.1-mini"]
     return ["openai/gpt-oss-120b:free"]
   }
-  return ["nvidia/nemotron-3-super-120b-a12b:free"]
+  return ["openai/gpt-oss-120b:free",
+    "nvidia/nemotron-3-super-120b-a12b:free"]
 }
 
 function getErrorStatus(error) {

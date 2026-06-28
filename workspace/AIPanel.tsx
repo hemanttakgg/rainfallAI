@@ -1,7 +1,7 @@
 "use client"
 
 import { AnimatePresence, motion } from "framer-motion"
-import { BrainCircuit, Check, ChevronDown, FileText, FileUp, Sparkles, X } from "lucide-react"
+import { BrainCircuit, Check, ChevronDown, FileText, FileUp, LockKeyhole, Sparkles, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -39,9 +39,8 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const templatePickerRef = useRef<HTMLDivElement>(null)
-  const canGenerate = Boolean(prompt.trim() || files.length)
   const isLight = theme === "light"
-  const { canUploadTemplates } = useEntitlements();
+  const { canUploadTemplates, isPro, loading: entitlementLoading } = useEntitlements()
   const selectedTemplate = templates.find((template) => template.id === selectedTemplateId)
   const isEditRequest = shouldEditCurrentDocument({
     instruction: prompt,
@@ -49,6 +48,8 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
     hasFiles: Boolean(files.length),
     templateId: selectedTemplateId,
   })
+  const editProLocked = isEditRequest && !entitlementLoading && !isPro
+  const canGenerate = Boolean(prompt.trim() || files.length) && !editProLocked
   const showCrmSourceNote = largeSourceMode && Boolean(prompt.trim()) && !isEditRequest
 
   const MAX_SOURCE_FILES = canUploadTemplates ? 5 : 1;
@@ -298,12 +299,20 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
 
               <div>
                 <p className={`mb-2 text-xs font-medium uppercase tracking-[0.18em] ${isLight ? "text-slate-500" : "text-white/30"}`}>Input</p>
-                {generatedDocumentMode && (
+                {(generatedDocumentMode || editProLocked) && (
                   <div className={`mb-3 rounded-lg border px-3 py-2 text-xs leading-5 ${
-                    isLight ? "border-cyan-200 bg-cyan-50 text-cyan-900" : "border-cyan-300/18 bg-cyan-300/[0.06] text-cyan-50/74"
+                    editProLocked
+                      ? isLight
+                        ? "border-amber-200 bg-amber-50 text-amber-950"
+                        : "border-amber-300/22 bg-amber-300/[0.07] text-amber-50/80"
+                      : isLight
+                        ? "border-cyan-200 bg-cyan-50 text-cyan-900"
+                        : "border-cyan-300/18 bg-cyan-300/[0.06] text-cyan-50/74"
                   }`}>
-                    {isEditRequest
-                      ? "Tell Rainfall what to adjust. Apply Edit updates the current document without replacing everything."
+                    {editProLocked
+                      ? "Document editing is available on Pro. Free users can still generate a fresh document."
+                      : isEditRequest
+                        ? "Tell Rainfall what to adjust. Apply Edit updates the current document without replacing everything."
                       : "This document is ready. Add a short request to edit it, or paste new source if you want a fresh version."}
                   </div>
                 )}
@@ -330,8 +339,8 @@ export function AIPanel({ open, initialSource, currentMarkdown = "", generatedDo
                 disabled={!canGenerate || generation.isStreaming}
                 onClick={handleGenerate}
               >
-                <Sparkles className="size-4" />
-                {isEditRequest ? "Apply Edit" : "Generate Documentation"}
+                {editProLocked ? <LockKeyhole className="size-4" /> : <Sparkles className="size-4" />}
+                {editProLocked ? "Pro Required for Edit" : isEditRequest ? "Apply Edit" : "Generate Documentation"}
               </Button>
             </div>
           </div>

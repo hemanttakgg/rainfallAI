@@ -123,8 +123,9 @@ function detectRepairReasons(rawMarkdown: string, cleanedMarkdown: string) {
   if (/&nbsp;/i.test(rawMarkdown)) repairs.add("normalized non-breaking spaces")
   if (/^\s*\\?\*\s+/m.test(rawMarkdown)) repairs.add("converted stray star bullets")
   if (/^\s*\*{3,}([^*\n].*)$/m.test(rawMarkdown)) repairs.add("repaired malformed bold/list rows")
-  if (/\|\s*\|\s*/.test(rawMarkdown)) repairs.add("split collapsed table rows")
+  if (hasCollapsedTableRows(rawMarkdown)) repairs.add("split collapsed table rows")
   if (hasLooseTableRows(rawMarkdown)) repairs.add("repaired loose markdown tables")
+  if (cleanedMarkdown !== rawMarkdown && hasMarkdownTable(rawMarkdown)) repairs.add("normalized markdown table formatting")
   if (hasUnterminatedCodeFence(cleanedMarkdown)) repairs.add("render-closed unfinished code fence")
   if (cleanedMarkdown !== rawMarkdown && repairs.size === 0) repairs.add("normalized markdown spacing")
 
@@ -144,6 +145,20 @@ function hasLooseTableRows(value: string) {
     })
 }
 
+function hasCollapsedTableRows(value: string) {
+  return value
+    .split("\n")
+    .some((line) => isCollapsedTableLine(line))
+}
+
+function hasMarkdownTable(value: string) {
+  const lines = value.split("\n")
+
+  return lines.some((line, index) =>
+    isLooseTableRow(line.trim()) && index + 1 < lines.length && isDividerCells(parseCells(lines[index + 1])),
+  )
+}
+
 function previewMarkdown(value: string) {
   const compact = value.replace(/\s+/g, " ").trim()
   if (compact.length <= 280) return compact
@@ -155,15 +170,26 @@ function normalizeRemainingBrokenBoldRows(value: string) {
   return value
     .split("\n")
     .map((line) => {
-      const match = line.match(/^(\s*)\*{2,}\s*(.+)$/)
+      const match = line.match(/^(\s*)(\*{2,})\s*(.+)$/)
       if (!match) return line
 
-      const split = splitJammedTitleAndDetail(match[2])
+      const marker = match[2]
+      const body = match[3]
+
+      if (marker.length === 2 && hasClosingStrongMarker(body)) return line
+
+      const split = splitJammedTitleAndDetail(body)
       if (split) return `${match[1]}- **${split[0]}:** ${split[1]}`
 
-      return `${match[1]}- ${cleanCellText(match[2])}`
+      if (marker.length === 2) return line
+
+      return `${match[1]}- ${cleanCellText(body)}`
     })
     .join("\n")
+}
+
+function hasClosingStrongMarker(value: string) {
+  return /(?:^|[^\\])\*\*\s*$/.test(value)
 }
 
 function normalizeBrokenBoldListRows(value: string) {
@@ -283,7 +309,7 @@ function parseCells(line: string) {
       continue
     }
 
-    if (char === "|" && !inInlineCode && isLikelyCellBoundary(body, index)) {
+    if (char === "|" && !inInlineCode && body[index - 1] !== "\\") {
       cells.push(current.trim())
       current = ""
       continue
@@ -501,13 +527,6 @@ function isComplexTableCell(cell: string) {
   return false
 }
 
-function isLikelyCellBoundary(value: string, index: number) {
-  const before = value[index - 1] ?? ""
-  const after = value[index + 1] ?? ""
-
-  return /\s/.test(before) || /\s/.test(after)
-}
-
 function isLooseTableRow(line: string) {
   if (!line.startsWith("|")) return false
   if (line.startsWith("||")) return false
@@ -517,5 +536,5 @@ function isLooseTableRow(line: string) {
 function isCollapsedTableLine(line: string) {
   const pipeCount = (line.match(/\|/g) ?? []).length
 
-  return pipeCount >= 6 && /\|\s*\|/.test(line)
+  return pipeCount >= 6 && /\|\s+\|(?=\s*[^|\s])/.test(line)
 }

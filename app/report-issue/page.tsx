@@ -57,7 +57,7 @@ const reportChecklist = [
 
 export default function ReportIssuePage() {
   const reportHref =
-    "mailto:hello@rainfall.dev?subject=Rainfall%20Issue%20Report&body=What%20happened%3A%0A%0AWhere%20it%20happened%3A%0A%0AExpected%20behavior%3A%0A%0AScreenshots%20or%20error%20details%3A%0A%0AAccount%20email%3A%0A"
+    "mailto:support@rainfallai.in?subject=Rainfall%20Issue%20Report&body=What%20happened%3A%0A%0AWhere%20it%20happened%3A%0A%0AExpected%20behavior%3A%0A%0AScreenshots%20or%20error%20details%3A%0A%0AAccount%20email%3A%0A"
 
   return (
     <main className="min-h-screen bg-[#040609] text-white antialiased">

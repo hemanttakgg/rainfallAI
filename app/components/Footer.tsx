@@ -29,7 +29,7 @@ const footerSections = [
       { label: "Log in", href: "/login" },
       { label: "Start free", href: "/signup" },
       { label: "Report an issue", href: "/report-issue" },
-      { label: "Contact", href: "mailto:hello@rainfall.dev" },
+      { label: "Contact", href: "mailto:support@rainfallai.in" },
     ],
   },
   {

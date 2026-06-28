@@ -82,7 +82,7 @@ const sections = [
   {
     title: "11. Contact",
     body: [
-      "Questions about these terms can be sent to hello@rainfall.dev or submitted through the Report an Issue page.",
+      "Questions about these terms can be sent to support@rainfallai.in or submitted through the Report an Issue page.",
     ],
   },
 ];
@@ -99,7 +99,7 @@ export default function TermsPage() {
           "Rainfall is an AI workspace for docs, diagrams, templates, and connected-app context.",
           "You are responsible for the content you upload and for reviewing generated output.",
           "Paid access is activated after payment confirmation through Razorpay.",
-          "Support questions can be sent through Report an Issue or hello@rainfall.dev.",
+          "Support questions can be sent through Report an Issue or support@rainfallai.in.",
         ]}
         sections={sections}
       />

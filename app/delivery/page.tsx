@@ -47,7 +47,7 @@ const sections = [
   {
     title: "6. Contact",
     body: [
-      "Digital delivery questions can be sent to hello@rainfall.dev or submitted through the Report an Issue page.",
+      "Digital delivery questions can be sent to support@rainfallai.in or submitted through the Report an Issue page.",
     ],
   },
 ];

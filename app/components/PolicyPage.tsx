@@ -77,7 +77,7 @@ export function PolicyPage({ eyebrow, title, intro, updated, summary, sections }
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                href="mailto:hello@rainfall.dev"
+                href="mailto:support@rainfallai.in"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-white/[0.09] bg-white/[0.025] px-4 text-sm font-semibold text-white/58 transition hover:border-white/[0.14] hover:bg-white/[0.05] hover:text-white/82"
               >
                 Email support

@@ -74,7 +74,7 @@ const sections = [
   {
     title: "10. Contact",
     body: [
-      "Privacy questions, data requests, and account concerns can be sent to hello@rainfall.dev or submitted through the Report an Issue page.",
+      "Privacy questions, data requests, and account concerns can be sent to support@rainfallai.in or submitted through the Report an Issue page.",
     ],
   },
 ];
@@ -91,7 +91,7 @@ export default function PrivacyPage() {
           "Rainfall processes account data, workspace content, generated output, integrations, and support messages.",
           "Payments are handled through Razorpay; Rainfall does not store sensitive payment credentials.",
           "AI providers may process prompts and selected context to generate docs, diagrams, and answers.",
-          "Privacy and data requests can be sent to hello@rainfall.dev.",
+          "Privacy and data requests can be sent to support@rainfallai.in.",
         ]}
         sections={sections}
       />

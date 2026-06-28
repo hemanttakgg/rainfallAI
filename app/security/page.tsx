@@ -180,7 +180,7 @@ export default function SecurityPage() {
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:justify-end">
             <Link
-              href="mailto:hello@rainfall.dev?subject=Rainfall%20security%20report"
+              href="mailto:support@rainfallai.in?subject=Rainfall%20security%20report"
               className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-semibold text-[#040609] transition hover:bg-white/90 active:scale-[0.98]"
             >
               Email security

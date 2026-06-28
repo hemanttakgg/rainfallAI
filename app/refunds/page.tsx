@@ -54,7 +54,7 @@ const sections = [
   {
     title: "7. Contact",
     body: [
-      "Refund, cancellation, and billing questions can be sent to hello@rainfall.dev or submitted through the Report an Issue page.",
+      "Refund, cancellation, and billing questions can be sent to support@rainfallai.in or submitted through the Report an Issue page.",
     ],
   },
 ];
@@ -71,7 +71,7 @@ export default function RefundsPage() {
           "Rainfall Pro is a digital membership delivered after payment confirmation.",
           "Refunds may be considered for duplicate charges, incorrect charges, failed access activation, or major verified service issues.",
           "Requests should include account email, plan, payment date, and Razorpay payment id if available.",
-          "Billing issues can be reported through Report an Issue or hello@rainfall.dev.",
+          "Billing issues can be reported through Report an Issue or support@rainfallai.in.",
         ]}
         sections={sections}
       />

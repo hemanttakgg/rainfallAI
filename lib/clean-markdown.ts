@@ -36,9 +36,9 @@ export function cleanMarkdown(value: string, options: CleanMarkdownOptions = {})
 }
 
 export function prepareMarkdownForRender(value: string, options: CleanMarkdownOptions = {}) {
-  return cleanMarkdown(value, {
+  return normalizeDelugeCodeFences(cleanMarkdown(value, {
     closeUnterminatedFence: options.closeUnterminatedFence ?? true,
-  })
+  }))
 }
 
 export function analyzeMarkdownRepair(rawMarkdown: string): MarkdownRepairReport {
@@ -107,6 +107,48 @@ function closeUnterminatedCodeFence(value: string) {
   }
 
   return inFence ? `${value}\n${fenceText}` : value
+}
+
+function normalizeDelugeCodeFences(value: string) {
+  const lines = value.split("\n")
+  const output: string[] = []
+  let inFence = false
+  let fenceMarker: "`" | "~" | null = null
+  let inDelugeFence = false
+
+  for (const line of lines) {
+    const marker = getFenceMarker(line)
+
+    if (marker && (!inFence || marker === fenceMarker)) {
+      output.push(line)
+      inFence = !inFence
+      fenceMarker = inFence ? marker : null
+      inDelugeFence = inFence && isDelugeFence(line)
+      continue
+    }
+
+    output.push(inFence && inDelugeFence ? normalizeDelugeCodeLine(line) : line)
+  }
+
+  return output.join("\n")
+}
+
+function isDelugeFence(line: string) {
+  const match = line.match(/^\s*(?:`{3,}|~{3,})\s*([^\s`]*)/i)
+  const language = match?.[1]?.trim().toLowerCase().replace(/[^a-z]/g, "")
+  return language === "deluge" || language === "delugescript" || language === "zoho" || language === "zohodeluge"
+}
+
+function normalizeDelugeCodeLine(line: string) {
+  return line
+    .replace(/≠/g, "!=")
+    .replace(/≤/g, "<=")
+    .replace(/≥/g, ">=")
+    .replace(/＝/g, "=")
+    .replace(/＜/g, "<")
+    .replace(/＞/g, ">")
+    .replace(/[“”]/g, "\"")
+    .replace(/[‘’]/g, "'")
 }
 
 function getFenceMarker(line: string): "`" | "~" | null {

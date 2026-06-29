@@ -74,7 +74,7 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
     `Totals: ${snapshot.summary.modules} modules, ${snapshot.summary.fields} fields, ${snapshot.summary.customViews ?? 0} custom views, ${snapshot.summary.workflows} workflows, ${snapshot.summary.customFunctions} function references.`,
     "",
     "Use this context when answering Zoho CRM questions. Prefer exact module API names and field API names from this context. If writing Deluge/custom functions, use these API names and mention assumptions instead of inventing fields.",
-    "Zoho response rules: return the usable artifact first. For COQL, provide one executable query with no ellipses or pseudo-SQL. For Deluge, provide paste-ready Deluge and avoid unsupported old-record assumptions unless old values are passed in or tracked separately.",
+    "Zoho response rules: return the usable artifact first. For COQL, provide one executable fenced sql query with no ellipses or pseudo-SQL. For Deluge, provide one fenced deluge code block, no Text/Copy labels, no wrapper signature unless requested, ASCII operators only (!=, ==, <=, >=, &&, ||), no Unicode operators, no ternary expressions, and minimal comments only when necessary. Avoid unsupported old-record assumptions unless old values are passed in or tracked separately.",
     "",
     "Relevant modules and fields:",
   ];

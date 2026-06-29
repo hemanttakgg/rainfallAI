@@ -13,6 +13,7 @@ type SupportedLanguage =
   | "php"
   | "go"
   | "rust"
+  | "groovy"
   | "bash"
   | "sql"
   | "json"
@@ -22,13 +23,19 @@ type SupportedLanguage =
   | "scss"
   | "markdown"
 
+type DisplayLanguage = SupportedLanguage | "deluge" | "plaintext"
 type SupportedTheme = "dark-plus" | "light-plus"
 type ChatHighlighter = HighlighterGeneric<SupportedLanguage, SupportedTheme>
 
-const LANGUAGE_ALIASES: Record<string, SupportedLanguage> = {
+const LANGUAGE_ALIASES: Record<string, DisplayLanguage> = {
   "c#": "csharp",
   cs: "csharp",
   csharp: "csharp",
+  deluge: "deluge",
+  delugescript: "deluge",
+  zoho: "deluge",
+  zohodeluge: "deluge",
+  groovy: "groovy",
   js: "javascript",
   javascript: "javascript",
   jsx: "jsx",
@@ -71,6 +78,7 @@ const createChatHighlighter = createBundledHighlighter<SupportedLanguage, Suppor
     php: () => import("@shikijs/langs/php"),
     go: () => import("@shikijs/langs/go"),
     rust: () => import("@shikijs/langs/rust"),
+    groovy: () => import("@shikijs/langs/groovy"),
     bash: () => import("@shikijs/langs/bash"),
     sql: () => import("@shikijs/langs/sql"),
     json: () => import("@shikijs/langs/json"),
@@ -98,6 +106,7 @@ export function normalizeCodeLanguage(rawLanguage?: string | null) {
 
 export function getLanguageLabel(language: string) {
   if (language === "plaintext") return "Text"
+  if (language === "deluge") return "Deluge"
   if (language === "csharp") return "C#"
   if (language === "tsx") return "TSX"
   if (language === "jsx") return "JSX"
@@ -112,7 +121,8 @@ export function getLanguageLabel(language: string) {
 
 export async function highlightCode(code: string, language: string) {
   const normalizedLanguage = normalizeCodeLanguage(language)
-  if (normalizedLanguage === "plaintext") return null
+  const highlightLanguage = getHighlightLanguage(normalizedLanguage)
+  if (!highlightLanguage) return null
 
   const cacheKey = `${normalizedLanguage}:${code}`
   const cached = htmlCache.get(cacheKey)
@@ -120,7 +130,7 @@ export async function highlightCode(code: string, language: string) {
 
   const highlighter = await getHighlighter()
   const html = highlighter.codeToHtml(code, {
-    lang: normalizedLanguage,
+    lang: highlightLanguage,
     themes: {
       light: "light-plus",
       dark: "dark-plus",
@@ -141,11 +151,23 @@ function getHighlighter() {
   highlighterPromise ??= createChatHighlighter({
     langs: Object.keys(LANGUAGE_ALIASES)
       .map((key) => LANGUAGE_ALIASES[key])
+      .map(getHighlightLanguage)
+      .filter(isSupportedLanguage)
       .filter((value, index, values) => values.indexOf(value) === index),
     themes: ["dark-plus", "light-plus"],
   })
 
   return highlighterPromise
+}
+
+function getHighlightLanguage(language: DisplayLanguage): SupportedLanguage | null {
+  if (language === "plaintext") return null
+  if (language === "deluge") return "groovy"
+  return language
+}
+
+function isSupportedLanguage(value: SupportedLanguage | null): value is SupportedLanguage {
+  return Boolean(value)
 }
 
 function remember(key: string, html: string) {

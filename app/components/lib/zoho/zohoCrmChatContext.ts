@@ -18,21 +18,36 @@ type SnapshotModule = {
 const CRM_KEYWORDS = [
   "zoho",
   "crm",
+  "coql",
   "module",
   "field",
   "api name",
   "api_name",
   "deluge",
+  "delug",
   "function",
+  "custom function",
   "workflow",
   "blueprint",
   "layout",
   "related list",
+  "related records",
   "relationship",
+  "lookup",
   "lead",
+  "leads",
   "deal",
+  "deals",
+  "quote",
+  "quotes",
   "contact",
+  "contacts",
   "account",
+  "accounts",
+  "invoice",
+  "invoices",
+  "sales order",
+  "sales orders",
 ];
 
 const MAX_CONTEXT_CHARS = 52000;
@@ -59,6 +74,7 @@ export async function buildZohoCrmChatContext(userId: Types.ObjectId, latestUser
     `Totals: ${snapshot.summary.modules} modules, ${snapshot.summary.fields} fields, ${snapshot.summary.customViews ?? 0} custom views, ${snapshot.summary.workflows} workflows, ${snapshot.summary.customFunctions} function references.`,
     "",
     "Use this context when answering Zoho CRM questions. Prefer exact module API names and field API names from this context. If writing Deluge/custom functions, use these API names and mention assumptions instead of inventing fields.",
+    "Zoho response rules: return the usable artifact first. For COQL, provide one executable query with no ellipses or pseudo-SQL. For Deluge, provide paste-ready Deluge and avoid unsupported old-record assumptions unless old values are passed in or tracked separately.",
     "",
     "Relevant modules and fields:",
   ];
@@ -151,7 +167,12 @@ function selectRelevantModules(modules: SnapshotModule[], message: string) {
       ].filter(Boolean);
       const score = names.reduce((total, name) => {
         const normalizedName = name.toLowerCase();
-        return total + (normalized.includes(normalizedName) ? 5 : normalizedName.split(/[_\s-]+/).some((part) => part && normalized.includes(part)) ? 1 : 0);
+        if (normalized.includes(normalizedName)) return total + 5;
+
+        const variants = getNameVariants(normalizedName);
+        const variantScore = variants.some((variant) => normalized.includes(variant)) ? 3 : 0;
+        const partScore = normalizedName.split(/[_\s-]+/).some((part) => part && normalized.includes(singularize(part))) ? 1 : 0;
+        return total + Math.max(variantScore, partScore);
       }, 0);
 
       return { moduleScan, score };
@@ -192,6 +213,24 @@ function selectRelevantFunctions(functions: JsonObject[], message: string) {
   if (matched.length) return matched;
 
   return functions.filter((item) => item.sourceCodeReturned === true).slice(0, 8);
+}
+
+function getNameVariants(normalizedName: string) {
+  const variants = new Set<string>([normalizedName]);
+  for (const part of normalizedName.split(/[_\s-]+/)) {
+    if (!part) continue;
+    variants.add(part);
+    variants.add(singularize(part));
+  }
+
+  return Array.from(variants).filter((variant) => variant.length >= 3);
+}
+
+function singularize(value: string) {
+  if (value.endsWith("ies") && value.length > 4) return `${value.slice(0, -3)}y`;
+  if (value.endsWith("ses") && value.length > 4) return value.slice(0, -2);
+  if (value.endsWith("s") && value.length > 3) return value.slice(0, -1);
+  return value;
 }
 
 function text(value: unknown) {

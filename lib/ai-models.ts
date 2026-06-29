@@ -3,6 +3,7 @@ import OpenAI from "openai"
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 const DEFAULT_PRO_MODEL = "gpt-5-mini"
 const DEFAULT_FREE_MODEL = "gpt-5-nano"
+const DEFAULT_PRO_CODE_MODEL = "gpt-5"
 const DEFAULT_INTENT_MODEL = "gpt-5-nano"
 
 const OPENROUTER_FREE_CHAT_MODELS = [
@@ -21,6 +22,10 @@ export function hasAnyAiProviderKey() {
 
 export function getRainfallChatModels(isPro: boolean) {
   return isPro ? getProModels() : getFreeModels(OPENROUTER_FREE_CHAT_MODELS)
+}
+
+export function getRainfallCodeChatModels(isPro: boolean) {
+  return isPro ? getProCodeModels() : getFreeModels(OPENROUTER_FREE_CHAT_MODELS)
 }
 
 export function getRainfallDocsModels(isPro: boolean) {
@@ -109,11 +114,27 @@ function getProModels() {
   return OPENROUTER_FREE_CHAT_MODELS
 }
 
-function getFreeModels(openRouterFallback: string[]) {
-  const configuredModel = process.env.RAINFALL_FREE_MODEL || process.env.OPENAI_FREE_MODEL
+function getProCodeModels() {
+  const configuredModel =
+    process.env.RAINFALL_PRO_CODE_MODEL ||
+    process.env.OPENAI_PRO_CODE_MODEL ||
+    process.env.RAINFALL_CODE_MODEL ||
+    process.env.OPENAI_CODE_MODEL
 
   if (process.env.OPENAI_API_KEY) {
-    return splitModelList(configuredModel || DEFAULT_FREE_MODEL)
+    return splitModelList(configuredModel || DEFAULT_PRO_CODE_MODEL)
+  }
+
+  if (process.env.OPENROUTER_PRO_CODE_MODEL || process.env.OPENROUTER_CODE_MODEL) {
+    return splitModelList(process.env.OPENROUTER_PRO_CODE_MODEL || process.env.OPENROUTER_CODE_MODEL || "")
+  }
+
+  return OPENROUTER_FREE_CHAT_MODELS
+}
+
+function getFreeModels(openRouterFallback: string[]) {
+  if (process.env.OPENAI_API_KEY) {
+    return splitModelList(DEFAULT_FREE_MODEL)
   }
 
   return openRouterFallback

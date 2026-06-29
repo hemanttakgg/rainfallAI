@@ -14,6 +14,7 @@ import {
   getChatCompletionPerformance,
   getChatCompletionSampling,
   getChatCompletionTokenLimit,
+  getRainfallCodeChatModels,
   getRainfallChatModels,
   hasAnyAiProviderKey,
 } from "@/lib/ai-models"
@@ -318,7 +319,7 @@ function selectMessagesForContext(incomingMessages, visualMode) {
 
 async function createChatCompletionWithFallback(options, models) {
   let lastError = null
-  const { max_tokens: maxTokens, temperature, ...requestOptions } = options
+  const { max_tokens: maxTokens, temperature, verbosity, ...requestOptions } = options
 
   for (const model of models) {
     try {
@@ -326,7 +327,7 @@ async function createChatCompletionWithFallback(options, models) {
       const completion = await openai.chat.completions.create({
         ...requestOptions,
         model,
-        ...getChatCompletionPerformance(model, requestOptions.verbosity || "medium"),
+        ...getChatCompletionPerformance(model, verbosity || "medium"),
         ...getChatCompletionSampling(model, temperature),
         ...getChatCompletionTokenLimit(model, maxTokens),
       })
@@ -372,6 +373,24 @@ function logMarkdownComparison({ rawMarkdown, model, visualMode }) {
   })
 }
 
+function isZohoImplementationRequest(message) {
+  return /\b(zoho|crm|deluge|delug|coql|quote|quotes|deal|deals|workflow|custom function)\b/i.test(message) &&
+    /\b(write|create|generate|return|give|make|update|fix|function|code|query|snippet|paste-ready)\b/i.test(message)
+}
+
+function isCodeImplementationRequest(message) {
+  const normalized = message.toLowerCase()
+  if (isZohoImplementationRequest(message)) return true
+  if (/```|;\s*$|function\s+\w+|=>|class\s+\w+|const\s+\w+|let\s+\w+|def\s+\w+/.test(message)) return true
+
+  const asksForCode =
+    /\b(write|create|generate|return|give|make|update|fix|implement|refactor|debug|review|build)\b/.test(normalized)
+  const codeTopic =
+    /\b(code|function|component|hook|api|route|endpoint|query|sql|script|typescript|javascript|python|java|deluge|coql|regex|schema|bug|error)\b/.test(normalized)
+
+  return asksForCode && codeTopic
+}
+
 const SYSTEM_PROMPT = `
 You are Rainfall, a senior software engineering assistant. Be direct, practical, and concise.
 
@@ -389,11 +408,14 @@ For Zoho CRM, COQL, and Deluge:
 - Treat Zoho requests as implementation work. Give the usable artifact first: COQL query, Deluge function, API payload, workflow setup, or troubleshooting steps.
 - For COQL, return one executable query in a fenced sql block before explanation. Use Zoho module and field API names, include lookup fields like Lookup_Field.id and Lookup_Field.name when useful, and do not put ellipses or pseudo-SQL inside the final query.
 - For Deluge, return paste-ready code in a fenced deluge block with the opening fence exactly as three backticks followed by deluge. Do not output separate labels like "Text", "Copy", or "Deluge code:" before the fence.
-- Deluge custom functions for Zoho CRM should usually be only the function body that the Zoho editor accepts. Do not wrap code in void/name/signature braces unless the user explicitly asks for that format.
+- When the user asks for a Deluge function, answer with one short sentence and one code block. Do not add sections titled Assumptions, What to configure, Setup notes, Validation checks, or similar unless the user explicitly asks for them or the code cannot be written without a missing value.
+- If the user provides a Deluge function signature or wrapper, preserve that style. Otherwise, Deluge custom functions for Zoho CRM should usually be only the function body that the Zoho editor accepts.
 - Deluge code must use plain ASCII syntax only: use !=, ==, <=, >=, &&, and ||. Never use Unicode operators such as ≠, ≤, ≥, smart quotes, arrows, or mathematical symbols inside code.
 - Do not use ternary expressions in Deluge. Write normal if/else blocks because Zoho CRM custom functions should be easy to paste and run.
 - Use Deluge-style maps and lists such as Map() and List(), semicolons at statement ends, and normal if(condition) blocks with braces.
 - Do not add comments inside Deluge code unless the user asks for comments or a line is necessary to prevent misuse. Prefer clean variable names and short setup notes outside the code block.
+- Prefer the simplest useful code, like a human Zoho developer would paste. Do not include API keys, placeholder endpoint configs, verbose result maps, or excessive logging unless the user asks for them.
+- If the user says "email" on Deals and context does not prove a different API name, use the common field API name Email instead of inventing Deal_Email__c. If uncertain, put one short note after the code.
 - For workflow/custom functions, state required input arguments and trigger criteria when needed. If the user asks to detect a changed field, do not claim zoho.crm.getRecordById provides old values; recommend workflow field-update criteria, a stored previous-value field, or an explicitly supplied old-value input.
 - Prefer exact module API names, field API names, lookup names, related-list names, picklist values, and custom function names from Zoho context. If a required API name is not present, mark it as an assumption and tell the user exactly what to verify.
 - Keep Zoho answers compact: artifact, assumptions, setup notes, and validation checks. Avoid filler.
@@ -639,10 +661,13 @@ export async function POST(req) {
       )
     }
 
-    const models = getRainfallChatModels(isPro)
+    const codeRequest = !visualMode && isCodeImplementationRequest(latestUserMessage)
+    const useCodeModel = isPro && codeRequest
+    const models = useCodeModel ? getRainfallCodeChatModels(isPro) : getRainfallChatModels(isPro)
     console.log("Rainfall AI model selected:", {
       route: "chat",
       plan: snapshot.plan.code,
+      purpose: useCodeModel ? "code" : "chat",
       models,
     })
 
@@ -650,7 +675,8 @@ export async function POST(req) {
       {
         stream: true,
         stream_options: { include_usage: true },
-        temperature: visualMode ? 0.12 : 0.7,
+        temperature: visualMode ? 0.12 : codeRequest ? 0.25 : 0.7,
+        verbosity: codeRequest ? "low" : "medium",
         max_tokens: maxTokens,
         messages: messagesForModel,
       },

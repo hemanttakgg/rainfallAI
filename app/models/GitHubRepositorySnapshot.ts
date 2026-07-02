@@ -7,7 +7,6 @@ export interface IGitHubRepositorySnapshotSummary {
   sourceFiles: number;
   openPullRequests: number;
   changedFiles: number;
-  warnings: number;
 }
 
 export interface IGitHubRepositorySnapshotChanges {
@@ -29,7 +28,6 @@ export interface IGitHubRepositorySnapshot {
   summary: IGitHubRepositorySnapshotSummary;
   changes: IGitHubRepositorySnapshotChanges;
   data: Record<string, unknown>;
-  warnings: string[];
   scanErrors: string[];
   scanStartedAt: Date;
   scanCompletedAt: Date;
@@ -46,7 +44,6 @@ const SnapshotSummarySchema = new Schema<IGitHubRepositorySnapshotSummary>(
     sourceFiles: { type: Number, default: 0, min: 0 },
     openPullRequests: { type: Number, default: 0, min: 0 },
     changedFiles: { type: Number, default: 0, min: 0 },
-    warnings: { type: Number, default: 0, min: 0 },
   },
   { _id: false }
 );
@@ -79,7 +76,6 @@ const GitHubRepositorySnapshotSchema = new Schema<IGitHubRepositorySnapshotDocum
     summary: { type: SnapshotSummarySchema, required: true, default: {} },
     changes: { type: SnapshotChangesSchema, required: true, default: {} },
     data: { type: Schema.Types.Mixed, required: true, default: {} },
-    warnings: { type: [String], default: [] },
     scanErrors: { type: [String], default: [] },
     scanStartedAt: { type: Date, required: true },
     scanCompletedAt: { type: Date, required: true, index: true },

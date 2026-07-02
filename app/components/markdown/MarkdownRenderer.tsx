@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown"
 import type { Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { ShikiCodeBlock } from "@/app/components/markdown/ShikiCodeBlock"
-import { prepareMarkdownForRender } from "@/lib/clean-markdown"
+import { normalizePossibleDelugeInlineCode, prepareMarkdownForRender } from "@/lib/clean-markdown"
 
 interface MarkdownRendererProps {
   content: string
@@ -43,7 +43,7 @@ const markdownComponents: Components = {
     if (inline || !language) {
       return (
         <code className="rfi-icode" {...props}>
-          {children}
+          {normalizePossibleDelugeInlineCode(code)}
         </code>
       )
     }

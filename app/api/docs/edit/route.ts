@@ -25,10 +25,14 @@ Do not wrap the response in a code fence.
 Do not explain the edit outside the document.
 
 Editing rules:
+- You are editing the current Markdown document, not generating a new document from the source context.
+- Keep the same document subject, title, file identity, and section order unless the user explicitly asks to change them.
 - Preserve the existing document's structure, headings, tone, and useful details unless the instruction explicitly asks to change them.
 - Make only the requested changes.
+- Preserve unrelated lines and sections verbatim as much as possible.
 - If the instruction asks to add a section, place it where it naturally belongs.
-- If the instruction is ambiguous, make the smallest reasonable edit.
+- If the instruction is ambiguous or could target multiple places, make the smallest reasonable edit to the current document.
+- If the requested edit cannot be applied safely, return the current document unchanged.
 - Keep Markdown clean: headings, short paragraphs, bullets, numbered steps, and fenced code blocks.
 - Avoid wide Markdown tables. Do not put JSON, code, union types, pipe characters, or long prose inside tables.
 - Keep inline code short. Use fenced code blocks for longer code, payloads, constants, or examples.
@@ -109,8 +113,8 @@ export async function POST(req: Request) {
       model,
       stream: true,
       stream_options: { include_usage: true },
-      ...getChatCompletionPerformance(model, "medium"),
-      ...getChatCompletionSampling(model, 0.22),
+      ...getChatCompletionPerformance(model, "low"),
+      ...getChatCompletionSampling(model, 0.1),
       ...getChatCompletionTokenLimit(model, maxTokens),
       messages: [
         {
@@ -196,13 +200,17 @@ function buildEditPayload(input: {
 Edit instruction:
 ${input.instruction.trim()}
 
-Original source context, if available:
-${truncateSourceContext(input.source) || "Not provided"}
-
-Current Markdown document:
+Current Markdown document, which is the authoritative document to edit:
+<current_markdown>
 ${input.markdown.trim()}
+</current_markdown>
 
-Return the complete updated Markdown document only.`
+Source context, if available. Use only as reference for the requested edit; do not regenerate or replace the current document from this source:
+<source_context>
+${truncateSourceContext(input.source) || "Not provided"}
+</source_context>
+
+Return the complete updated Markdown document only. Preserve all unrelated content from <current_markdown>.`
 }
 
 function getEditMaxTokens(markdown: string, instruction: string, isPro: boolean) {

@@ -3,6 +3,7 @@
 import { memo, useEffect, useMemo, useState } from "react"
 import { Check, Copy } from "lucide-react"
 import { getLanguageLabel, highlightCode, normalizeCodeLanguage } from "@/lib/shiki-highlighter"
+import { normalizeDelugeCode } from "@/lib/clean-markdown"
 
 interface ShikiCodeBlockProps {
   code: string
@@ -17,7 +18,11 @@ type HighlightState = {
 function ShikiCodeBlockComponent({ code, language }: ShikiCodeBlockProps) {
   const normalizedLanguage = useMemo(() => normalizeCodeLanguage(language), [language])
   const languageLabel = useMemo(() => getLanguageLabel(normalizedLanguage), [normalizedLanguage])
-  const highlightKey = `${normalizedLanguage}:${code}`
+  const displayCode = useMemo(
+    () => normalizedLanguage === "deluge" ? normalizeDelugeCode(code) : code,
+    [code, normalizedLanguage],
+  )
+  const highlightKey = `${normalizedLanguage}:${displayCode}`
   const [highlighted, setHighlighted] = useState<HighlightState | null>(null)
   const [copied, setCopied] = useState(false)
   const highlightedHtml = highlighted?.key === highlightKey ? highlighted.html : null
@@ -25,9 +30,9 @@ function ShikiCodeBlockComponent({ code, language }: ShikiCodeBlockProps) {
   useEffect(() => {
     let active = true
 
-    if (normalizedLanguage === "plaintext" || code.length === 0) return
+    if (normalizedLanguage === "plaintext" || displayCode.length === 0) return
 
-    highlightCode(code, normalizedLanguage)
+    highlightCode(displayCode, normalizedLanguage)
       .then((html) => {
         if (active) setHighlighted({ key: highlightKey, html })
       })
@@ -38,11 +43,11 @@ function ShikiCodeBlockComponent({ code, language }: ShikiCodeBlockProps) {
     return () => {
       active = false
     }
-  }, [code, highlightKey, normalizedLanguage])
+  }, [displayCode, highlightKey, normalizedLanguage])
 
   async function copyCode() {
     try {
-      await navigator.clipboard.writeText(code)
+      await navigator.clipboard.writeText(displayCode)
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1800)
     } catch {
@@ -72,7 +77,7 @@ function ShikiCodeBlockComponent({ code, language }: ShikiCodeBlockProps) {
         />
       ) : (
         <pre className="rfi-codepre" tabIndex={0}>
-          <code className="rfi-codetext">{code}</code>
+          <code className="rfi-codetext">{displayCode}</code>
         </pre>
       )}
     </figure>

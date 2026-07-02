@@ -3,7 +3,7 @@ import OpenAI from "openai"
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 const DEFAULT_PRO_MODEL = "gpt-5-mini"
 const DEFAULT_FREE_MODEL = "gpt-5-nano"
-const DEFAULT_PRO_CODE_MODEL = "gpt-5"
+const DEFAULT_PRO_CODE_MODEL = "gpt-5-mini"
 const DEFAULT_INTENT_MODEL = "gpt-5-nano"
 
 const OPENROUTER_FREE_CHAT_MODELS = [
@@ -75,7 +75,7 @@ export function getChatCompletionSampling(model: string, temperature: number) {
 }
 
 type ChatVerbosity = "low" | "medium" | "high"
-type ChatReasoningEffort = "none" | "minimal" | "high"
+type ChatReasoningEffort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh"
 
 export function getChatCompletionPerformance(model: string, verbosity: ChatVerbosity = "medium") {
   if (isOpenRouterModel(model) || !model.startsWith("gpt-5")) {
@@ -89,6 +89,10 @@ export function getChatCompletionPerformance(model: string, verbosity: ChatVerbo
 }
 
 function getReasoningEffort(model: string): ChatReasoningEffort {
+  if (model.startsWith("gpt-5.5")) {
+    return "medium"
+  }
+
   if (model.startsWith("gpt-5-pro") || model.startsWith("gpt-5.2-pro")) {
     return "high"
   }

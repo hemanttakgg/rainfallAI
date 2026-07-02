@@ -80,8 +80,8 @@ const DEFAULT_PLANS = [
       token_quota: { enabled: true, limit: 3000000, resetEveryDays: 30, unit: "token", metadata: {} },
     },
     prices: [
-      { interval: "month", amount: 59900, currency: "INR", active: true },
-      { interval: "year", amount: 599000, currency: "INR", active: true },
+      { interval: "month", amount: 99900, currency: "INR", active: true },
+      { interval: "year", amount: 999000, currency: "INR", active: true },
     ],
     metadata: {},
   },

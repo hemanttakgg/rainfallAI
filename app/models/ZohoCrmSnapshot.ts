@@ -11,7 +11,6 @@ export interface IZohoCrmSnapshotSummary {
   workflows: number;
   customFunctions: number;
   automationActions: number;
-  warnings: number;
 }
 
 export interface IZohoCrmSnapshot {
@@ -22,7 +21,6 @@ export interface IZohoCrmSnapshot {
   status: ZohoCrmSnapshotStatus;
   summary: IZohoCrmSnapshotSummary;
   data: Record<string, unknown>;
-  warnings: string[];
   scanErrors: string[];
   scanStartedAt: Date;
   scanCompletedAt: Date;
@@ -43,7 +41,6 @@ const SnapshotSummarySchema = new Schema<IZohoCrmSnapshotSummary>(
     workflows: { type: Number, default: 0, min: 0 },
     customFunctions: { type: Number, default: 0, min: 0 },
     automationActions: { type: Number, default: 0, min: 0 },
-    warnings: { type: Number, default: 0, min: 0 },
   },
   { _id: false }
 );
@@ -88,10 +85,6 @@ const ZohoCrmSnapshotSchema = new Schema<IZohoCrmSnapshotDocument, IZohoCrmSnaps
       type: Schema.Types.Mixed,
       required: true,
       default: {},
-    },
-    warnings: {
-      type: [String],
-      default: [],
     },
     scanErrors: {
       type: [String],

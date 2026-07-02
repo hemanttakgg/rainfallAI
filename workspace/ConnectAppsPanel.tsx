@@ -47,9 +47,7 @@ type SnapshotStatus = {
       workflows: number;
       customFunctions: number;
       automationActions: number;
-      warnings: number;
     };
-    warnings: string[];
     scanErrors: string[];
     scanStartedAt: string;
     scanCompletedAt: string;
@@ -226,15 +224,14 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
       const response = await fetch("/api/integrations/zoho/scan", {
         method: "POST",
       });
-      const data = (await response.json()) as { success?: boolean; snapshot?: { summary?: { warnings?: number }; scanErrors?: string[] }; error?: string };
+      const data = (await response.json()) as { success?: boolean; snapshot?: { scanErrors?: string[] }; error?: string };
 
       if (!response.ok) throw new Error(data.error || "Could not scan Zoho CRM");
 
-      const warningCount = data.snapshot?.summary?.warnings ?? 0;
       const errorCount = data.snapshot?.scanErrors?.length ?? 0;
       setMessage(
-        warningCount || errorCount
-          ? `Zoho CRM scan completed with ${warningCount.toLocaleString()} warnings and ${errorCount.toLocaleString()} errors. Open View details to inspect them.`
+        errorCount
+          ? `Zoho CRM scan completed with ${errorCount.toLocaleString()} errors. Open View details to inspect them.`
           : "Zoho CRM scan completed."
       );
       await loadSnapshotStatus();
@@ -328,10 +325,7 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
 
   const proLocked = !entitlementLoading && !canUseZohoCrm;
   const connected = Boolean(canUseZohoCrm && status?.connected && status.connection);
-  const scanIssues = [
-    ...(snapshotStatus?.snapshot?.scanErrors ?? []).map((issue) => ({ kind: "Error", text: issue })),
-    ...(snapshotStatus?.snapshot?.warnings ?? []).map((issue) => ({ kind: "Warning", text: issue })),
-  ];
+  const scanErrors = (snapshotStatus?.snapshot?.scanErrors ?? []).map((issue) => ({ kind: "Error", text: issue }));
   const selectedFunction = functionSources.find((item) => item.functionKey === selectedFunctionKey);
   const savedFunctionCount = functionSources.filter((item) => item.savedSourceCode || item.sourceCodeReturned).length;
   const filteredFunctionSources = functionSources.filter((item) => {
@@ -555,28 +549,27 @@ export function ConnectAppsPanel({ theme = "dark", onOpenDocs }: ConnectAppsPane
                                 <Metric label="Views" value={snapshotStatus.snapshot.summary.customViews ?? 0} isLight={isLight} />
                                 <Metric label="Workflows" value={snapshotStatus.snapshot.summary.workflows} isLight={isLight} />
                                 <Metric label="Functions" value={snapshotStatus.snapshot.summary.customFunctions} isLight={isLight} />
-                                <Metric label="Warnings" value={snapshotStatus.snapshot.summary.warnings} isLight={isLight} />
                               </div>
-                              {scanIssues.length > 0 && (
+                              {scanErrors.length > 0 && (
                                 <div className={`mt-3 rounded-lg border px-3 py-3 ${
                                   isLight ? "border-amber-200 bg-amber-50 text-amber-950" : "border-amber-300/20 bg-amber-300/[0.07] text-amber-50"
                                 }`}>
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="text-xs font-semibold uppercase tracking-[0.16em]">Scan issues</p>
                                     <p className={`text-xs ${isLight ? "text-amber-900/70" : "text-amber-50/55"}`}>
-                                      {scanIssues.length.toLocaleString()} total
+                                      {scanErrors.length.toLocaleString()} total
                                     </p>
                                   </div>
                                   <ul className={`mt-2 space-y-1.5 text-xs leading-5 ${isLight ? "text-amber-950/82" : "text-amber-50/72"}`}>
-                                    {scanIssues.slice(0, 12).map((issue, index) => (
+                                    {scanErrors.slice(0, 12).map((issue, index) => (
                                       <li key={`${issue.kind}-${index}`}>
                                         <span className="font-semibold">{issue.kind}:</span> {issue.text}
                                       </li>
                                     ))}
                                   </ul>
-                                  {scanIssues.length > 12 && (
+                                  {scanErrors.length > 12 && (
                                     <p className={`mt-2 text-xs ${isLight ? "text-amber-900/70" : "text-amber-50/55"}`}>
-                                      Showing 12 of {scanIssues.length.toLocaleString()} issues. Generate Docs includes the scan warnings too.
+                                      Showing 12 of {scanErrors.length.toLocaleString()} issues.
                                     </p>
                                   )}
                                 </div>

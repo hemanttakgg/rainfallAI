@@ -20,7 +20,6 @@ export async function POST() {
         repositoryFullName: snapshot.repositoryFullName,
         summary: snapshot.summary,
         changes: snapshot.changes,
-        warnings: snapshot.warnings,
         scanErrors: snapshot.scanErrors,
         scanCompletedAt: snapshot.scanCompletedAt.toISOString(),
       },

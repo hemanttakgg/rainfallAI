@@ -49,14 +49,6 @@ export async function buildZohoCrmDocumentationSource(userId: Types.ObjectId) {
     `- Scan completed at: ${snapshot.scanCompletedAt.toISOString()}`,
   ];
 
-  if (snapshot.warnings.length) {
-    sections.push(
-      "",
-      "Scanner warnings and API limitations:",
-      ...snapshot.warnings.slice(0, 40).map((warning) => `- ${warning}`)
-    );
-  }
-
   sections.push("", "Modules, fields, layouts, and relationships:");
 
   for (const moduleScan of data.modules ?? []) {
@@ -223,11 +215,6 @@ export async function buildZohoCrmDocumentationMarkdown(userId: Types.ObjectId) 
     `- Custom function source bodies captured: ${(data.customFunctions ?? []).filter((item) => item.sourceCodeReturned === true).length}`,
     `- Automation actions discovered: ${snapshot.summary.automationActions}`,
   ];
-
-  if (snapshot.warnings.length) {
-    lines.push("", "## Scanner Warnings", "");
-    for (const warning of snapshot.warnings) lines.push(`- ${warning}`);
-  }
 
   lines.push("", "## Module Inventory", "");
 

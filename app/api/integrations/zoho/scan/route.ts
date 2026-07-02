@@ -23,7 +23,6 @@ export async function POST() {
         id: snapshot._id.toString(),
         status: snapshot.status,
         summary: snapshot.summary,
-        warnings: snapshot.warnings,
         scanErrors: snapshot.scanErrors,
         scanCompletedAt: snapshot.scanCompletedAt.toISOString(),
       },

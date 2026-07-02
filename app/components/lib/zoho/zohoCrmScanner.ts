@@ -5,7 +5,7 @@ import {
   getLatestZohoCrmSnapshot,
 } from "@/app/components/lib/zoho/zohoCrmSnapshotRepository";
 import { getZohoConnectionByUserId } from "@/app/components/lib/zoho/zohoConnectionRepository";
-import { zohoApiRequest, ZohoApiError } from "@/app/components/lib/zoho/zohoApiClient";
+import { zohoApiRequest } from "@/app/components/lib/zoho/zohoApiClient";
 import type { IZohoCrmSnapshotDocument } from "@/app/models/ZohoCrmSnapshot";
 
 type JsonObject = Record<string, unknown>;
@@ -23,7 +23,6 @@ type ModuleScan = {
   layouts: JsonObject[];
   relatedLists: JsonObject[];
   customViews: JsonObject[];
-  warnings: string[];
 };
 
 type ZohoCrmScanData = {
@@ -57,7 +56,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     throw new Error("Zoho CRM is not connected");
   }
 
-  const warnings: string[] = [];
   const errors: string[] = [];
 
   const modules = await readZohoList<ZohoModule>({
@@ -65,7 +63,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     path: "/crm/v8/settings/modules",
     responseKey: "modules",
     label: "modules",
-    warnings,
   });
 
   if (!modules.length) {
@@ -84,7 +81,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
         query: { module: moduleApiName },
         responseKey: "fields",
         label: `${moduleApiName} fields`,
-        warnings,
       }),
       readZohoList<JsonObject>({
         userId,
@@ -92,7 +88,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
         query: { module: moduleApiName },
         responseKey: "layouts",
         label: `${moduleApiName} layouts`,
-        warnings,
       }),
       readZohoList<JsonObject>({
         userId,
@@ -100,7 +95,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
         query: { module: moduleApiName },
         responseKey: "related_lists",
         label: `${moduleApiName} related lists`,
-        warnings,
       }),
       readZohoList<JsonObject>({
         userId,
@@ -108,7 +102,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
         query: { module: moduleApiName },
         responseKey: "custom_views",
         label: `${moduleApiName} custom views`,
-        warnings,
         paginate: true,
       }),
     ]);
@@ -119,24 +112,22 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
       layouts,
       relatedLists,
       customViews,
-      warnings: [],
     });
   }
 
   const [workflows, workflowConfigurations, apiDirectory, automationActions] = await Promise.all([
-    readWorkflowRules(userId, activeModules, warnings),
-    readWorkflowConfigurations(userId, activeModules, warnings),
+    readWorkflowRules(userId, activeModules),
+    readWorkflowConfigurations(userId, activeModules),
     readZohoList<JsonObject>({
       userId,
       path: "/crm/v8/__apis",
       responseKey: "apis",
       label: "API directory",
-      warnings,
     }),
-    readAutomationActions(userId, warnings),
+    readAutomationActions(userId),
   ]);
   const customFunctionReferences = extractCustomFunctionReferences(workflows);
-  const customFunctions = await readCustomFunctions(userId, customFunctionReferences, warnings);
+  const customFunctions = await readCustomFunctions(userId, customFunctionReferences);
 
   const data: ZohoCrmScanData = {
     modules: moduleScans,
@@ -157,7 +148,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     workflows: workflows.length,
     customFunctions: Math.max(customFunctionReferences.length, customFunctions.length),
     automationActions: Object.values(automationActions).reduce((total, item) => total + item.length, 0),
-    warnings: warnings.length,
   };
 
   return createZohoCrmSnapshot({
@@ -168,7 +158,6 @@ export async function scanZohoCrm(userId: Types.ObjectId): Promise<IZohoCrmSnaps
     status: errors.length ? "failed" : "completed",
     summary,
     data,
-    warnings,
     scanErrors: errors,
     scanStartedAt,
     scanCompletedAt: new Date(),
@@ -192,7 +181,6 @@ export async function getZohoCrmSnapshotStatus(userId: Types.ObjectId) {
       organizationName: snapshot.organizationName,
       status: snapshot.status,
       summary: snapshot.summary,
-      warnings: snapshot.warnings,
       scanErrors: snapshot.scanErrors,
       scanStartedAt: snapshot.scanStartedAt.toISOString(),
       scanCompletedAt: snapshot.scanCompletedAt.toISOString(),
@@ -202,8 +190,7 @@ export async function getZohoCrmSnapshotStatus(userId: Types.ObjectId) {
 
 async function readWorkflowRules(
   userId: Types.ObjectId,
-  modules: ZohoModule[],
-  warnings: string[]
+  modules: ZohoModule[]
 ) {
   const allRules: JsonObject[] = [];
   const includeInnerDetails = [
@@ -227,7 +214,6 @@ async function readWorkflowRules(
       },
       responseKey: "workflow_rules",
       label: `${moduleApiName} workflow rules`,
-      warnings,
       paginate: true,
       maxPages: 10,
     });
@@ -240,8 +226,7 @@ async function readWorkflowRules(
 
 async function readWorkflowConfigurations(
   userId: Types.ObjectId,
-  modules: ZohoModule[],
-  warnings: string[]
+  modules: ZohoModule[]
 ) {
   const selectedModules = modules.slice(0, 25);
   const configs: JsonObject[] = [];
@@ -256,7 +241,6 @@ async function readWorkflowConfigurations(
       query: { module: moduleApiName },
       responseKey: "workflow_configurations",
       label: `${moduleApiName} workflow configurations`,
-      warnings,
     });
 
     configs.push(...moduleConfigs.map((config) => ({ ...config, module: moduleApiName })));
@@ -265,7 +249,7 @@ async function readWorkflowConfigurations(
   return configs;
 }
 
-async function readAutomationActions(userId: Types.ObjectId, warnings: string[]) {
+async function readAutomationActions(userId: Types.ObjectId) {
   const result: Record<string, JsonObject[]> = {};
 
   await Promise.all(
@@ -275,7 +259,6 @@ async function readAutomationActions(userId: Types.ObjectId, warnings: string[])
         path,
         responseKey: key,
         label: `${key} automation actions`,
-        warnings,
       });
     })
   );
@@ -285,11 +268,9 @@ async function readAutomationActions(userId: Types.ObjectId, warnings: string[])
 
 async function readCustomFunctions(
   userId: Types.ObjectId,
-  references: JsonObject[],
-  warnings: string[]
+  references: JsonObject[]
 ) {
   const discovered = new Map<string, JsonObject>();
-  const endpointWarnings: string[] = [];
 
   for (const endpoint of CUSTOM_FUNCTION_LIST_ENDPOINTS) {
     const list = await readZohoList<JsonObject>({
@@ -297,7 +278,6 @@ async function readCustomFunctions(
       path: endpoint.path,
       responseKey: endpoint.responseKey,
       label: endpoint.label,
-      warnings: endpointWarnings,
       paginate: true,
       maxPages: 10,
     });
@@ -315,12 +295,6 @@ async function readCustomFunctions(
       workflowName: reference.workflowName,
       module: reference.module,
     });
-  }
-
-  if (!discovered.size && endpointWarnings.length) {
-    warnings.push(
-      `Custom function source code was not returned by Zoho CRM API. Tried read-only function endpoints; latest result: ${endpointWarnings.at(-1)}`
-    );
   }
 
   return [...discovered.values()].map((item) => enrichFunctionCodeMetadata(item));
@@ -477,7 +451,6 @@ async function readZohoList<T extends JsonObject>(input: {
   query?: Record<string, string | number | boolean | undefined>;
   responseKey: string;
   label: string;
-  warnings: string[];
   paginate?: boolean;
   maxPages?: number;
 }): Promise<T[]> {
@@ -494,7 +467,6 @@ async function readZohoList<T extends JsonObject>(input: {
       const value = response.data[input.responseKey];
 
       if (!Array.isArray(value)) {
-        input.warnings.push(`Zoho returned no ${page > 1 ? `${input.label} on page ${page}` : input.label}.`);
         return results;
       }
 
@@ -507,13 +479,11 @@ async function readZohoList<T extends JsonObject>(input: {
       if (!moreRecords) return results;
 
       if (page >= maxPages) {
-        input.warnings.push(`${input.label}: stopped after ${maxPages} pages to avoid an oversized CRM scan.`);
         return results;
       }
 
       page += 1;
-    } catch (error) {
-      input.warnings.push(`${page > 1 ? `${input.label} page ${page}` : input.label}: ${formatZohoScanError(error)}`);
+    } catch {
       return results;
     }
   }
@@ -540,50 +510,4 @@ function mergeObjects(first: JsonObject, second: JsonObject): JsonObject {
 
 function stableObjectKey(value: JsonObject) {
   return JSON.stringify(value).slice(0, 200);
-}
-
-function formatZohoScanError(error: unknown) {
-  if (error instanceof ZohoApiError) {
-    const payloadMessage = readZohoErrorPayload(error.payload);
-    return [`Zoho API ${error.status}`, payloadMessage].filter(Boolean).join(": ");
-  }
-
-  return error instanceof Error ? error.message : "Unknown scan error";
-}
-
-function readZohoErrorPayload(payload: unknown): string {
-  const candidate = firstZohoErrorObject(payload);
-  if (!candidate) return "";
-
-  const code = readText(candidate.code);
-  const message = readText(candidate.message);
-  const status = readText(candidate.status);
-  const details = isObject(candidate.details)
-    ? Object.entries(candidate.details)
-        .map(([key, value]) => `${key}=${readText(value) || JSON.stringify(value)}`)
-        .slice(0, 3)
-        .join(", ")
-    : "";
-
-  return [code, message, status && status !== message ? status : "", details].filter(Boolean).join(" - ");
-}
-
-function firstZohoErrorObject(value: unknown): JsonObject | null {
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const nested = firstZohoErrorObject(item);
-      if (nested) return nested;
-    }
-    return null;
-  }
-
-  if (!isObject(value)) return null;
-  if (value.code || value.message || value.status) return value;
-
-  for (const key of ["data", "errors", "error"]) {
-    const nested = firstZohoErrorObject(value[key]);
-    if (nested) return nested;
-  }
-
-  return null;
 }

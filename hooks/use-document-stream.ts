@@ -91,25 +91,8 @@ export function useDocumentStream() {
 
       const decoder = new TextDecoder()
       let chunkCount = 0
-      let lastFlushAt = 0
       streamedRef.current = ""
       setQuotaNotice({ open: false })
-
-      const flushEditPreview = (force = false) => {
-        const now = Date.now()
-        if (!force && now - lastFlushAt < DOCUMENT_STREAM_FLUSH_MS) return
-
-        lastFlushAt = now
-        const currentMarkdown = cleanMarkdown(streamedRef.current)
-        if (!currentMarkdown) return
-
-        setDocument((current) => ({
-          ...current,
-          title: input.title,
-          markdown: currentMarkdown,
-          sections: extractSections(currentMarkdown, true),
-        }))
-      }
 
       while (true) {
         const { done, value } = await reader.read()
@@ -127,7 +110,6 @@ export function useDocumentStream() {
         const progress = Math.min(96, 16 + chunkCount * 4)
         const activeSection = inferEditActiveSection(progress)
 
-        flushEditPreview()
         setGeneration((current) => {
           if (current.progress === progress && current.activeSection === activeSection) return current
           return { isStreaming: true, progress, activeSection }

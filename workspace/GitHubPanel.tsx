@@ -55,14 +55,12 @@ type GitHubSnapshotStatus = {
       sourceFiles: number;
       openPullRequests: number;
       changedFiles: number;
-      warnings: number;
     };
     changes: {
       addedFiles: string[];
       changedFiles: string[];
       removedFiles: string[];
     };
-    warnings: string[];
     scanErrors: string[];
     scanCompletedAt: string;
   } | null;
@@ -193,18 +191,15 @@ export function GitHubPanel({ theme = "dark", onOpenDocs }: GitHubPanelProps) {
     try {
       const response = await fetch("/api/integrations/github/scan", { method: "POST" });
       const data = (await response.json().catch(() => ({}))) as {
-        snapshot?: { summary?: { changedFiles?: number; warnings?: number } };
+        snapshot?: { summary?: { changedFiles?: number } };
         error?: string;
       };
       if (!response.ok) throw new Error(data.error || "Could not scan GitHub repository");
       const changed = data.snapshot?.summary?.changedFiles ?? 0;
-      const warnings = data.snapshot?.summary?.warnings ?? 0;
       setMessage(
         changed
           ? `Scan completed with ${changed.toLocaleString()} captured-file changes.`
-          : warnings
-            ? `Scan completed with ${warnings.toLocaleString()} warnings.`
-            : "Repository scan completed. Chat and handovers now use the latest source."
+          : "Repository scan completed. Chat and handovers now use the latest source."
       );
       await loadAll();
     } catch (error) {

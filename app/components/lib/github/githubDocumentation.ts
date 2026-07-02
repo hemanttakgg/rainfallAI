@@ -43,10 +43,6 @@ export async function buildGitHubDocumentationSource(userId: Types.ObjectId) {
     `- Removed files: ${snapshot.changes.removedFiles.length ? snapshot.changes.removedFiles.join(", ") : "None"}`,
   ];
 
-  if (snapshot.warnings.length) {
-    lines.push("", "Scan warnings:", ...snapshot.warnings.map((warning) => `- ${warning}`));
-  }
-
   const pullRequests = data.pullRequests ?? [];
   lines.push("", "Open pull requests:");
   if (!pullRequests.length) {

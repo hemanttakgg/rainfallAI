@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     }
 
     const selectedPrice = proPlan.prices.find((price) => price.interval === billingInterval && price.active);
-    const amount = selectedPrice?.amount ?? (billingInterval === "year" ? 599000 : 59900);
+    const amount = selectedPrice?.amount ?? (billingInterval === "year" ? 999000 : 99900);
     const currency = selectedPrice?.currency ?? "INR";
 
     const order = await razorpay.orders.create({

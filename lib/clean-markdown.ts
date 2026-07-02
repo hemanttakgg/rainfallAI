@@ -36,9 +36,21 @@ export function cleanMarkdown(value: string, options: CleanMarkdownOptions = {})
 }
 
 export function prepareMarkdownForRender(value: string, options: CleanMarkdownOptions = {}) {
-  return normalizeDelugeCodeFences(cleanMarkdown(value, {
+  return normalizeDelugeCodeFences(cleanMarkdown(repairInlineDelugeCodeRuns(value), {
     closeUnterminatedFence: options.closeUnterminatedFence ?? true,
   }))
+}
+
+export function normalizeDelugeCode(value: string) {
+  return value.split("\n").map(normalizeDelugeCodeLine).join("\n")
+}
+
+export function normalizePossibleDelugeInlineCode(value: string) {
+  if (!looksLikeDelugeCodeLine(value) && !/[\u2260\u2264\u2265\uff1d\uff1c\uff1e\u201c\u201d\u2018\u2019]/.test(value)) {
+    return value
+  }
+
+  return normalizeDelugeCodeLine(value)
 }
 
 export function analyzeMarkdownRepair(rawMarkdown: string): MarkdownRepairReport {
@@ -133,6 +145,61 @@ function normalizeDelugeCodeFences(value: string) {
   return output.join("\n")
 }
 
+function repairInlineDelugeCodeRuns(value: string) {
+  const lines = value.split("\n")
+  const output: string[] = []
+  const run: Array<{ raw: string; code: string }> = []
+  let inFence = false
+  let fenceMarker: "`" | "~" | null = null
+
+  const flushRun = () => {
+    if (run.length >= 3) {
+      output.push("```deluge", ...run.map((item) => item.code), "```")
+    } else {
+      output.push(...run.map((item) => item.raw))
+    }
+    run.length = 0
+  }
+
+  for (const line of lines) {
+    const marker = getFenceMarker(line)
+
+    if (marker && (!inFence || marker === fenceMarker)) {
+      flushRun()
+      output.push(line)
+      inFence = !inFence
+      fenceMarker = inFence ? marker : null
+      continue
+    }
+
+    if (inFence) {
+      output.push(line)
+      continue
+    }
+
+    const inlineCode = readFullLineInlineCode(line)
+    if (inlineCode !== null && (run.length > 0 || looksLikeDelugeCodeLine(inlineCode))) {
+      run.push({ raw: line, code: inlineCode })
+      continue
+    }
+
+    flushRun()
+    output.push(line)
+  }
+
+  flushRun()
+  return output.join("\n")
+}
+
+function readFullLineInlineCode(line: string) {
+  const match = line.match(/^\s*`([^`]+)`\s*$/)
+  return match ? match[1] : null
+}
+
+function looksLikeDelugeCodeLine(line: string) {
+  return /\b(zoho\.crm|input\.|Map\(|List\(|if\(|for each|invokeurl|return|else)\b|[;{}]/.test(line)
+}
+
 function isDelugeFence(line: string) {
   const match = line.match(/^\s*(?:`{3,}|~{3,})\s*([^\s`]*)/i)
   const language = match?.[1]?.trim().toLowerCase().replace(/[^a-z]/g, "")
@@ -141,14 +208,14 @@ function isDelugeFence(line: string) {
 
 function normalizeDelugeCodeLine(line: string) {
   return line
-    .replace(/≠/g, "!=")
-    .replace(/≤/g, "<=")
-    .replace(/≥/g, ">=")
-    .replace(/＝/g, "=")
-    .replace(/＜/g, "<")
-    .replace(/＞/g, ">")
-    .replace(/[“”]/g, "\"")
-    .replace(/[‘’]/g, "'")
+    .replace(/\u2260/g, "!=")
+    .replace(/\u2264/g, "<=")
+    .replace(/\u2265/g, ">=")
+    .replace(/\uff1d/g, "=")
+    .replace(/\uff1c/g, "<")
+    .replace(/\uff1e/g, ">")
+    .replace(/[\u201c\u201d]/g, "\"")
+    .replace(/[\u2018\u2019]/g, "'")
 }
 
 function getFenceMarker(line: string): "`" | "~" | null {

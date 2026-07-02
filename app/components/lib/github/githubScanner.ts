@@ -78,11 +78,8 @@ export async function scanGitHubRepository(userId: Types.ObjectId) {
     getLatestGitHubRepositorySnapshotForRepository({ userId, repositoryId: selected.repositoryId }),
   ]);
 
-  const warnings: string[] = [];
   const scanErrors: string[] = [];
   const tree = (treeResult.tree ?? []).filter((entry) => entry.type === "blob");
-  if (treeResult.truncated) warnings.push("GitHub truncated the recursive repository tree; the scan used the available entries.");
-  if (tree.length > MAX_TREE_ENTRIES) warnings.push(`Repository has more than ${MAX_TREE_ENTRIES.toLocaleString()} files; only the highest-priority files were considered.`);
 
   const candidateFiles = tree
     .slice(0, MAX_TREE_ENTRIES)
@@ -97,7 +94,6 @@ export async function scanGitHubRepository(userId: Types.ObjectId) {
     name: selected.name,
     branch: selected.defaultBranch,
     accessToken,
-    warnings,
   });
 
   const pullRequestContext = await fetchPullRequestContext({
@@ -105,7 +101,6 @@ export async function scanGitHubRepository(userId: Types.ObjectId) {
     owner: selected.owner,
     name: selected.name,
     accessToken,
-    warnings,
   });
 
   const changes = calculateChanges(previousSnapshot?.data as { sourceFiles?: GitHubSourceFile[] } | undefined, sourceFiles);
@@ -124,7 +119,6 @@ export async function scanGitHubRepository(userId: Types.ObjectId) {
       sourceFiles: sourceFiles.length,
       openPullRequests: pullRequestContext.length,
       changedFiles: changes.addedFiles.length + changes.changedFiles.length + changes.removedFiles.length,
-      warnings: warnings.length,
     },
     changes,
     data: {
@@ -138,7 +132,6 @@ export async function scanGitHubRepository(userId: Types.ObjectId) {
       sourceFiles,
       pullRequests: pullRequestContext,
     },
-    warnings,
     scanErrors,
     scanStartedAt,
     scanCompletedAt: new Date(),
@@ -167,7 +160,6 @@ export async function getGitHubSnapshotStatus(userId: Types.ObjectId) {
       status: snapshot.status,
       summary: snapshot.summary,
       changes: snapshot.changes,
-      warnings: snapshot.warnings,
       scanErrors: snapshot.scanErrors,
       scanStartedAt: snapshot.scanStartedAt.toISOString(),
       scanCompletedAt: snapshot.scanCompletedAt.toISOString(),
@@ -181,14 +173,12 @@ async function fetchSourceFiles(input: {
   name: string;
   branch: string;
   accessToken: string;
-  warnings: string[];
 }) {
   const sourceFiles: GitHubSourceFile[] = [];
   let usedChars = 0;
 
   for (const entry of input.candidates) {
     if (usedChars >= MAX_TOTAL_SOURCE_CHARS) {
-      input.warnings.push("Source capture reached its size limit; ask chat about a specific file after refreshing the repository scan.");
       break;
     }
 
@@ -212,8 +202,8 @@ async function fetchSourceFiles(input: {
         content,
       });
       usedChars += content.length;
-    } catch (error) {
-      input.warnings.push(`Could not read ${entry.path}: ${error instanceof Error ? error.message : "GitHub request failed"}`);
+    } catch {
+      continue;
     }
   }
 
@@ -225,7 +215,6 @@ async function fetchPullRequestContext(input: {
   owner: string;
   name: string;
   accessToken: string;
-  warnings: string[];
 }) {
   const result: GitHubPullRequestContext[] = [];
 
@@ -238,8 +227,8 @@ async function fetchPullRequestContext(input: {
         pullNumber: pullRequest.number,
         accessToken: input.accessToken,
       });
-    } catch (error) {
-      input.warnings.push(`Could not list files for pull request #${pullRequest.number}: ${error instanceof Error ? error.message : "GitHub request failed"}`);
+    } catch {
+      files = [];
     }
 
     result.push({

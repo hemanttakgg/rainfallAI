@@ -55,7 +55,7 @@ const plans: readonly PlanCard[] = [
   {
     name: "Pro",
     eyebrow: "Build",
-    price: "₹599",
+    price: "₹999",
     period: "per month",
     note: "For builders who need a higher limit, plus connected source context.",
     cta: "Upgrade to Pro",
@@ -73,15 +73,15 @@ const plans: readonly PlanCard[] = [
   {
     name: "Pro Yearly",
     eyebrow: "Commit",
-    price: "₹5,990",
+    price: "₹9,990",
     period: "per year",
     note: "The complete Pro workspace with one annual payment and a lower effective monthly cost.",
     cta: "Choose yearly",
     highlighted: false,
-    badge: "Save ₹1,198",
+    badge: "Save ₹1,998",
     features: [
       "Everything in Pro",
-      "Equivalent to ₹499 per month",
+      "Equivalent to ₹832.50 per month",
       "One annual payment",
       "GitHub and Zoho CRM workflows",
       "Uploads, templates, and exports",
@@ -143,7 +143,7 @@ const faqs = [
   },
   {
     q: "Is Pro Yearly different from Pro monthly?",
-    a: "The product access is the same. Pro Yearly is billed once per year and saves ₹1,198 compared with twelve monthly payments.",
+    a: "The product access is the same. Pro Yearly is billed once per year and saves ₹1,998 compared with twelve monthly payments.",
   },
   {
     q: "How are Pro payments processed?",

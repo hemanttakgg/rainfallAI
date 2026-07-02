@@ -21,13 +21,18 @@ import {
 import { estimateTokensFromText, normalizeTokenUsage } from "@/lib/tokenUsage"
 
 const CHAT_CONTEXT_MESSAGE_LIMIT = 18
+const CHAT_CODE_CONTEXT_MESSAGE_LIMIT = 8
 const VISUAL_CONTEXT_MESSAGE_LIMIT = 8
 const CHAT_CONTEXT_CHAR_BUDGET = 12000
+const CHAT_CODE_CONTEXT_CHAR_BUDGET = 12000
 const VISUAL_CONTEXT_CHAR_BUDGET = 22000
 const CHAT_USER_MESSAGE_CHAR_LIMIT = 4500
+const CHAT_CODE_USER_MESSAGE_CHAR_LIMIT = 3000
 const CHAT_ASSISTANT_MESSAGE_CHAR_LIMIT = 1600
+const CHAT_CODE_ASSISTANT_MESSAGE_CHAR_LIMIT = 1800
 const VISUAL_MESSAGE_CHAR_LIMIT = 7000
 const CHAT_MAX_OUTPUT_TOKENS = 4200
+const CHAT_CODE_MAX_OUTPUT_TOKENS = 4200
 const VISUAL_MAX_OUTPUT_TOKENS = 6500
 const MARKDOWN_DEBUG =
   process.env.RAINFALL_LOG_RAW_MARKDOWN === "1" ||
@@ -43,10 +48,14 @@ const FOLLOW_UP_KEYWORDS = [
   "explain",
   "fix",
   "generated",
+  "invalid",
+  "issue",
   "graph",
   "it",
   "last",
   "make it",
+  "not following",
+  "problem",
   "previous",
   "visual",
   "visualization",
@@ -56,9 +65,12 @@ const FOLLOW_UP_KEYWORDS = [
   "flow",
   "map",
   "same",
+  "syntax",
   "that",
   "this",
   "update",
+  "wrong",
+  "can"
 ]
 
 const STANDALONE_MESSAGES = new Set([
@@ -253,7 +265,7 @@ function summarizeGraphForContext(text) {
   )
 }
 
-function compactMessageForContext(message, visualMode) {
+function compactMessageForContext(message, visualMode, codeMode = false) {
   const role = message?.role === "assistant" ? "assistant" : "user"
   const text = getMessageText(message?.content).trim()
   if (!text) return null
@@ -268,9 +280,13 @@ function compactMessageForContext(message, visualMode) {
 
   const maxChars = visualMode
     ? VISUAL_MESSAGE_CHAR_LIMIT
-    : role === "assistant"
-      ? CHAT_ASSISTANT_MESSAGE_CHAR_LIMIT
-      : CHAT_USER_MESSAGE_CHAR_LIMIT
+    : codeMode
+      ? role === "assistant"
+        ? CHAT_CODE_ASSISTANT_MESSAGE_CHAR_LIMIT
+        : CHAT_CODE_USER_MESSAGE_CHAR_LIMIT
+      : role === "assistant"
+        ? CHAT_ASSISTANT_MESSAGE_CHAR_LIMIT
+        : CHAT_USER_MESSAGE_CHAR_LIMIT
 
   return {
     role,
@@ -278,7 +294,7 @@ function compactMessageForContext(message, visualMode) {
   }
 }
 
-function selectMessagesForContext(incomingMessages, visualMode) {
+function selectMessagesForContext(incomingMessages, visualMode, codeMode = false) {
   const latestUserText = getMessageText([...incomingMessages].reverse().find((message) => message?.role === "user")?.content)
     .trim()
     .toLowerCase()
@@ -290,17 +306,25 @@ function selectMessagesForContext(incomingMessages, visualMode) {
 
   if (standaloneMessage || !needsHistory) {
     const latestUserMessage = [...incomingMessages].reverse().find((message) => message?.role === "user")
-    const compacted = compactMessageForContext(latestUserMessage, visualMode)
+    const compacted = compactMessageForContext(latestUserMessage, visualMode, codeMode)
     return compacted ? [compacted] : []
   }
 
-  const maxMessages = visualMode ? VISUAL_CONTEXT_MESSAGE_LIMIT : CHAT_CONTEXT_MESSAGE_LIMIT
-  const charBudget = visualMode ? VISUAL_CONTEXT_CHAR_BUDGET : CHAT_CONTEXT_CHAR_BUDGET
+  const maxMessages = visualMode
+    ? VISUAL_CONTEXT_MESSAGE_LIMIT
+    : codeMode
+      ? CHAT_CODE_CONTEXT_MESSAGE_LIMIT
+      : CHAT_CONTEXT_MESSAGE_LIMIT
+  const charBudget = visualMode
+    ? VISUAL_CONTEXT_CHAR_BUDGET
+    : codeMode
+      ? CHAT_CODE_CONTEXT_CHAR_BUDGET
+      : CHAT_CONTEXT_CHAR_BUDGET
   const selected = []
   let usedChars = 0
 
   for (const message of incomingMessages.slice(-maxMessages).reverse()) {
-    const compacted = compactMessageForContext(message, visualMode)
+    const compacted = compactMessageForContext(message, visualMode, codeMode)
     if (!compacted) continue
 
     const messageChars = compacted.content.length
@@ -407,18 +431,23 @@ For reviews: lead with issues, why they matter, and fixes.
 For Zoho CRM, COQL, and Deluge:
 - Treat Zoho requests as implementation work. Give the usable artifact first: COQL query, Deluge function, API payload, workflow setup, or troubleshooting steps.
 - For COQL, return one executable query in a fenced sql block before explanation. Use Zoho module and field API names, include lookup fields like Lookup_Field.id and Lookup_Field.name when useful, and do not put ellipses or pseudo-SQL inside the final query.
-- For Deluge, return paste-ready code in a fenced deluge block with the opening fence exactly as three backticks followed by deluge. Do not output separate labels like "Text", "Copy", or "Deluge code:" before the fence.
-- When the user asks for a Deluge function, answer with one short sentence and one code block. Do not add sections titled Assumptions, What to configure, Setup notes, Validation checks, or similar unless the user explicitly asks for them or the code cannot be written without a missing value.
+- For Deluge, return paste-ready code in a fenced deluge block with the opening fence exactly as three backticks followed by deluge. Do not output separate labels like "Text", "Copy", or "Deluge code:" before the fence. If the user explicitly asks for only code, output only the fenced deluge code block and no prose.
+- When the user asks for a Deluge function, answer with one code block. Do not add sections titled Assumptions, What to configure, Setup notes, Validation checks, or similar unless the user explicitly asks for them or the code cannot be written without a missing value.
 - If the user provides a Deluge function signature or wrapper, preserve that style. Otherwise, Deluge custom functions for Zoho CRM should usually be only the function body that the Zoho editor accepts.
-- Deluge code must use plain ASCII syntax only: use !=, ==, <=, >=, &&, and ||. Never use Unicode operators such as ≠, ≤, ≥, smart quotes, arrows, or mathematical symbols inside code.
+- Deluge code must use plain ASCII syntax only: use !=, ==, <=, >=, &&, and ||. Never use Unicode operators such as not-equal, less-than-or-equal, greater-than-or-equal symbols, smart quotes, arrows, or mathematical symbols inside code.
 - Do not use ternary expressions in Deluge. Write normal if/else blocks because Zoho CRM custom functions should be easy to paste and run.
 - Use Deluge-style maps and lists such as Map() and List(), semicolons at statement ends, and normal if(condition) blocks with braces.
+- Do not declare helper functions inside Deluge custom function output. Deluge custom functions should be paste-ready function bodies; use Map() and List() values to organize grouped data instead of nested functions.
 - Do not add comments inside Deluge code unless the user asks for comments or a line is necessary to prevent misuse. Prefer clean variable names and short setup notes outside the code block.
-- Prefer the simplest useful code, like a human Zoho developer would paste. Do not include API keys, placeholder endpoint configs, verbose result maps, or excessive logging unless the user asks for them.
+- Prefer the simplest useful code, like a human Zoho developer would paste. Do not include API keys, placeholder endpoint configs, verbose result maps, placeholder IDs, placeholder field names, or excessive logging unless the user asks for them.
+- Production-ready Deluge must not contain placeholders such as <...>, TODO, YOUR_..., hardcoded dummy IDs, or invented setup constants. If a runtime-required module API name, field API name, connection name, organization ID, account ID, item ID, vendor/customer ID mapping, endpoint, or business rule is missing and cannot be derived from the user request or provided Zoho context, ask one concise blocker question instead of generating code.
+- Never invent Zoho APIs or helper libraries. For Zoho CRM use supported Deluge tasks such as zoho.crm.getRecordById(), zoho.crm.getRelatedRecords(), zoho.crm.createRecord(), and zoho.crm.updateRecord(). For Zoho Books use invokeurl with official Books REST endpoints; do not use zoho.books.searchRecords(), zoho.books.createRecord(), or other unsupported Books helper calls.
+- Deluge code must not use Java, JavaScript, or Python constructs. Do not use try/catch, typeof, textual comparisons like "is not null", ternary operators, after(), containsKey(), zoho.util.parseDate(), or zoho.util.addDayToDate(). Use Map, List, get(), put(), add(), size(), invokeurl, and explicit if/else null checks.
+- Before finalizing Deluge, silently self-check that the code contains no unsupported syntax, no fake APIs, no placeholders, no prose inside the code block, and no missing required values hidden as assumptions.
 - If the user says "email" on Deals and context does not prove a different API name, use the common field API name Email instead of inventing Deal_Email__c. If uncertain, put one short note after the code.
 - For workflow/custom functions, state required input arguments and trigger criteria when needed. If the user asks to detect a changed field, do not claim zoho.crm.getRecordById provides old values; recommend workflow field-update criteria, a stored previous-value field, or an explicitly supplied old-value input.
-- Prefer exact module API names, field API names, lookup names, related-list names, picklist values, and custom function names from Zoho context. If a required API name is not present, mark it as an assumption and tell the user exactly what to verify.
-- Keep Zoho answers compact: artifact, assumptions, setup notes, and validation checks. Avoid filler.
+- Prefer exact module API names, field API names, lookup names, related-list names, picklist values, and custom function names from Zoho context. If a required API name is not present, ask for it instead of inventing it when code correctness depends on it.
+- Keep Zoho answers compact: artifact first, one blocker question when required, and setup or validation notes only when the user asks or they are necessary to prevent misuse. Avoid filler.
 If the context includes "[GitHub repository context]", treat it as the source of truth for scanned repository files and open pull requests. Explain what the code does with exact file paths when available, distinguish evidence from inference, and propose concrete code changes without claiming you changed a repository yourself.
 If the context includes "[Generated graph context]", use it as the source of truth for questions about a generated graph, visualization, diagram, node, edge, connection, risk, or flow. Explain the graph in normal language and do not invent nodes or connections not present in that context.
 In normal chat mode, never output FLOW_JSON, graph JSON, or raw diagram data. If the user says they want you to create a visualization in the next message, or whenever they ask later, acknowledge the instruction in plain language and wait for the actual next request.
@@ -592,13 +621,19 @@ export async function POST(req) {
 // )
 // return "hello";
 
-    // Keep useful follow-up context without sending the full thread forever.
-    const recentMessages = selectMessagesForContext(incomingMessages, visualMode)
-
-    const systemPrompt = visualMode ? FLOW_SYSTEM_PROMPT : SYSTEM_PROMPT
-    const maxTokens = visualMode ? VISUAL_MAX_OUTPUT_TOKENS : CHAT_MAX_OUTPUT_TOKENS
     const latestUserMessage =
       getMessageText([...incomingMessages].reverse().find((message) => message?.role === "user")?.content).trim()
+    const codeRequest = !visualMode && isCodeImplementationRequest(latestUserMessage)
+
+    // Keep useful follow-up context without sending the full thread forever.
+    const recentMessages = selectMessagesForContext(incomingMessages, visualMode, codeRequest)
+
+    const systemPrompt = visualMode ? FLOW_SYSTEM_PROMPT : SYSTEM_PROMPT
+    const maxTokens = visualMode
+      ? VISUAL_MAX_OUTPUT_TOKENS
+      : codeRequest
+        ? CHAT_CODE_MAX_OUTPUT_TOKENS
+        : CHAT_MAX_OUTPUT_TOKENS
     const user = await getOrCreateUserByClerkId(userId)
     const zohoCrmContext = user
       ? await buildZohoCrmChatContext(user._id, latestUserMessage).catch((error) => {
@@ -661,7 +696,6 @@ export async function POST(req) {
       )
     }
 
-    const codeRequest = !visualMode && isCodeImplementationRequest(latestUserMessage)
     const useCodeModel = isPro && codeRequest
     const models = useCodeModel ? getRainfallCodeChatModels(isPro) : getRainfallChatModels(isPro)
     console.log("Rainfall AI model selected:", {

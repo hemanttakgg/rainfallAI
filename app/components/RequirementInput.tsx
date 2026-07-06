@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
-import { ArrowUp, CloudRain, FileText, Network, Plus, Square, Workflow, X } from "lucide-react"
+import { ArrowUp, CloudRain, FileText, ImagePlus, Network, Plus, Square, Workflow, X } from "lucide-react"
 import { useWorkflowState } from "@/app/components/hooks/useWorkflowState"
 import { isDocsTool, isVisualTool, TOOLS } from "@/app/components/lib/tools"
 import { parseFlowJSON } from "@/app/components/lib/flowParser"
@@ -34,6 +34,11 @@ const SUGGESTED_PROMPTS = [
 
 const availableTools = TOOLS.flatMap((category) => category.items)
 
+function formatAttachmentSize(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
 type RequirementInputProps = {
   onOpenDocs: (source: string) => void
   theme?: "dark" | "light"
@@ -42,6 +47,7 @@ type RequirementInputProps = {
 export default function RequirementInput({ onOpenDocs, theme = "dark" }: RequirementInputProps) {
   const {
     messages, input, setInput, loading,
+    attachments, attachmentError, addImageFiles, removeAttachment, clearAttachmentError,
     activeTool, setActiveTool,
     quotaNotice, dismissQuotaNotice,
     textareaRef, send, stop, handleToolSelect,
@@ -53,9 +59,11 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
   const scrollRef = useRef<HTMLDivElement>(null)
   const isAutoScrollEnabledRef = useRef(true)
   const plusRef = useRef<HTMLButtonElement>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
 
   const isVisual = activeTool ? isVisualTool(activeTool.id) : false
   const isLight = theme === "light"
+  const canSend = input.trim().length > 0 || attachments.length > 0
   const palette = {
     pageBg: isLight
       ? "linear-gradient(180deg, #f8fbff 0%, #f4f8fb 58%, #eef5f8 100%)"
@@ -148,9 +156,47 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
     }
   }
 
+  function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const files = Array.from(e.clipboardData.files)
+    const sourceFiles = files.length
+      ? files
+      : Array.from(e.clipboardData.items)
+          .filter((item) => item.kind === "file")
+          .map((item) => item.getAsFile())
+          .filter((file): file is File => Boolean(file))
+    const imageFiles = sourceFiles
+      .filter((file) => file.type.startsWith("image/"))
+      .filter((file, index, list) =>
+        list.findIndex((candidate) =>
+          candidate.name === file.name &&
+          candidate.size === file.size &&
+          candidate.type === file.type &&
+          candidate.lastModified === file.lastModified
+        ) === index
+      )
+    if (!imageFiles.length) return
+
+    e.preventDefault()
+    void addImageFiles(imageFiles)
+  }
+
+  function handleImageInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    if (e.target.files?.length) {
+      void addImageFiles(e.target.files)
+    }
+
+    e.target.value = ""
+  }
+
   async function handleSend() {
     const text = input.trim()
-    if (!text || loading || classifyingIntent) return
+    if (!canSend || loading || classifyingIntent) return
+
+    if (attachments.length > 0 && activeTool && isDocsTool(activeTool.id)) {
+      setActiveTool(null)
+      send(text, { ignoreTool: true })
+      return
+    }
 
     if (activeTool && isDocsTool(activeTool.id)) {
       const intent = await resolveDocumentIntent(text)
@@ -365,14 +411,16 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
   className={msg.role === "user" ? "rfi-user-bubble" : "rfi-assistant-bubble"}
   style={{
     width: msg.role === "user" ? "fit-content" : "100%",
-    maxWidth: msg.role === "user" ? "min(82%, 42rem)" : "100%",
+    maxWidth: msg.role === "user"
+      ? (msg.attachments?.length ? "min(88%, 34rem)" : "min(82%, 42rem)")
+      : "100%",
     minWidth: 0,
     background: msg.role === "user"
       ? (isLight ? "linear-gradient(135deg, rgba(255,255,255,0.98), rgba(248,250,252,0.9))" : "linear-gradient(135deg, rgba(30,41,59,0.96), rgba(15,23,42,0.9))")
       : "transparent",
     border: msg.role === "user" ? `1px solid ${isLight ? "rgba(15,23,42,0.11)" : "rgba(148,163,184,0.18)"}` : "none",
     borderRadius: msg.role === "user" ? "18px 18px 7px 18px" : 0,
-    padding: msg.role === "user" ? "11px 15px" : 0,
+    padding: msg.role === "user" ? (msg.attachments?.length ? 8 : "11px 15px") : 0,
     boxShadow: msg.role === "user" ? (isLight ? "0 14px 34px rgba(15,23,42,0.08)" : "0 18px 40px rgba(0,0,0,0.28)") : "none",
     backdropFilter: msg.role === "user" ? "blur(14px)" : undefined,
   }}
@@ -430,20 +478,67 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
       `}</style>
     </div>
   ) : msg.role === "user" ? (
-    <div
-      className="rfi-message-text"
-      style={{
-        whiteSpace: "pre-wrap",
-        wordBreak: "break-word",
-        overflowWrap: "anywhere",
-        lineHeight: 1.58,
-        fontSize: 14,
-        fontWeight: 500,
-        letterSpacing: 0,
-        color: isLight ? "rgba(15,23,42,0.88)" : "rgba(248,250,252,0.9)",
-      }}
-    >
-      {msg.content}
+    <div style={{ display: "flex", flexDirection: "column", gap: msg.content && msg.attachments?.length ? 10 : 0, minWidth: 0 }}>
+      {msg.attachments?.length ? (
+        <div
+          className="rfi-message-attachments"
+          style={{
+            display: "grid",
+            gridTemplateColumns: msg.attachments.length === 1 ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))",
+            gap: 7,
+            width: "100%",
+            maxWidth: msg.attachments.length === 1 ? "min(100%, 360px)" : "min(100%, 340px)",
+          }}
+        >
+          {msg.attachments.map((attachment) => (
+            <figure
+              key={attachment.id}
+              className="rfi-message-attachment"
+              style={{
+                margin: 0,
+                position: "relative",
+                overflow: "hidden",
+                borderRadius: 12,
+                border: `1px solid ${isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)"}`,
+                background: isLight ? "rgba(15,23,42,0.04)" : "rgba(255,255,255,0.05)",
+                boxShadow: isLight ? "0 10px 24px rgba(15,23,42,0.08)" : "0 14px 34px rgba(0,0,0,0.26)",
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={attachment.dataUrl}
+                alt={attachment.name || "Attached image"}
+                style={{
+                  width: "100%",
+                  height: msg.attachments && msg.attachments.length > 1 ? 150 : "auto",
+                  maxHeight: msg.attachments && msg.attachments.length > 1 ? 150 : 320,
+                  minHeight: msg.attachments && msg.attachments.length > 1 ? 150 : 96,
+                  objectFit: msg.attachments && msg.attachments.length > 1 ? "cover" : "contain",
+                  background: isLight ? "rgba(241,245,249,0.9)" : "rgba(2,6,23,0.65)",
+                  display: "block",
+                }}
+              />
+            </figure>
+          ))}
+        </div>
+      ) : null}
+      {msg.content ? (
+        <div
+          className="rfi-message-text"
+          style={{
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-word",
+            overflowWrap: "anywhere",
+            lineHeight: 1.58,
+            fontSize: 14,
+            fontWeight: 500,
+            letterSpacing: 0,
+            color: isLight ? "rgba(15,23,42,0.88)" : "rgba(248,250,252,0.9)",
+          }}
+        >
+          {msg.content}
+        </div>
+      ) : null}
     </div>
   ) : (
     <MessageContent
@@ -495,32 +590,225 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
           </div>
         )}
 
-        <div className="rfi-composer-row" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
-          {/* Plus / tool picker button */}
-          <div style={{ position: "relative", flexShrink: 0 }}>
+        {attachments.length > 0 && (
+          <div
+            className="rfi-attachment-tray"
+            style={{
+              display: "flex",
+              gap: 7,
+              overflowX: "auto",
+              padding: "0 2px 10px",
+              scrollbarWidth: "thin",
+            }}
+          >
+            {attachments.map((attachment) => (
+              <div
+                key={attachment.id}
+                className="rfi-attachment-chip"
+                title={`${attachment.name || "Image"} (${formatAttachmentSize(attachment.size)})`}
+                style={{
+                  position: "relative",
+                  width: 112,
+                  minWidth: 112,
+                  height: 88,
+                  borderRadius: 14,
+                  border: `1px solid ${isLight ? "rgba(15,23,42,0.13)" : "rgba(255,255,255,0.13)"}`,
+                  background: isLight ? "rgba(255,255,255,0.82)" : "rgba(255,255,255,0.06)",
+                  overflow: "hidden",
+                  boxShadow: isLight ? "0 8px 18px rgba(15,23,42,0.08)" : "0 12px 26px rgba(0,0,0,0.24)",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={attachment.dataUrl}
+                  alt={attachment.name || "Attached image"}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    background: isLight ? "rgba(15,23,42,0.04)" : "rgba(255,255,255,0.05)",
+                  }}
+                />
+                <div
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    inset: "auto 0 0",
+                    padding: "18px 7px 6px",
+                    background: "linear-gradient(180deg, transparent, rgba(2,6,23,0.78))",
+                    color: "#fff",
+                    fontSize: 10,
+                    lineHeight: 1.2,
+                    fontWeight: 600,
+                    textShadow: "0 1px 3px rgba(0,0,0,0.45)",
+                  }}
+                >
+                  <span style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {attachment.name || "Image"}
+                  </span>
+                  <span style={{ display: "block", opacity: 0.72, fontWeight: 500 }}>
+                    {formatAttachmentSize(attachment.size)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeAttachment(attachment.id)}
+                  title="Remove image"
+                  style={{
+                    position: "absolute",
+                    top: 5,
+                    right: 5,
+                    width: 20,
+                    height: 20,
+                    borderRadius: "50%",
+                    border: `1px solid ${isLight ? "rgba(15,23,42,0.16)" : "rgba(255,255,255,0.18)"}`,
+                    background: isLight ? "rgba(255,255,255,0.94)" : "rgba(2,6,23,0.82)",
+                    color: isLight ? "rgba(15,23,42,0.72)" : "rgba(255,255,255,0.86)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  <X size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {attachmentError && (
+          <div
+            role="status"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+              marginBottom: 9,
+              padding: "7px 9px",
+              borderRadius: 9,
+              border: `1px solid ${isLight ? "rgba(220,38,38,0.18)" : "rgba(251,113,133,0.22)"}`,
+              background: isLight ? "rgba(254,242,242,0.85)" : "rgba(127,29,29,0.18)",
+              color: isLight ? "rgba(153,27,27,0.9)" : "rgba(254,202,202,0.92)",
+              fontSize: 12,
+              lineHeight: 1.4,
+            }}
+          >
+            <span>{attachmentError}</span>
             <button
-              className="rfi-plus-button"
-              ref={plusRef}
-              onClick={() => setMenuOpen((o) => !o)}
+              type="button"
+              onClick={clearAttachmentError}
+              title="Dismiss"
               style={{
-                width: 44, height: 44, borderRadius: "50%",
-                background: menuOpen ? "rgba(34,211,238,0.15)" : (isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.07)"),
-                border: `1px solid ${menuOpen ? "rgba(34,211,238,0.4)" : palette.border}`,
-                display: "flex", alignItems: "center", justifyContent: "center",
+                width: 22,
+                height: 22,
+                borderRadius: "50%",
+                border: "none",
+                background: "transparent",
+                color: "inherit",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 cursor: "pointer",
-                color: menuOpen ? "#67e8f9" : (isLight ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.52)"),
-              transition: "background 260ms var(--rfi-ease), border-color 260ms var(--rfi-ease), color 260ms var(--rfi-ease), transform 260ms var(--rfi-ease)", flexShrink: 0,
+                flexShrink: 0,
               }}
             >
-              {menuOpen ? <X size={17} /> : <Plus size={18} />}
+              <X size={13} />
             </button>
-            <MentorMenu
-              open={menuOpen}
-              onClose={() => setMenuOpen(false)}
-              onSelect={(tool) => { handleToolSelect(tool); setMenuOpen(false) }}
-              anchorRef={plusRef as React.RefObject<HTMLButtonElement>}
-              theme={theme}
-            />
+          </div>
+        )}
+
+        <div className="rfi-composer-row" style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            multiple
+            hidden
+            onChange={handleImageInputChange}
+          />
+
+          {/* Tool picker and upload buttons */}
+          <div className="rfi-tool-cluster" style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <div style={{ position: "relative", flexShrink: 0 }}>
+              <button
+                className="rfi-plus-button"
+                ref={plusRef}
+                onClick={() => setMenuOpen((o) => !o)}
+                style={{
+                  width: 44, height: 44, borderRadius: "50%",
+                  background: menuOpen ? "rgba(34,211,238,0.15)" : (isLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.07)"),
+                  border: `1px solid ${menuOpen ? "rgba(34,211,238,0.4)" : palette.border}`,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  cursor: "pointer",
+                  color: menuOpen ? "#67e8f9" : (isLight ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.52)"),
+                  transition: "background 260ms var(--rfi-ease), border-color 260ms var(--rfi-ease), color 260ms var(--rfi-ease), transform 260ms var(--rfi-ease)",
+                  flexShrink: 0,
+                }}
+              >
+                {menuOpen ? <X size={17} /> : <Plus size={18} />}
+              </button>
+              <MentorMenu
+                open={menuOpen}
+                onClose={() => setMenuOpen(false)}
+                onSelect={(tool) => { handleToolSelect(tool); setMenuOpen(false) }}
+                anchorRef={plusRef as React.RefObject<HTMLButtonElement>}
+                theme={theme}
+              />
+            </div>
+            <button
+              type="button"
+              className="rfi-image-button"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={loading || classifyingIntent}
+              title="Attach image"
+              style={{
+                position: "relative",
+                width: 44,
+                height: 44,
+                borderRadius: "50%",
+                border: `1px solid ${attachments.length ? "rgba(34,211,238,0.38)" : palette.border}`,
+                background: attachments.length
+                  ? (isLight ? "rgba(14,165,233,0.13)" : "rgba(34,211,238,0.13)")
+                  : (isLight ? "rgba(15,23,42,0.04)" : "rgba(255,255,255,0.045)"),
+                color: attachments.length
+                  ? "#67e8f9"
+                  : (isLight ? "rgba(15,23,42,0.55)" : "rgba(255,255,255,0.52)"),
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                cursor: loading || classifyingIntent ? "not-allowed" : "pointer",
+                opacity: loading || classifyingIntent ? 0.45 : 1,
+                flexShrink: 0,
+                transition: "background 220ms var(--rfi-ease), color 220ms var(--rfi-ease), border-color 220ms var(--rfi-ease), transform 220ms var(--rfi-ease)",
+              }}
+            >
+              <ImagePlus size={18} strokeWidth={1.9} />
+              {attachments.length > 0 && (
+                <span
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    right: -2,
+                    top: -3,
+                    minWidth: 17,
+                    height: 17,
+                    padding: "0 5px",
+                    borderRadius: 999,
+                    background: isLight ? "#0891b2" : "#67e8f9",
+                    color: isLight ? "#fff" : "#061014",
+                    border: `1px solid ${isLight ? "rgba(255,255,255,0.9)" : "rgba(6,16,20,0.9)"}`,
+                    fontSize: 10,
+                    lineHeight: "15px",
+                    fontWeight: 750,
+                  }}
+                >
+                  {attachments.length}
+                </span>
+              )}
+            </button>
           </div>
 
           {/* Textarea + send */}
@@ -542,7 +830,8 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
                 e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"
               }}
               onKeyDown={handleKeyDown}
-              placeholder={activeTool ? `Paste code or describe what to ${activeTool.label.toLowerCase()}...` : "Ask anything or paste code..."}
+              onPaste={handlePaste}
+              placeholder={activeTool ? `Paste code, images, or describe what to ${activeTool.label.toLowerCase()}...` : "Ask anything, paste code, or add an image..."}
               disabled={loading}
               rows={1}
               style={{
@@ -554,7 +843,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
             />
             <button
               onClick={loading ? stop : handleSend}
-              disabled={(!input.trim() && !loading) || classifyingIntent}
+              disabled={(!canSend && !loading) || classifyingIntent}
               title={loading ? "Stop response" : "Send message"}
               style={{
                 width: 32, height: 32, borderRadius: "50%",
@@ -563,7 +852,7 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
                 color: loading ? "#fff" : "#061014",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 transition: "opacity 0.15s, transform 0.1s, background 0.2s",
-                opacity: ((!input.trim() && !loading) || classifyingIntent) ? 0.25 : 1,
+                opacity: ((!canSend && !loading) || classifyingIntent) ? 0.25 : 1,
               }}
             >
               {loading ? <Square size={12} fill="currentColor" strokeWidth={2.5} /> : <ArrowUp size={15} strokeWidth={2.5} />}
@@ -797,6 +1086,15 @@ export default function RequirementInput({ onOpenDocs, theme = "dark" }: Require
           .rfi-plus-button {
             width: 40px !important;
             height: 40px !important;
+          }
+          .rfi-image-button {
+            width: 40px !important;
+            height: 40px !important;
+          }
+          .rfi-attachment-chip {
+            width: 64px !important;
+            min-width: 64px !important;
+            height: 64px !important;
           }
           .rfi-composer {
             border-radius: 15px !important;

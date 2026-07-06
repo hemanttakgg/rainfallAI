@@ -63,9 +63,18 @@ export interface FlowData {
 
 // ─── Chat types ───────────────────────────────────────────────────────────────
 
+export interface ChatImageAttachment {
+  id: string
+  name: string
+  type: string
+  size: number
+  dataUrl: string
+}
+
 export interface ChatMessage {
   role: "user" | "assistant"
   content: string
+  attachments?: ChatImageAttachment[]
   isStreaming?: boolean
   responseMode?: "chat" | "visual"
 }

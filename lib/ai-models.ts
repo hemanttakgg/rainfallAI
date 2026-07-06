@@ -5,6 +5,7 @@ const DEFAULT_PRO_MODEL = "gpt-5-mini"
 const DEFAULT_FREE_MODEL = "gpt-5-nano"
 const DEFAULT_PRO_CODE_MODEL = "gpt-5-mini"
 const DEFAULT_INTENT_MODEL = "gpt-5-nano"
+const DEFAULT_VISION_MODEL = "gpt-5-mini"
 
 const OPENROUTER_FREE_CHAT_MODELS = [
   "openai/gpt-oss-120b:free",
@@ -26,6 +27,35 @@ export function getRainfallChatModels(isPro: boolean) {
 
 export function getRainfallCodeChatModels(isPro: boolean) {
   return isPro ? getProCodeModels() : getFreeModels(OPENROUTER_FREE_CHAT_MODELS)
+}
+
+export function getRainfallVisionChatModels(isPro: boolean) {
+  const explicitOpenAiVisionModel =
+    process.env.RAINFALL_VISION_MODEL ||
+    process.env.OPENAI_VISION_MODEL
+  const configuredOpenAiModel =
+    explicitOpenAiVisionModel ||
+    (isPro ? process.env.RAINFALL_PRO_MODEL || process.env.OPENAI_PRO_MODEL : "")
+
+  if (process.env.OPENAI_API_KEY) {
+    const models = splitModelList(configuredOpenAiModel || DEFAULT_VISION_MODEL).filter(modelSupportsImageInput)
+
+    if (models.length || explicitOpenAiVisionModel) {
+      return models
+    }
+
+    return splitModelList(DEFAULT_VISION_MODEL)
+  }
+
+  const configuredOpenRouterModel =
+    process.env.OPENROUTER_VISION_MODEL ||
+    process.env.OPENROUTER_PRO_VISION_MODEL
+
+  if (process.env.OPENROUTER_API_KEY && configuredOpenRouterModel) {
+    return splitModelList(configuredOpenRouterModel).filter(modelSupportsImageInput)
+  }
+
+  return []
 }
 
 export function getRainfallDocsModels(isPro: boolean) {
@@ -86,6 +116,26 @@ export function getChatCompletionPerformance(model: string, verbosity: ChatVerbo
     reasoning_effort: getReasoningEffort(model),
     verbosity,
   }
+}
+
+export function modelSupportsImageInput(model: string) {
+  const normalized = model.toLowerCase()
+
+  return (
+    normalized.includes("gpt-5") ||
+    normalized.includes("gpt-4o") ||
+    normalized.includes("gpt-4.1") ||
+    normalized.includes("o3") ||
+    normalized.includes("o4") ||
+    normalized.includes("vision") ||
+    normalized.includes("multimodal") ||
+    normalized.includes("pixtral") ||
+    normalized.includes("llava") ||
+    normalized.includes("gemini") ||
+    /\bvl\b/.test(normalized) ||
+    /qwen.*vl/.test(normalized) ||
+    /claude-3/.test(normalized)
+  )
 }
 
 function getReasoningEffort(model: string): ChatReasoningEffort {

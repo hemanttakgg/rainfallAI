@@ -11,6 +11,8 @@ const footerSections = [
       { label: "Features", href: "/features" },
       { label: "Membership", href: "/membership" },
       { label: "Security", href: "/security" },
+      { label: "Guides", href: "/guides" },
+      { label: "Blog", href: "/blog" },
     ],
   },
   {

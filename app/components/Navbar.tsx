@@ -16,6 +16,8 @@ const navLinks = [
   { label: "Features", href: "/features" },
   { label: "Membership", href: "/membership" },
   { label: "Security", href: "/security" },
+  { label: "Guides", href: "/guides" },
+  { label: "Blog", href: "/blog" },
   { label: "About", href: "/about" },
 ]
 
@@ -27,6 +29,7 @@ const Navbar = () => {
   const { snapshot, isPro, loading, error } = useEntitlements({ enabled: Boolean(isLoaded && isSignedIn && !isWorkspaceRoute) })
   const showUpgrade = Boolean(isSignedIn && snapshot && !loading && !error && !isPro)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const isLinkActive = (href: string) => pathname === href || Boolean(pathname?.startsWith(`${href}/`))
 
   if (isWorkspaceRoute) return null
 
@@ -50,13 +53,13 @@ const Navbar = () => {
           </span>
         </Link>
 
-        <nav className="relative z-10 hidden items-center gap-8 lg:flex" aria-label="Main navigation">
+        <nav className="relative z-10 hidden items-center gap-6 lg:flex" aria-label="Main navigation">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={`group relative px-1 py-4 text-sm font-semibold transition ${
-                pathname === link.href
+                isLinkActive(link.href)
                   ? "text-white"
                   : "text-white/48 hover:text-white/82"
               }`}
@@ -64,13 +67,13 @@ const Navbar = () => {
               {link.label}
 
               <div className="pointer-events-none absolute inset-x-0 bottom-1 flex justify-center">
-                {pathname === link.href && (
+                {isLinkActive(link.href) && (
                   <div className="absolute h-5 w-20 rounded-full bg-sky-400/24 blur-xl" />
                 )}
 
                 <span
                   className={`h-px rounded-full transition-all duration-300 ${
-                    pathname === link.href
+                    isLinkActive(link.href)
                       ? "w-14 bg-sky-300 shadow-[0_0_10px_rgba(56,189,248,.75),0_0_20px_rgba(56,189,248,.32)]"
                       : "w-0 bg-sky-400/70 group-hover:w-8"
                   }`}
@@ -137,7 +140,7 @@ const Navbar = () => {
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
                   className={`rounded-lg px-3 py-3 text-sm font-medium transition ${
-                    pathname === link.href ? "bg-white/[0.06] text-white" : "text-white/55 hover:bg-white/[0.045] hover:text-white"
+                    isLinkActive(link.href) ? "bg-white/[0.06] text-white" : "text-white/55 hover:bg-white/[0.045] hover:text-white"
                   }`}
                 >
                   {link.label}
